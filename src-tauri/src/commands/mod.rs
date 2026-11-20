@@ -1,3 +1,5 @@
+pub mod apps;
+pub mod cleanup;
 pub mod drives;
 pub mod duplicates;
 pub mod file_ops;

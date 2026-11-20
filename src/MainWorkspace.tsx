@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FolderSearch } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DriveSelector } from "./components/drive/DriveSelector";
+import { AppsPage } from "./components/pages/AppsPage";
+import { TypesPage } from "./components/pages/TypesPage";
 import { FirstRun } from "./components/onboarding/FirstRun";
 import { ExportDialog } from "./components/features/ExportDialog";
 import { NAV_ITEMS, Sidebar } from "./components/layout/Sidebar";
@@ -88,7 +90,7 @@ export function MainWorkspace() {
     useEffect(() => {
         if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
         let unlisten: (() => void) | undefined;
-        listen<{ count: number; dirs: string[] }>("tree-changed", (e) => setChangedOnDisk(e.payload))
+        listen<{ count: number; bytes: number; dirs: string[] }>("tree-changed", (e) => setChangedOnDisk(e.payload))
             .then((u) => {
                 unlisten = u;
             })
@@ -356,8 +358,10 @@ export function MainWorkspace() {
                                 >
                                     {page === "overview" && <OverviewPage />}
                                     {page === "explore" && <ViewContainer />}
+                                    {page === "types" && <TypesPage />}
                                     {page === "largest" && <LargestPage />}
                                     {page === "duplicates" && <DuplicatesPage />}
+                                    {page === "apps" && <AppsPage />}
                                     {page === "cleanup" && <CleanupPage />}
                                 </motion.div>
                             </AnimatePresence>

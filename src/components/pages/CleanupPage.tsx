@@ -1,201 +1,213 @@
-import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, FolderMinus, Sparkles, Trash2 } from "lucide-react";
-import { fileMatchesSafeMode } from "../../lib/cleanup";
-import { useFormatBytes } from "../../lib/format";
 import { invoke } from "@tauri-apps/api/core";
+import { ChevronDown, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
+import { useFormatBytes } from "../../lib/format";
+import { refreshChanged } from "../../lib/refresh";
+import { cn } from "../../lib/utils";
+import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
 import { ConfirmModal } from "../ui/ConfirmModal";
+import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
 
-interface CleanupFileRef {
+interface CleanupItem {
     path: string;
-    size: number;
     name: string;
+    size: number;
 }
 
-interface Suggestion {
-    id: "temp" | "cache" | "downloads";
+export interface CleanupCategory {
+    id: string;
     title: string;
     description: string;
-    files: CleanupFileRef[];
+    safety: "safe" | "review" | "careful";
+    action: "clean" | "list" | "manual";
+    size: number;
+    count: number;
+    items: CleanupItem[];
+    note: string | null;
 }
 
-const ONE_GB = 1024 ** 3;
+interface CleanResult {
+    removed: number;
+    failed: number;
+    dirs: string[];
+}
 
+const SAFETY: Record<CleanupCategory["safety"], { label: string; tone: "ok" | "neutral" | "warn" }> = {
+    safe: { label: "Safe", tone: "ok" },
+    review: { label: "Review", tone: "neutral" },
+    careful: { label: "Careful", tone: "warn" },
+};
+
+/** Known Windows junk found in the scan, each with how safe it is to remove. */
 export function CleanupPage() {
     const fmt = useFormatBytes();
-    const addToast = useToastStore((state) => state.addToast);
-    const [safeMode, setSafeMode] = useState(true);
-    const [confirmTarget, setConfirmTarget] = useState<Suggestion | null>(null);
+    const addToast = useToastStore((s) => s.addToast);
+    const scanTree = useScanStore((s) => s.scanTree);
+    const [cats, setCats] = useState<CleanupCategory[] | null>(null);
+    const [confirm, setConfirm] = useState<CleanupCategory | null>(null);
+    const [busy, setBusy] = useState<string | null>(null);
+    const [open, setOpen] = useState<string | null>(null);
+    const [picked, setPicked] = useState<Set<string>>(new Set());
 
-    const [rawSuggestions, setRawSuggestions] = useState<Suggestion[]>([]);
-    const [loading, setLoading] = useState(true);
-
-    // Detection runs in the backend over the full scan (not just the folders loaded in the UI).
-    useEffect(() => {
-        let cancelled = false;
-        (async () => {
-            try {
-                const res = await invoke<{ temp: CleanupFileRef[]; cache: CleanupFileRef[]; downloads: CleanupFileRef[] }>(
-                    "get_cleanup_candidates"
-                );
-                if (cancelled) return;
-                const found: Suggestion[] = [];
-                if (res.temp.length > 0)
-                    found.push({ id: "temp", title: "System Temp Files", description: "Direct files under temp folders (not whole directories).", files: res.temp });
-                if (res.cache.length > 0)
-                    found.push({ id: "cache", title: "Application Caches", description: "Direct files under common cache locations.", files: res.cache });
-                if (res.downloads.length > 0)
-                    found.push({ id: "downloads", title: "User Downloads", description: "Direct files in Downloads folders (one level only).", files: res.downloads });
-                setRawSuggestions(found);
-            } catch (err) {
-                if (!cancelled) addToast("error", `Cleanup scan failed: ${err}`);
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        })();
-        return () => {
-            cancelled = true;
-        };
+    const root = scanTree?.path;
+    const load = useCallback(async () => {
+        try {
+            setCats(await invoke<CleanupCategory[]>("get_cleanup_categories"));
+        } catch (e) {
+            setCats([]);
+            addToast("error", `Cleanup search failed: ${e}`);
+        }
     }, [addToast]);
+    useEffect(() => {
+        if (root) void load();
+    }, [root, load]);
 
-    const suggestions = useMemo(() => {
-        return rawSuggestions
-            .map((s) => {
-                const activeFiles = safeMode ? s.files.filter((f) => fileMatchesSafeMode(f.name)) : s.files;
-                const totalSize = activeFiles.reduce((a, f) => a + f.size, 0);
-                return { ...s, activeFiles, totalSize };
-            })
-            .filter((s) => s.activeFiles.length > 0)
-            .sort((a, b) => b.totalSize - a.totalSize);
-    }, [rawSuggestions, safeMode]);
-
-    const runClean = (_s: Suggestion, paths: string[]) => {
-        const drop = new Set(paths);
-        const before = rawSuggestions;
-        setRawSuggestions((prev) =>
-            prev
-                .map((x) => ({ ...x, files: x.files.filter((f) => !drop.has(f.path)) }))
-                .filter((x) => x.files.length > 0)
-        );
-        setConfirmTarget(null);
-        scheduleDeferredDeleteMany(paths, {
-            onUndo: () => setRawSuggestions(before),
-            onFailed: () => setRawSuggestions(before),
-        });
+    const clean = async (c: CleanupCategory) => {
+        setConfirm(null);
+        setBusy(c.id);
+        try {
+            const res = await invoke<CleanResult>("clean_category", { id: c.id });
+            if (res.failed > 0 && res.removed === 0) {
+                addToast("error", `Could not clean ${c.title.toLowerCase()}. Files may be in use.`);
+            } else if (res.failed > 0) {
+                addToast("warning", `Cleaned ${c.title.toLowerCase()}; ${res.failed} item(s) were in use and skipped.`);
+            } else {
+                addToast("success", `${c.title} cleaned`);
+            }
+            await refreshChanged(res.dirs);
+            await load();
+        } catch (e) {
+            addToast("error", `Cleanup failed: ${e}`);
+        } finally {
+            setBusy(null);
+        }
     };
 
-    const confirmBody = confirmTarget
-        ? (() => {
-              const active = safeMode
-                  ? confirmTarget.files.filter((f) => fileMatchesSafeMode(f.name))
-                  : confirmTarget.files;
-              const n = active.length;
-              const bytes = active.reduce((a, f) => a + f.size, 0);
-              const lines = [
-                  `This will move ${n.toLocaleString()} file(s) (${fmt(bytes)}) to the Recycle Bin.`,
-                  bytes > ONE_GB
-                      ? "Warning: total size is over 1 GB. Make sure you intend to remove this much data."
-                      : null,
-              ].filter(Boolean);
-              return lines.join("\n\n");
-          })()
-        : "";
+    const safeOnes = (cats ?? []).filter((c) => c.safety === "safe" && c.action === "clean");
+    const safeTotal = safeOnes.reduce((a, c) => a + c.size, 0);
+    const cleanAllSafe = async () => {
+        for (const c of safeOnes) await clean(c);
+    };
+
+    const trashPicked = (c: CleanupCategory) => {
+        const paths = c.items.filter((i) => picked.has(i.path)).map((i) => i.path);
+        scheduleDeferredDeleteMany(paths);
+        setCats((prev) =>
+            (prev ?? [])
+                .map((x) => {
+                    if (x.id !== c.id) return x;
+                    const items = x.items.filter((i) => !picked.has(i.path));
+                    return { ...x, items, count: items.length, size: items.reduce((a, i) => a + i.size, 0) };
+                })
+                .filter((x) => x.count > 0)
+        );
+        setPicked(new Set());
+    };
+    const togglePick = (path: string) =>
+        setPicked((s) => {
+            const n = new Set(s);
+            if (!n.delete(path)) n.add(path);
+            return n;
+        });
+
+    const total = (cats ?? []).filter((c) => c.action !== "manual").reduce((a, c) => a + c.size, 0);
 
     return (
         <div className="flex-1 flex flex-col min-h-0">
-            <PageHeader title="Cleanup" description="Files in your scan that are usually safe to remove." />
-            <div className="px-5 py-3 border-b border-border/40 flex items-center justify-between gap-3 shrink-0">
-                <span className="text-xs font-medium text-muted-foreground">Safe Mode</span>
-                <button
-                    type="button"
-                    role="switch"
-                    aria-checked={safeMode}
-                    onClick={() => setSafeMode((v) => !v)}
-                    className={`relative w-11 h-6 rounded-full transition-colors ${safeMode ? "bg-primary" : "bg-muted"}`}
-                >
-                    <span
-                        className={`absolute top-1 left-1 w-4 h-4 rounded-full bg-background shadow transition-transform ${safeMode ? "translate-x-5" : ""}`}
+            <PageHeader
+                title="Cleanup"
+                description={cats ? `${fmt(total)} could be reclaimed from known Windows locations in this scan.` : "Looking for known junk in this scan…"}
+                actions={
+                    safeOnes.length > 0 && (
+                        <Button variant="primary" disabled={busy !== null} onClick={() => void cleanAllSafe()}>
+                            Clean all safe ({fmt(safeTotal)})
+                        </Button>
+                    )
+                }
+            />
+            <div className="flex-1 overflow-y-auto px-6 pb-6 flex flex-col gap-3">
+                {cats === null ? (
+                    <EmptyState title="Searching…" />
+                ) : cats.length === 0 ? (
+                    <EmptyState
+                        icon={<Sparkles size={32} />}
+                        title="Nothing to clean here"
+                        description="No known cleanup locations were found in this scan. Scan your system drive to see Windows temp files and caches."
                     />
-                </button>
-            </div>
-            {!safeMode && (
-                <div className="mx-5 mt-3 flex items-start gap-2 text-xs text-warn bg-warn/10 border border-warn/25 rounded-lg px-3 py-2">
-                    <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-                    <span>Safe Mode is off: all direct files in these folders are listed. Confirm carefully before cleaning.</span>
-                </div>
-            )}
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                {suggestions.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2 min-h-48">
-                        <Sparkles size={48} className="opacity-20" />
-                        <p>{loading ? "Searching the scan for cleanup candidates…" : "No matching cleanup files found in this scan."}</p>
-                        <p className="text-[11px] text-center max-w-xs opacity-80">
-                            Only immediate file children of temp/cache/downloads folders are listed.
-                        </p>
-                    </div>
                 ) : (
-                    suggestions.map((s) => (
-                        <div key={s.id} className="bg-secondary/30 border border-border/50 rounded-2xl p-4 flex flex-col gap-3">
-                            <div className="flex items-start justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                    {s.id === "temp" && <FolderMinus className="text-warn shrink-0" size={18} />}
-                                    {s.id === "cache" && <FolderMinus className="text-accent-text shrink-0" size={18} />}
-                                    {s.id === "downloads" && <AlertTriangle className="text-warn shrink-0" size={18} />}
-                                    <h3 className="font-semibold truncate">{s.title}</h3>
+                    cats.map((c) => (
+                        <div key={c.id} className="surface-card overflow-hidden">
+                            <div className="flex items-center gap-4 px-4 py-3">
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-2">
+                                        <h3 className="text-sm font-medium truncate">{c.title}</h3>
+                                        <Badge tone={SAFETY[c.safety].tone}>{SAFETY[c.safety].label}</Badge>
+                                    </div>
+                                    <p className="text-xs text-text-muted mt-0.5">{c.description}</p>
+                                    {c.note && <p className="text-xs text-text-subtle mt-0.5">{c.note}</p>}
                                 </div>
-                                <span className="font-mono text-sm font-bold text-primary shrink-0">
-                                    {fmt(s.totalSize)}
-                                </span>
-                            </div>
-                            <p className="text-sm text-muted-foreground leading-relaxed">{s.description}</p>
-                            <p className="text-xs text-muted-foreground">
-                                {s.activeFiles.length.toLocaleString()} file(s)
-                                {safeMode ? " matching .tmp, .log, .cache, .bak" : ""}
-                            </p>
-                            <ul className="max-h-28 overflow-y-auto text-xs font-mono bg-background/40 rounded-lg border border-border/40 divide-y divide-border/30">
-                                {s.activeFiles.slice(0, 80).map((f) => (
-                                    <li key={f.path} className="px-2 py-1 truncate" title={f.path}>
-                                        {f.name}
-                                    </li>
-                                ))}
-                                {s.activeFiles.length > 80 && (
-                                    <li className="px-2 py-1 text-muted-foreground italic">
-                                        +{s.activeFiles.length - 80} more…
-                                    </li>
+                                <span className="text-sm tabular-nums shrink-0">{fmt(c.size)}</span>
+                                {c.action === "clean" && (
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        disabled={busy !== null}
+                                        onClick={() => (c.safety === "safe" ? void clean(c) : setConfirm(c))}
+                                    >
+                                        {busy === c.id ? "Cleaning…" : "Clean"}
+                                    </Button>
                                 )}
-                            </ul>
-                            <button
-                                onClick={() => setConfirmTarget(s)}
-                                className="mt-1 w-full py-2 bg-primary text-primary-foreground font-medium rounded-xl hover:bg-primary/90 transition disabled:opacity-50 flex items-center justify-center gap-2"
-                            >
-                                <Trash2 size={16} /> Clean {fmt(s.totalSize)}
-                            </button>
+                                {c.action === "list" && (
+                                    <Button size="sm" variant="secondary" onClick={() => setOpen(open === c.id ? null : c.id)}>
+                                        Review <ChevronDown size={13} className={cn("transition-transform duration-120", open === c.id && "rotate-180")} />
+                                    </Button>
+                                )}
+                            </div>
+                            {c.action === "list" && open === c.id && (
+                                <div className="border-t border-border">
+                                    <div className="max-h-64 overflow-y-auto">
+                                        {c.items.map((i) => (
+                                            <label key={i.path} className="flex items-center gap-3 px-4 h-9 text-sm hover:bg-surface-2 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={picked.has(i.path)}
+                                                    onChange={() => togglePick(i.path)}
+                                                    className="accent-[var(--accent)]"
+                                                />
+                                                <span className="truncate flex-1" title={i.path}>
+                                                    {i.name}
+                                                </span>
+                                                <span className="tabular-nums text-text-muted">{fmt(i.size)}</span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <div className="flex items-center justify-between px-4 py-2 border-t border-border">
+                                        <span className="text-xs text-text-muted">{picked.size} selected. They go to the Recycle Bin.</span>
+                                        <Button size="sm" variant="primary" disabled={picked.size === 0} onClick={() => trashPicked(c)}>
+                                            Move to Recycle Bin
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     ))
                 )}
             </div>
 
             <ConfirmModal
-                isOpen={!!confirmTarget}
-                title={confirmTarget ? `Clean ${confirmTarget.title}?` : "Confirm"}
-                message={confirmBody}
-                confirmLabel="Move to Recycle Bin"
+                isOpen={!!confirm}
+                title={confirm ? `Clean ${confirm.title.toLowerCase()}?` : "Confirm"}
+                message={confirm ? `${fmt(confirm.size)} will be removed permanently.${confirm.note ? `\n\n${confirm.note}` : ""}` : ""}
+                confirmLabel="Clean"
                 variant="warning"
                 isLoading={false}
-                onConfirm={() => {
-                    if (!confirmTarget) return;
-                    const active = safeMode
-                        ? confirmTarget.files.filter((f) => fileMatchesSafeMode(f.name))
-                        : confirmTarget.files;
-                    void runClean(
-                        confirmTarget,
-                        active.map((f) => f.path)
-                    );
-                }}
-                onCancel={() => setConfirmTarget(null)}
+                onConfirm={() => confirm && void clean(confirm)}
+                onCancel={() => setConfirm(null)}
             />
         </div>
     );

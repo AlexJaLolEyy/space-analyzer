@@ -3,7 +3,6 @@ import { ArrowRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useScanDrive } from "../../hooks/useScanDrive";
 import { getCategoryColor } from "../../lib/colors";
-import { fileMatchesSafeMode } from "../../lib/cleanup";
 import { formatDelta, timeAgo, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useInsightsStore } from "../../stores/insightsStore";
@@ -34,7 +33,7 @@ export function OverviewPage() {
     const scanInfo = useScanStore((s) => s.scanInfo);
     const deltasVersion = useScanStore((s) => s.deltasVersion);
     const navigateToAbsolutePath = useScanStore((s) => s.navigateToAbsolutePath);
-    const setCategoryFilter = useScanStore((s) => s.setCategoryFilter);
+    const setTypesCategory = useUiStore((s) => s.setTypesCategory);
     const setPage = useUiStore((s) => s.setPage);
     const duplicatesWasted = useInsightsStore((s) => s.duplicatesWasted);
 
@@ -55,16 +54,12 @@ export function OverviewPage() {
         invoke<ScanNode[]>("get_top_files", { n: 5 })
             .then((v) => !cancelled && setTopFiles(v))
             .catch(() => {});
-        invoke<{ temp: { name: string; size: number }[]; cache: { name: string; size: number }[]; downloads: { name: string; size: number }[] }>(
-            "get_cleanup_candidates"
-        )
-            .then((res) => {
+        invoke<{ size: number; action: string }[]>("get_cleanup_categories")
+            .then((cats) => {
                 if (cancelled) return;
-                const all = [...res.temp, ...res.cache, ...res.downloads];
-                setCleanupBytes(all.filter((f) => fileMatchesSafeMode(f.name)).reduce((a, f) => a + f.size, 0));
+                setCleanupBytes(cats.filter((c) => c.action !== "manual").reduce((a, c) => a + c.size, 0));
             })
-            .catch(() => {});
-        return () => {
+            .catch(() => {});        return () => {
             cancelled = true;
         };
     }, [root, totalSize]);
@@ -108,8 +103,8 @@ export function OverviewPage() {
         setPage("explore");
     };
     const openType = (category: string) => {
-        setCategoryFilter(category as FileCategory);
-        setPage("explore");
+        setTypesCategory(category);
+        setPage("types");
     };
 
     const reclaimable = (cleanupBytes ?? 0) + (duplicatesWasted ?? 0);
@@ -208,7 +203,9 @@ export function OverviewPage() {
                     <Card
                         title="Space by type"
                         action={
-                            <span className="text-xs text-text-subtle">click to filter in Explore</span>
+                            <Button variant="ghost" size="sm" onClick={() => setPage("types")}>
+                                See all
+                            </Button>
                         }
                     >
                         <div className="flex flex-col gap-0.5">

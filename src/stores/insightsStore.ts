@@ -11,6 +11,8 @@ export interface DuplicateGroup {
     size: number;
     files: DuplicateFile[];
     total_wasted: number;
+    /** Quick mode: same size and sampled content, not byte-for-byte verified. */
+    likely: boolean;
 }
 
 /** Results other pages produce that the Overview summarises. Cleared with every new scan. */

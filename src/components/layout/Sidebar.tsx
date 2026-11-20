@@ -4,6 +4,8 @@ import {
     Download,
     FolderOpen,
     FolderSearch,
+    LayoutGrid,
+    Shapes,
     HardDrive,
     LayoutDashboard,
     PanelLeftClose,
@@ -37,8 +39,10 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "explore", label: "Explore", icon: FolderSearch },
+    { id: "types", label: "File types", icon: Shapes },
     { id: "largest", label: "Largest", icon: ArrowUpDown },
     { id: "duplicates", label: "Duplicates", icon: Copy },
+    { id: "apps", label: "Apps and games", icon: LayoutGrid },
     { id: "cleanup", label: "Cleanup", icon: Sparkles },
 ];
 
@@ -163,7 +167,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             <div className="flex items-center justify-between gap-2 text-xs text-text">
                                 <span className="flex items-center gap-1.5">
                                     <span className="w-1.5 h-1.5 rounded-full bg-accent" />
-                                    Changes detected
+                                    {fmt(changedOnDisk.bytes)} changed
                                 </span>
                             </div>
                         )}

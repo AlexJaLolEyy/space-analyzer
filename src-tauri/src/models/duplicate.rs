@@ -12,4 +12,6 @@ pub struct DuplicateGroup {
     pub size: u64,
     pub files: Vec<DuplicateFile>,
     pub total_wasted: u64,
+    /// Quick mode: matched by size and a larger sample, not the whole file.
+    pub likely: bool,
 }
