@@ -18,7 +18,7 @@ import { ConfirmModal } from "./components/ui/ConfirmModal";
 import { SelectionActionBar } from "./components/ui/SelectionActionBar";
 import { ViewContainer } from "./components/views/ViewContainer";
 import { useScan } from "./hooks/useScan";
-import { refreshChanged, refreshRootAndCurrent } from "./lib/refresh";
+import { refreshChanged, refreshWhenVisible } from "./lib/refresh";
 import { useScanStore } from "./stores/scanStore";
 import { useSettingsStore } from "./stores/settingsStore";
 import { useToastStore } from "./stores/toastStore";
@@ -28,7 +28,7 @@ import type { DriveInfo } from "./types/drive";
 const VIEW_KEYS = ["list", "pie", "bar", "treemap"] as const;
 
 export function MainWorkspace() {
-    const { startScan, cancelScan, isScanning, progress, error } = useScan();
+    const { startScan, cancelScan, clearError, isScanning, progress, error } = useScan();
     const scanTree = useScanStore((s) => s.scanTree);
     const scanInfo = useScanStore((s) => s.scanInfo);
     const reset = useScanStore((s) => s.reset);
@@ -104,7 +104,7 @@ export function MainWorkspace() {
         let unlisten: (() => void) | undefined;
         listen("deltas-ready", () => {
             useScanStore.getState().bumpDeltasVersion();
-            void refreshRootAndCurrent();
+            void refreshWhenVisible();
         })
             .then((u) => {
                 unlisten = u;
@@ -203,6 +203,7 @@ export function MainWorkspace() {
     };
 
     const handleReset = useCallback(() => {
+        clearError();
         reset();
         setTargetPath(null);
         setPathInput("");
@@ -210,7 +211,7 @@ export function MainWorkspace() {
         setShowLargest(false);
         setShowExport(false);
         setShowDashboard(true);
-    }, [reset]);
+    }, [reset, clearError]);
 
     const focusSearch = () => {
         const el = document.querySelector('input[placeholder^="Search"]') as HTMLInputElement | null;

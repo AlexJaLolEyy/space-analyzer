@@ -5,6 +5,7 @@ import { ArrowRight, Box, Clock, File, FolderOutput, HardDrive, TrendingUp, Zap 
 import { getCategoryColor } from "../../lib/colors";
 import { formatDelta, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
+import { useDrives } from "../../hooks/useDrives";
 import { useScanStore } from "../../stores/scanStore";
 import type { ChangesSummary, ExtStat, ScanNode } from "../../types/scan";
 import { GaugeChart } from "../ui/GaugeChart";
@@ -41,7 +42,7 @@ export function BentoDashboard({ onExplore }: BentoDashboardProps) {
     const fmt = useFormatBytes();
     const mode = useSizeMode();
     const scanTree = useScanStore((s) => s.scanTree);
-    const selectedDrive = useScanStore((s) => s.selectedDrive);
+    const { drives } = useDrives();
     const scanInfo = useScanStore((s) => s.scanInfo);
     const deltasVersion = useScanStore((s) => s.deltasVersion);
     const navigateToAbsolutePath = useScanStore((s) => s.navigateToAbsolutePath);
@@ -109,7 +110,15 @@ export function BentoDashboard({ onExplore }: BentoDashboardProps) {
     if (!scanTree || !stats) return null;
 
     const { top_categories, largest_file, top_dirs } = stats;
-    const totalCapacity = selectedDrive?.total_bytes || (scanTree.size * 1.1);
+    // the drive that contains the scanned path, whichever way the scan was started
+    const norm = (p: string) => p.replace(/\//g, "\\").toLowerCase();
+    const scanPath = norm(scanTree.path);
+    const drive = drives
+        .filter((d) => scanPath.startsWith(norm(d.mount_point).replace(/\\+$/, "")))
+        .sort((a, b) => b.mount_point.length - a.mount_point.length)[0];
+    const totalCapacity = drive?.total_bytes ?? 0;
+    const osUsed = drive?.used_bytes ?? 0;
+    const notScanned = Math.max(0, osUsed - stats.total_size);
 
     return (
         <motion.div
@@ -126,7 +135,7 @@ export function BentoDashboard({ onExplore }: BentoDashboardProps) {
                     <div>
                         <div className="flex items-center gap-2 text-primary/80 mb-1">
                             <HardDrive size={18} />
-                            <h2 className="font-semibold">{selectedDrive?.name || scanTree.name}</h2>
+                            <h2 className="font-semibold">{drive?.name || drive?.mount_point || scanTree.name}</h2>
                         </div>
                         <p className="text-3xl font-bold tracking-tight mb-4">Space Used</p>
                     </div>
@@ -136,8 +145,14 @@ export function BentoDashboard({ onExplore }: BentoDashboardProps) {
                         <div className="flex flex-col gap-1">
                             <span className="text-2xl font-bold">{fmt(stats.total_size)}</span>
                             <span className="text-sm text-muted-foreground whitespace-nowrap">
-                                of {fmt(totalCapacity)} capacity
+                                scanned{totalCapacity > 0 ? ` of ${fmt(totalCapacity)} capacity` : ""}
                             </span>
+                            {osUsed > 0 && (
+                                <span className="text-xs text-muted-foreground whitespace-nowrap">
+                                    {fmt(osUsed)} used by the system
+                                    {notScanned > 0 && ` · ${fmt(notScanned)} system / not scanned`}
+                                </span>
+                            )}
                         </div>
                     </div>
 

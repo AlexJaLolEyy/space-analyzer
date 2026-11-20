@@ -192,7 +192,7 @@ export function DuplicatesPanel({ onClose }: DuplicatesPanelProps) {
                     </div>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-snug">
-                    Deep: size → partial → full SHA-256. Quick: name+size → partial → full (fewer reads, misses renamed dupes).
+                    Deep: size → partial → full XXH3 hash. Quick: name+size → partial → full (fewer reads, misses renamed dupes).
                 </p>
                 <div className="flex flex-wrap gap-2">
                     <button
@@ -265,7 +265,7 @@ export function DuplicatesPanel({ onClose }: DuplicatesPanelProps) {
                         <div className="bg-secondary/50 border border-border rounded-xl flex flex-col overflow-hidden">
                             <div className="flex items-center justify-between p-3 bg-secondary/80 border-b border-border gap-2">
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">SHA-256</p>
+                                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Hash (XXH3)</p>
                                     <span className="text-xs font-mono truncate block" title={group.content_hash}>
                                         {group.content_hash}
                                     </span>

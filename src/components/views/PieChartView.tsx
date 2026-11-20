@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { getCategoryColor, getDirColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
@@ -10,6 +10,22 @@ interface PieChartViewProps {
     node: ScanNode;
 }
 
+function PieTooltip({ active, payload, total, fmt }: any) {
+    if (!active || !payload || payload.length === 0) return null;
+    const d = payload[0].payload;
+    const pct = total > 0 ? ((d.value / total) * 100).toFixed(1) : "0";
+    return (
+        <div className="glass p-3 rounded-xl border-border/50 text-sm max-w-50 shadow-lg">
+            <p className="font-semibold truncate" title={d.name}>{d.name}</p>
+            <p className="text-muted-foreground">{fmt(d.value)}</p>
+            <p className="text-primary font-medium">{pct}%</p>
+            {d.is_dir && d.name !== "Other" && (
+                <p className="text-xs text-muted-foreground mt-1 italic">Click to drill down</p>
+            )}
+        </div>
+    );
+}
+
 export function PieChartView({ node }: PieChartViewProps) {
     const fmt = useFormatBytes();
     const mode = useSizeMode();
@@ -17,6 +33,12 @@ export function PieChartView({ node }: PieChartViewProps) {
     const currentPath = useScanStore((s) => s.currentPath);
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
     const [activeIndex, setActiveIndex] = useState<number | undefined>(undefined);
+    // play the enter animation once; later data refreshes must not replay it
+    const [animate, setAnimate] = useState(true);
+    useEffect(() => {
+        const id = window.setTimeout(() => setAnimate(false), 900);
+        return () => window.clearTimeout(id);
+    }, []);
 
     const data = useMemo(() => {
         const sorted = node.children
@@ -54,48 +76,6 @@ export function PieChartView({ node }: PieChartViewProps) {
         }
     };
 
-    const CustomTooltip = ({ active, payload }: any) => {
-        if (active && payload && payload.length) {
-            const d = payload[0].payload;
-            const pct = total > 0 ? ((d.value / total) * 100).toFixed(1) : "0";
-            return (
-                <div className="glass p-3 rounded-xl border-border/50 text-sm max-w-50 shadow-lg">
-                    <p className="font-semibold truncate" title={d.name}>{d.name}</p>
-                    <p className="text-muted-foreground">{fmt(d.value)}</p>
-                    <p className="text-primary font-medium">{pct}%</p>
-                    {d.is_dir && d.name !== "Other" && (
-                        <p className="text-xs text-muted-foreground mt-1 italic">Click to drill down</p>
-                    )}
-                </div>
-            );
-        }
-        return null;
-    };
-
-    // Custom label rendered outside the donut
-    const renderCustomLabel = ({ cx, cy, midAngle, outerRadius, name, percent }: any) => {
-        if (percent < 0.02) return null; // skip tiny slices (Phase 5: < 2%)
-        const RADIAN = Math.PI / 180;
-        const radius = outerRadius + 28;
-        const x = cx + radius * Math.cos(-midAngle * RADIAN);
-        const y = cy + radius * Math.sin(-midAngle * RADIAN);
-        const short = name.length > 14 ? name.substring(0, 13) + "…" : name;
-        return (
-            <text
-                x={x}
-                y={y}
-                fill="currentColor"
-                textAnchor={x > cx ? "start" : "end"}
-                dominantBaseline="central"
-                fontSize={11}
-                fontWeight={500}
-                className="fill-foreground"
-            >
-                {short} ({(percent * 100).toFixed(0)}%)
-            </text>
-        );
-    };
-
     return (
         <div className="flex-1 w-full h-full flex gap-0 overflow-hidden">
             {/* Chart */}
@@ -114,8 +94,7 @@ export function PieChartView({ node }: PieChartViewProps) {
                             onClick={(_: any, index: number) => handleClick(data[index])}
                             onMouseEnter={(_, index) => setActiveIndex(index)}
                             onMouseLeave={() => setActiveIndex(undefined)}
-                            label={renderCustomLabel}
-                            labelLine={false}
+                            isAnimationActive={animate}
                             className="cursor-pointer focus:outline-none"
                         >
                             {data.map((entry, index) => (
@@ -132,7 +111,7 @@ export function PieChartView({ node }: PieChartViewProps) {
                                 />
                             ))}
                         </Pie>
-                        <Tooltip content={<CustomTooltip />} />
+                        <Tooltip content={<PieTooltip total={total} fmt={fmt} />} />
                     </PieChart>
                 </ResponsiveContainer>
             </div>

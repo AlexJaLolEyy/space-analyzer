@@ -34,6 +34,26 @@ export async function refreshRootAndCurrent(): Promise<void> {
     if (cur && cur.toLowerCase() !== root.toLowerCase()) await refreshPath(cur);
 }
 
+let pendingVisibleRefresh = false;
+
+if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && pendingVisibleRefresh) {
+            pendingVisibleRefresh = false;
+            void refreshRootAndCurrent();
+        }
+    });
+}
+
+/** Like refreshRootAndCurrent, but defers while the window is hidden so charts don't re-render in the background. */
+export async function refreshWhenVisible(): Promise<void> {
+    if (typeof document !== "undefined" && document.hidden) {
+        pendingVisibleRefresh = true;
+        return;
+    }
+    await refreshRootAndCurrent();
+}
+
 let rescanning = false;
 
 /**

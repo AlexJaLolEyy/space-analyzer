@@ -2,7 +2,31 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useScanStore } from "../stores/scanStore";
 import { useSettingsStore } from "../stores/settingsStore";
+import { useToastStore } from "../stores/toastStore";
 import type { ScanProgress, ScanResult, ScanStreamMsg } from "../types/scan";
+
+/** Backend errors arrive as `{ kind, message }` objects, not Error instances. */
+function isCancelled(err: unknown): boolean {
+    return typeof err === "object" && err !== null && (err as { kind?: string }).kind === "cancelled";
+}
+
+function errorMessage(err: unknown): string {
+    if (err instanceof Error) return err.message;
+    if (typeof err === "string") return err;
+    if (typeof err === "object" && err !== null) {
+        const e = err as { message?: unknown; kind?: unknown; path?: unknown };
+        if (typeof e.message === "string" && e.message) return e.message;
+        if (e.kind === "not_found" && typeof e.path === "string") return `File not found: ${e.path}`;
+        if (e.kind === "permission_denied" && typeof e.path === "string") return `Permission denied: ${e.path}`;
+        if (typeof e.kind === "string") return e.kind;
+        try {
+            return JSON.stringify(err);
+        } catch {
+            /* fall through */
+        }
+    }
+    return String(err);
+}
 
 export function useScan() {
     const [isScanning, setIsScanning] = useState(false);
@@ -42,7 +66,12 @@ export function useScan() {
                 setScanTree(res.root);
                 useScanStore.getState().setScanInfo({ engine: res.engine, elapsedMs: res.elapsed_ms });
             } catch (err) {
-                setError(err instanceof Error ? err.message : String(err));
+                if (isCancelled(err)) {
+                    useScanStore.getState().reset();
+                    useToastStore.getState().addToast("info", "Scan stopped");
+                } else {
+                    setError(errorMessage(err));
+                }
             } finally {
                 setIsScanning(false);
                 setProgress(null);
@@ -68,5 +97,7 @@ export function useScan() {
         };
     }, []);
 
-    return { startScan, cancelScan, progress, isScanning, error };
+    const clearError = useCallback(() => setError(null), []);
+
+    return { startScan, cancelScan, clearError, progress, isScanning, error };
 }
