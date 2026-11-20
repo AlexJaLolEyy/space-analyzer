@@ -8,7 +8,7 @@ import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
 import { ConfirmModal } from "../ui/ConfirmModal";
-import { motion } from "framer-motion";
+import { PageHeader } from "../ui/PageHeader";
 
 interface DuplicateFile {
     name: string;
@@ -28,11 +28,7 @@ interface DuplicateProgressPayload {
     total: number;
 }
 
-interface DuplicatesPanelProps {
-    onClose: () => void;
-}
-
-export function DuplicatesPanel({ onClose }: DuplicatesPanelProps) {
+export function DuplicatesPage() {
     const fmt = useFormatBytes();
     const scanTree = useScanStore((s) => s.scanTree);
     const { addToast } = useToastStore();
@@ -142,33 +138,11 @@ export function DuplicatesPanel({ onClose }: DuplicatesPanelProps) {
             : null;
 
     return (
-        <motion.div
-            initial={{ x: "100%", opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: "100%", opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="absolute top-0 right-0 bottom-0 w-full sm:w-125 border-l border-border bg-popover/90 backdrop-blur-xl shadow-2xl flex flex-col z-30"
-        >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-border/50 shrink-0">
-                <div className="flex items-center gap-2">
-                    <Copy className="text-warn shrink-0" size={20} />
-                    <div>
-                        <h2 className="text-lg font-bold tracking-tight">Duplicate Files</h2>
-                        <p className="text-xs text-muted-foreground">
-                            {groups.length} groups · {fmt(totalWasted)} total wasted
-                        </p>
-                    </div>
-                </div>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="p-2 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground"
-                >
-                    <Trash2 size={20} className="hidden" />
-                    ✕
-                </button>
-            </div>
-
+        <div className="flex-1 flex flex-col min-h-0">
+            <PageHeader
+                title="Duplicate files"
+                description={scanEverRun ? `${groups.length} groups · ${fmt(totalWasted)} wasted` : "Find identical files that waste space."}
+            />
             <div className="px-4 py-3 border-b border-border/50 shrink-0 bg-background/50 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Scan mode</span>
@@ -323,6 +297,6 @@ export function DuplicatesPanel({ onClose }: DuplicatesPanelProps) {
                 onConfirm={confirmDelete}
                 onCancel={() => setDeleteConfig({ ...deleteConfig, open: false })}
             />
-        </motion.div>
+        </div>
     );
 }

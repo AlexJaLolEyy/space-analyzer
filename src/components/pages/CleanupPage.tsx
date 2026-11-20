@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
 import { AlertTriangle, FolderMinus, Sparkles, Trash2 } from "lucide-react";
 import { useFormatBytes } from "../../lib/format";
 import { invoke } from "@tauri-apps/api/core";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useToastStore } from "../../stores/toastStore";
 import { ConfirmModal } from "../ui/ConfirmModal";
+import { PageHeader } from "../ui/PageHeader";
 
 const SAFE_EXT = [".tmp", ".log", ".cache", ".bak"];
 
@@ -27,13 +27,9 @@ interface Suggestion {
     files: CleanupFileRef[];
 }
 
-interface CleanupSuggestionsPanelProps {
-    onClose: () => void;
-}
-
 const ONE_GB = 1024 ** 3;
 
-export function CleanupSuggestionsPanel({ onClose }: CleanupSuggestionsPanelProps) {
+export function CleanupPage() {
     const fmt = useFormatBytes();
     const addToast = useToastStore((state) => state.addToast);
     const [safeMode, setSafeMode] = useState(true);
@@ -114,29 +110,8 @@ export function CleanupSuggestionsPanel({ onClose }: CleanupSuggestionsPanelProp
         : "";
 
     return (
-        <motion.div
-            initial={{ x: "100%", opacity: 0 }}
-            animate={{ x: 0, opacity: 1 }}
-            exit={{ x: "100%", opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="absolute top-0 right-0 bottom-0 w-full sm:w-120 border-l border-border bg-popover/90 backdrop-blur-xl shadow-2xl flex flex-col z-30"
-        >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-border/50 shrink-0">
-                <div className="flex items-center gap-2">
-                    <Sparkles className="text-primary shrink-0" size={20} />
-                    <div>
-                        <h2 className="text-lg font-bold tracking-tight">Smart Cleanup</h2>
-                        <p className="text-xs text-muted-foreground">Files matched in your scan tree (direct children only)</p>
-                    </div>
-                </div>
-                <button
-                    onClick={onClose}
-                    className="p-2 hover:bg-muted rounded-full transition-colors text-muted-foreground hover:text-foreground"
-                >
-                    ✕
-                </button>
-            </div>
-
+        <div className="flex-1 flex flex-col min-h-0">
+            <PageHeader title="Cleanup" description="Files in your scan that are usually safe to remove." />
             <div className="px-5 py-3 border-b border-border/40 flex items-center justify-between gap-3 shrink-0">
                 <span className="text-xs font-medium text-muted-foreground">Safe Mode</span>
                 <button
@@ -228,6 +203,6 @@ export function CleanupSuggestionsPanel({ onClose }: CleanupSuggestionsPanelProp
                 }}
                 onCancel={() => setConfirmTarget(null)}
             />
-        </motion.div>
+        </div>
     );
 }

@@ -48,7 +48,7 @@ export function Popover({ open, onClose, trigger, children, align = "start", sid
                         animate="animate"
                         exit="exit"
                         className={cn(
-                            "absolute z-50 min-w-48 rounded-lg frost shadow-[var(--shadow-pop)] p-1",
+                            "absolute z-50 min-w-48 rounded-lg frost shadow-pop p-1",
                             side === "bottom" && "top-full mt-1.5",
                             side === "top" && "bottom-full mb-1.5",
                             side === "right" && "left-full ml-2 top-0",

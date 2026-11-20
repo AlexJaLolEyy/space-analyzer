@@ -1,9 +1,8 @@
 import { Window } from "@tauri-apps/api/window";
 import { AnimatePresence } from "framer-motion";
-import { Copy, Minus, Settings, Square, X, Zap } from "lucide-react";
+import { Copy, Minus, Settings, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "../theme/ThemeToggle";
-import { Breadcrumbs } from "./Breadcrumbs";
 import { SettingsPanel } from "../features/SettingsPanel";
 import { useUiStore } from "../../stores/uiStore";
 
@@ -13,8 +12,6 @@ export function TitleBar() {
     const [isMaximized, setIsMaximized] = useState(false);
     const showSettings = useUiStore((s) => s.showSettings);
     const setShowSettings = useUiStore((s) => s.setShowSettings);
-    const isElevated = useUiStore((s) => s.isElevated);
-    const setShowElevationDialog = useUiStore((s) => s.setShowElevationDialog);
 
     const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
@@ -48,25 +45,11 @@ export function TitleBar() {
         <>
             <div
                 data-tauri-drag-region
-                className="flex items-center justify-between h-10 bg-background/50 backdrop-blur-md border-b border-border/50 select-none"
+                className="frost flex items-center justify-between h-10 border-0 border-b border-border select-none z-30"
             >
-                <div className="flex items-center px-4 gap-4 pointer-events-auto">
-                    <span className="text-xs font-bold tracking-widest text-foreground/80 uppercase">
-                        SpaceAnalyzer
-                    </span>
-                    <Breadcrumbs />
-                    {isElevated !== null && (
-                        <button
-                            type="button"
-                            onClick={() => !isElevated && setShowElevationDialog(true)}
-                            title={isElevated ? "Turbo mode: fast MFT scans on NTFS drives" : "Standard mode. Click to enable Turbo (admin)."}
-                            className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-colors ${isElevated ? "bg-ok/15 text-ok cursor-default" : "bg-secondary text-muted-foreground hover:text-foreground cursor-pointer"}`}
-                        >
-                            <Zap className="w-3 h-3" /> {isElevated ? "Turbo" : "Standard"}
-                        </button>
-                    )}
+                <div className="flex items-center px-4 pointer-events-auto">
+                    <span className="text-xs font-semibold text-text-muted">SpaceAnalyzer</span>
                 </div>
-
                 <div className="flex h-full items-center">
                     <ThemeToggle />
                     <button

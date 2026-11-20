@@ -16,7 +16,7 @@ export function Tooltip({ label, children, side = "top", className }: TooltipPro
             <span
                 role="tooltip"
                 className={cn(
-                    "pointer-events-none absolute z-50 whitespace-nowrap rounded-md px-2 py-1 text-xs text-text frost shadow-[var(--shadow-pop)]",
+                    "pointer-events-none absolute z-50 whitespace-nowrap rounded-md px-2 py-1 text-xs text-text frost shadow-pop",
                     "opacity-0 transition-opacity duration-120 delay-300 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100",
                     side === "top" && "bottom-full left-1/2 -translate-x-1/2 mb-1.5",
                     side === "bottom" && "top-full left-1/2 -translate-x-1/2 mt-1.5",

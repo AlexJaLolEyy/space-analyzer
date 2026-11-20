@@ -6,6 +6,8 @@ import { useSettingsStore, type ViewMode } from "./settingsStore";
 export interface ScanInfo {
     engine: string;
     elapsedMs: number;
+    /** Epoch milliseconds when the scan finished. */
+    scannedAt: number;
 }
 
 interface ScanState {

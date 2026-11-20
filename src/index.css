@@ -281,6 +281,13 @@
     box-shadow: var(--shadow-card);
   }
 
+  .shadow-pop {
+    box-shadow: var(--shadow-pop);
+  }
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+
   .size-bar {
     background: var(--accent);
   }

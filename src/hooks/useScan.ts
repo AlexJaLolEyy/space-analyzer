@@ -64,7 +64,7 @@ export function useScan() {
                 const excluded = useSettingsStore.getState().excludedPaths;
                 const res = await invoke<ScanResult>("start_scan", { path, excluded, stream: channel });
                 setScanTree(res.root);
-                useScanStore.getState().setScanInfo({ engine: res.engine, elapsedMs: res.elapsed_ms });
+                useScanStore.getState().setScanInfo({ engine: res.engine, elapsedMs: res.elapsed_ms, scannedAt: Date.now() });
             } catch (err) {
                 if (isCancelled(err)) {
                     useScanStore.getState().reset();
