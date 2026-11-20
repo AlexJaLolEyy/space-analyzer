@@ -3,151 +3,224 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  Token layers
+  1. Base tone   (.tone-graphite | .tone-slate)  -> surfaces, text, accent-independent
+  2. Accent      (.accent-steel | sage | sand | clay | iris) -> accent, accent-text, accent-fg
+  3. Theme       (.light | .dark) -> picks the light or dark values of both layers
+  The classes sit on <html>. Graphite + Steel + light are the defaults on :root.
+*/
+
 :root {
-  /* ─── Base Palette ─────────────────────────────────────────────── */
-  /* Warm cream/ivory light mode — never plain white */
-  --background: hsl(36 33% 96%);
-  --foreground: hsl(224 35% 14%);
-  --card: hsl(36 28% 98%);
-  --card-foreground: hsl(224 35% 14%);
-  --popover: hsl(36 28% 98%);
-  --popover-foreground: hsl(224 35% 14%);
-  --primary: hsl(220 70% 52%);
-  --primary-foreground: hsl(210 20% 98%);
-  --secondary: hsl(36 20% 91%);
-  --secondary-foreground: hsl(224 35% 20%);
-  --muted: hsl(36 20% 91%);
-  --muted-foreground: hsl(224 15% 46%);
-  --accent: hsl(220 60% 92%);
-  --accent-foreground: hsl(220 70% 35%);
-  --destructive: hsl(0 84.2% 60.2%);
-  --destructive-foreground: hsl(210 20% 98%);
-  --border: hsl(36 16% 85%);
-  --input: hsl(36 16% 85%);
-  --ring: hsl(221.2 83.2% 53.3%);
-  --radius: 0.75rem;
+  /* ─── Surfaces: Graphite, light ("soft paper", never near-white) ── */
+  --surface-0: hsl(0 0% 93%);
+  --surface-1: hsl(0 0% 97%);
+  --surface-2: hsl(0 0% 90%);
+  --surface-3: hsl(0 0% 85%);
 
-  /* ─── Semantic Status ─────────────────────────────────────────── */
-  --success: hsl(142 71% 45%);
-  --success-foreground: hsl(0 0% 100%);
-  --warning: hsl(38 92% 50%);
-  --warning-foreground: hsl(0 0% 0%);
-  --info: hsl(199 89% 48%);
-  --info-foreground: hsl(0 0% 100%);
+  /* ─── Text ────────────────────────────────────────────────────── */
+  --text: hsl(0 0% 11%);
+  --text-muted: hsl(0 0% 34%);
+  --text-subtle: hsl(0 0% 40%);
 
-  /* ─── Usage Gradient Tokens ───────────────────────────────────── */
-  --usage-low: hsl(142 71% 45%);
-  --usage-mid: hsl(38 92% 50%);
-  --usage-high: hsl(0 84% 60%);
+  /* ─── Lines, frost, shadow ────────────────────────────────────── */
+  --border: hsl(0 0% 0% / 0.11);
+  --frost-bg: color-mix(in srgb, var(--surface-1) 86%, transparent);
+  --frost-border: hsl(0 0% 0% / 0.09);
+  --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.06), 0 2px 8px hsl(0 0% 0% / 0.04);
+  --shadow-pop: 0 4px 24px hsl(0 0% 0% / 0.14);
 
-  /* ─── Category Color Tokens ───────────────────────────────────── */
-  --cat-video:      hsl(280 70% 55%);
-  --cat-image:      hsl(150 70% 42%);
-  --cat-audio:      hsl(30 80% 55%);
-  --cat-document:   hsl(210 80% 55%);
-  --cat-archive:    hsl(45 90% 50%);
-  --cat-code:       hsl(180 70% 42%);
-  --cat-system:     hsl(0 70% 55%);
-  --cat-executable: hsl(340 70% 55%);
-  --cat-database:   hsl(20 70% 45%);
-  --cat-font:       hsl(250 60% 65%);
-  --cat-other:      hsl(220 10% 60%);
+  /* ─── Accent: Steel, light ────────────────────────────────────── */
+  --accent: hsl(212 45% 44%);
+  --accent-fg: hsl(0 0% 100%);
+  --accent-text: hsl(212 52% 34%);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+
+  /* ─── Status: muted, used only for meaning ────────────────────── */
+  --warn: hsl(34 70% 31%);
+  --ok: hsl(150 40% 27%);
+  --danger: hsl(0 55% 42%);
+
+  /* ─── Charts: ranked ramp from the accent, plus a gray for grouped items */
+  --chart-1: color-mix(in oklab, var(--accent) 100%, var(--surface-3));
+  --chart-2: color-mix(in oklab, var(--accent) 86%, var(--surface-3));
+  --chart-3: color-mix(in oklab, var(--accent) 74%, var(--surface-3));
+  --chart-4: color-mix(in oklab, var(--accent) 63%, var(--surface-3));
+  --chart-5: color-mix(in oklab, var(--accent) 53%, var(--surface-3));
+  --chart-6: color-mix(in oklab, var(--accent) 44%, var(--surface-3));
+  --chart-7: color-mix(in oklab, var(--accent) 36%, var(--surface-3));
+  --chart-8: color-mix(in oklab, var(--accent) 29%, var(--surface-3));
+  --chart-rest: hsl(0 0% 62%);
+
+  /* ─── File categories: low saturation, same family as the palette ── */
+  --cat-video:      hsl(275 30% 52%);
+  --cat-image:      hsl(155 28% 42%);
+  --cat-audio:      hsl(28 40% 50%);
+  --cat-document:   hsl(212 36% 50%);
+  --cat-archive:    hsl(42 38% 46%);
+  --cat-code:       hsl(185 30% 40%);
+  --cat-system:     hsl(0 30% 52%);
+  --cat-executable: hsl(335 28% 52%);
+  --cat-database:   hsl(20 30% 44%);
+  --cat-font:       hsl(250 26% 58%);
+  --cat-other:      hsl(220 6% 56%);
+
+  /* ─── Shape and motion ────────────────────────────────────────── */
+  --radius: 10px;
+  --radius-control: 8px;
+  --radius-chip: 6px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
+  --dur-page: 220ms;
 
   /* ─── Typography ──────────────────────────────────────────────── */
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", "JetBrains Mono", "Fira Code", Consolas, monospace;
 
-  /* ─── Glassmorphism ───────────────────────────────────────────── */
-  --glass-bg: rgba(255, 253, 247, 0.55);
-  --glass-border: rgba(200, 185, 155, 0.25);
-  --glass-shadow: 0 8px 32px 0 rgba(80, 80, 120, 0.08);
+  /* ─── Compatibility aliases (existing components use these names) ── */
+  --background: var(--surface-0);
+  --foreground: var(--text);
+  --card: var(--surface-1);
+  --card-foreground: var(--text);
+  --popover: var(--surface-1);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-fg);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--text);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--text-muted);
+  --accent-foreground: var(--accent-fg);
+  --destructive: var(--danger);
+  --destructive-foreground: hsl(0 0% 100%);
+  --input: var(--border);
+  --ring: var(--accent);
+  --success: var(--ok);
+  --warning: var(--warn);
+  --info: var(--accent-text);
+  --glass-bg: var(--frost-bg);
+  --glass-border: var(--frost-border);
+  --glass-shadow: var(--shadow-pop);
 }
 
+/* ─── Base tone: Slate (subtle blue-gray), light ───────────────────── */
+.tone-slate {
+  --surface-0: hsl(215 12% 93%);
+  --surface-1: hsl(215 14% 97%);
+  --surface-2: hsl(215 12% 90%);
+  --surface-3: hsl(215 11% 85%);
+  --text: hsl(215 25% 12%);
+  --text-muted: hsl(215 14% 34%);
+  --text-subtle: hsl(215 12% 40%);
+  --border: hsl(215 30% 15% / 0.12);
+  --frost-border: hsl(215 30% 15% / 0.09);
+  --chart-rest: hsl(215 8% 62%);
+}
+
+/* ─── Dark: Graphite ───────────────────────────────────────────────── */
 .dark {
-  /* ─── Base Palette ─────────────────────────────────────────────── */
-  /* Rich deep-navy dark mode — never solid black */
-  --background: hsl(226 30% 10%);
-  --foreground: hsl(210 25% 94%);
-  --card: hsl(226 28% 13%);
-  --card-foreground: hsl(210 25% 94%);
-  --popover: hsl(226 28% 13%);
-  --popover-foreground: hsl(210 25% 94%);
-  --primary: hsl(217.2 91.2% 62%);
-  --primary-foreground: hsl(222.2 47.4% 11.2%);
-  --secondary: hsl(220 26% 18%);
-  --secondary-foreground: hsl(210 25% 92%);
-  --muted: hsl(220 26% 18%);
-  --muted-foreground: hsl(215 20% 62%);
-  --accent: hsl(220 40% 22%);
-  --accent-foreground: hsl(210 25% 94%);
-  --destructive: hsl(0 55% 42%);
-  --destructive-foreground: hsl(210 20% 98%);
-  --border: hsl(220 22% 22%);
-  --input: hsl(220 22% 22%);
-  --ring: hsl(224 76% 55%);
+  --surface-0: hsl(0 0% 10%);
+  --surface-1: hsl(0 0% 13%);
+  --surface-2: hsl(0 0% 17%);
+  --surface-3: hsl(0 0% 22%);
+  --text: hsl(0 0% 94%);
+  --text-muted: hsl(0 0% 68%);
+  --text-subtle: hsl(0 0% 58%);
+  --border: hsl(0 0% 100% / 0.1);
+  --frost-bg: color-mix(in srgb, var(--surface-1) 82%, transparent);
+  --frost-border: hsl(0 0% 100% / 0.08);
+  --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.35), 0 2px 8px hsl(0 0% 0% / 0.2);
+  --shadow-pop: 0 4px 24px hsl(0 0% 0% / 0.5);
 
-  /* ─── Glassmorphism Dark ──────────────────────────────────────── */
-  --glass-bg: rgba(22, 26, 42, 0.60);
-  --glass-border: rgba(100, 120, 200, 0.15);
-  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
-}
+  --accent: hsl(212 50% 60%);
+  --accent-fg: hsl(0 0% 8%);
+  --accent-text: hsl(212 62% 74%);
 
-/* ─── Accent Color Presets ────────────────────────────────────────── */
-/* Applied via class on <html>, e.g. "accent-purple" */
-.accent-purple {
-  --primary: hsl(258 90% 66%);
-  --primary-foreground: hsl(258 20% 98%);
-  --ring: hsl(258 90% 66%);
-  --accent: hsl(258 60% 92%);
-  --accent-foreground: hsl(258 70% 35%);
-}
-.dark.accent-purple {
-  --primary: hsl(258 80% 70%);
-  --ring: hsl(258 80% 70%);
-  --accent: hsl(258 40% 22%);
-  --accent-foreground: hsl(210 25% 94%);
+  --warn: hsl(38 62% 66%);
+  --ok: hsl(150 32% 62%);
+  --danger: hsl(0 62% 68%);
+
+  --chart-rest: hsl(0 0% 40%);
+
+  --cat-video:      hsl(275 30% 66%);
+  --cat-image:      hsl(155 26% 56%);
+  --cat-audio:      hsl(28 42% 62%);
+  --cat-document:   hsl(212 40% 64%);
+  --cat-archive:    hsl(42 40% 60%);
+  --cat-code:       hsl(185 30% 56%);
+  --cat-system:     hsl(0 34% 66%);
+  --cat-executable: hsl(335 30% 66%);
+  --cat-database:   hsl(20 32% 58%);
+  --cat-font:       hsl(250 30% 72%);
+  --cat-other:      hsl(220 6% 56%);
 }
 
-.accent-emerald {
-  --primary: hsl(152 60% 40%);
-  --primary-foreground: hsl(0 0% 100%);
-  --ring: hsl(152 60% 40%);
-  --accent: hsl(152 60% 88%);
-  --accent-foreground: hsl(152 70% 20%);
-}
-.dark.accent-emerald {
-  --primary: hsl(152 60% 52%);
-  --ring: hsl(152 60% 52%);
-  --accent: hsl(152 40% 20%);
-  --accent-foreground: hsl(210 25% 94%);
-}
-
-.accent-amber {
-  --primary: hsl(38 92% 50%);
-  --primary-foreground: hsl(0 0% 10%);
-  --ring: hsl(38 92% 50%);
-  --accent: hsl(38 92% 90%);
-  --accent-foreground: hsl(38 70% 20%);
-}
-.dark.accent-amber {
-  --primary: hsl(38 90% 58%);
-  --ring: hsl(38 90% 58%);
-  --accent: hsl(38 40% 20%);
-  --accent-foreground: hsl(210 25% 94%);
+/* ─── Dark: Slate ──────────────────────────────────────────────────── */
+.dark.tone-slate {
+  --surface-0: hsl(215 14% 10%);
+  --surface-1: hsl(215 14% 13%);
+  --surface-2: hsl(215 13% 17%);
+  --surface-3: hsl(215 12% 22%);
+  --text: hsl(215 20% 94%);
+  --text-muted: hsl(215 12% 68%);
+  --text-subtle: hsl(215 10% 58%);
+  --border: hsl(215 40% 90% / 0.1);
+  --frost-border: hsl(215 40% 90% / 0.08);
+  --chart-rest: hsl(215 8% 40%);
 }
 
-.accent-rose {
-  --primary: hsl(346 87% 60%);
-  --primary-foreground: hsl(0 0% 100%);
-  --ring: hsl(346 87% 60%);
-  --accent: hsl(346 87% 92%);
-  --accent-foreground: hsl(346 70% 25%);
+/* ─── Accents (muted; accent-text passes WCAG AA on the surfaces) ──── */
+/* Steel is the default on :root and .dark. Order matters: light, then .dark.* */
+.accent-steel {
+  --accent: hsl(212 45% 44%);
+  --accent-fg: hsl(0 0% 100%);
+  --accent-text: hsl(212 52% 34%);
 }
-.dark.accent-rose {
-  --primary: hsl(346 80% 68%);
-  --ring: hsl(346 80% 68%);
-  --accent: hsl(346 40% 20%);
-  --accent-foreground: hsl(210 25% 94%);
+.accent-sage {
+  --accent: hsl(150 22% 34%);
+  --accent-fg: hsl(0 0% 100%);
+  --accent-text: hsl(150 28% 26%);
+}
+.accent-sand {
+  --accent: hsl(38 48% 36%);
+  --accent-fg: hsl(0 0% 100%);
+  --accent-text: hsl(38 60% 27%);
+}
+.accent-clay {
+  --accent: hsl(14 46% 42%);
+  --accent-fg: hsl(0 0% 100%);
+  --accent-text: hsl(14 58% 34%);
+}
+.accent-iris {
+  --accent: hsl(250 32% 48%);
+  --accent-fg: hsl(0 0% 100%);
+  --accent-text: hsl(250 38% 40%);
+}
+.dark.accent-steel {
+  --accent: hsl(212 50% 60%);
+  --accent-fg: hsl(0 0% 8%);
+  --accent-text: hsl(212 62% 74%);
+}
+.dark.accent-sage {
+  --accent: hsl(150 24% 56%);
+  --accent-fg: hsl(0 0% 8%);
+  --accent-text: hsl(150 28% 68%);
+}
+.dark.accent-sand {
+  --accent: hsl(38 46% 56%);
+  --accent-fg: hsl(0 0% 8%);
+  --accent-text: hsl(38 52% 68%);
+}
+.dark.accent-clay {
+  --accent: hsl(14 50% 62%);
+  --accent-fg: hsl(0 0% 8%);
+  --accent-text: hsl(14 62% 74%);
+}
+.dark.accent-iris {
+  --accent: hsl(250 45% 70%);
+  --accent-fg: hsl(0 0% 8%);
+  --accent-text: hsl(250 62% 80%);
 }
 
 /* ─── Base Styles ─────────────────────────────────────────────────── */
@@ -160,37 +233,56 @@
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Monospace utility — use for file sizes, paths, numbers */
+  /* Monospace: paths and file extensions only */
   .mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
 }
 
 /* ─── Component Styles ────────────────────────────────────────────── */
 @layer components {
-  .glass {
-    background: var(--glass-bg);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
+  /* Frost: translucent chrome only (sidebar, title bar, sticky toolbars, popovers, modals) */
+  .frost {
+    background: var(--frost-bg);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid var(--frost-border);
   }
-
+  .glass,
   .glass-strong {
-    background: var(--glass-bg);
-    backdrop-filter: blur(28px) saturate(200%);
-    -webkit-backdrop-filter: blur(28px) saturate(200%);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow), 0 0 0 0.5px rgba(255,255,255,0.04);
+    background: var(--frost-bg);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border: 1px solid var(--frost-border);
+    box-shadow: var(--shadow-pop);
+  }
+  .reduce-transparency .frost,
+  .reduce-transparency .glass,
+  .reduce-transparency .glass-strong {
+    background: var(--surface-1);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 
-  /* Subtle gradient bar for size bars */
+  /* Solid card surface: hairline border plus one soft shadow */
+  .surface-card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-card);
+  }
+
   .size-bar {
-    background: linear-gradient(90deg, var(--primary) 0%, color-mix(in hsl, var(--primary) 80%, transparent) 100%);
+    background: var(--accent);
   }
 
   /* No scrollbars but still scrollable */
@@ -228,9 +320,23 @@
   --color-warning: var(--warning);
   --color-info: var(--info);
 
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* New tokens */
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+  --color-danger: var(--danger);
+
+  --radius-lg: 10px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
 
   --font-mono: var(--font-mono);
 }
@@ -245,4 +351,12 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

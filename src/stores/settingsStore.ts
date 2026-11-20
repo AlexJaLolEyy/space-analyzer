@@ -1,70 +1,123 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type AccentColor = "blue" | "purple" | "emerald" | "amber" | "rose";
-export type SizeUnit = "binary" | "decimal";
+export type Theme = "light" | "dark" | "system";
+export type BaseTone = "graphite" | "slate";
+export type AccentColor = "steel" | "sage" | "sand" | "clay" | "iris";
+/** windows: 1024-based but labelled KB/MB/GB like Explorer. decimal: 1000-based. binary: KiB/MiB/GiB. */
+export type SizeUnit = "windows" | "decimal" | "binary";
 export type ViewMode = "list" | "pie" | "bar" | "treemap";
 export type SizeMode = "logical" | "disk";
+export type ChartColors = "ranked" | "category";
 
 interface SettingsState {
-    defaultViewMode: ViewMode;
-    excludedPaths: string[];
+    theme: Theme;
+    baseTone: BaseTone;
     accentColor: AccentColor;
+    reduceTransparency: boolean;
+    reduceMotion: boolean;
+    /** Windows 11 Mica backdrop on the window chrome. */
+    mica: boolean;
     sizeUnit: SizeUnit;
     /** Show logical size or size on disk (allocated clusters). */
     sizeMode: SizeMode;
+    chartColors: ChartColors;
+    defaultViewMode: ViewMode;
+    excludedPaths: string[];
     skipElevationPrompt: boolean;
     /** Keep a file watcher on folder scans (drive roots are off unless toggled per scan). */
     liveUpdates: boolean;
-    setSkipElevationPrompt: (v: boolean) => void;
+    onboardingDone: boolean;
+    setTheme: (theme: Theme) => void;
+    setBaseTone: (tone: BaseTone) => void;
+    setAccentColor: (color: AccentColor) => void;
+    setReduceTransparency: (v: boolean) => void;
+    setReduceMotion: (v: boolean) => void;
+    setMica: (v: boolean) => void;
+    setSizeUnit: (unit: SizeUnit) => void;
+    setSizeMode: (mode: SizeMode) => void;
+    setChartColors: (mode: ChartColors) => void;
     setDefaultViewMode: (mode: ViewMode) => void;
     addExcludedPath: (path: string) => void;
     removeExcludedPath: (path: string) => void;
-    setAccentColor: (color: AccentColor) => void;
-    setSizeUnit: (unit: SizeUnit) => void;
-    setSizeMode: (mode: SizeMode) => void;
+    setSkipElevationPrompt: (v: boolean) => void;
     setLiveUpdates: (v: boolean) => void;
+    setOnboardingDone: (v: boolean) => void;
 }
 
 const OLD_DEFAULT_EXCLUDES = ["$Recycle.Bin", "System Volume Information", "pagefile.sys", "hiberfil.sys"];
+const LEGACY_THEME_KEY = "space-analyzer-theme";
+
+function initialTheme(): Theme {
+    try {
+        const t = localStorage.getItem(LEGACY_THEME_KEY);
+        if (t === "light" || t === "dark" || t === "system") return t;
+    } catch {
+        /* storage unavailable */
+    }
+    return "system";
+}
 
 export const useSettingsStore = create<SettingsState>()(
     persist(
         (set) => ({
+            theme: initialTheme(),
+            baseTone: "graphite",
+            accentColor: "steel",
+            reduceTransparency: false,
+            reduceMotion: false,
+            mica: false,
+            sizeUnit: "windows",
+            sizeMode: "logical",
+            chartColors: "ranked",
             defaultViewMode: "list",
             excludedPaths: [],
-            accentColor: "blue",
-            sizeUnit: "binary",
-            sizeMode: "logical",
             skipElevationPrompt: false,
             liveUpdates: true,
-            setSkipElevationPrompt: (skipElevationPrompt) => set({ skipElevationPrompt }),
-            setDefaultViewMode: (defaultViewMode) => set({ defaultViewMode }),
-            addExcludedPath: (path) =>
-                set((state) => ({
-                    excludedPaths: [...state.excludedPaths, path],
-                })),
-            removeExcludedPath: (path) =>
-                set((state) => ({
-                    excludedPaths: state.excludedPaths.filter((p) => p !== path),
-                })),
+            onboardingDone: false,
+            setTheme: (theme) => set({ theme }),
+            setBaseTone: (baseTone) => set({ baseTone }),
             setAccentColor: (accentColor) => set({ accentColor }),
+            setReduceTransparency: (reduceTransparency) => set({ reduceTransparency }),
+            setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+            setMica: (mica) => set({ mica }),
             setSizeUnit: (sizeUnit) => set({ sizeUnit }),
             setSizeMode: (sizeMode) => set({ sizeMode }),
+            setChartColors: (chartColors) => set({ chartColors }),
+            setDefaultViewMode: (defaultViewMode) => set({ defaultViewMode }),
+            addExcludedPath: (path) => set((state) => ({ excludedPaths: [...state.excludedPaths, path] })),
+            removeExcludedPath: (path) => set((state) => ({ excludedPaths: state.excludedPaths.filter((p) => p !== path) })),
+            setSkipElevationPrompt: (skipElevationPrompt) => set({ skipElevationPrompt }),
             setLiveUpdates: (liveUpdates) => set({ liveUpdates }),
+            setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
         }),
         {
             name: "space-analyzer-settings",
-            version: 1,
+            version: 2,
             migrate: (persisted, version) => {
-                const s = (persisted ?? {}) as Partial<Omit<SettingsState, "defaultViewMode">> & { defaultViewMode?: string };
+                const s = (persisted ?? {}) as Record<string, unknown>;
                 if (version < 1) {
                     // the old defaults hid pagefile.sys / hiberfil.sys, which are real space users
-                    const ex = s.excludedPaths;
+                    const ex = s.excludedPaths as string[] | undefined;
                     if (ex && ex.length === OLD_DEFAULT_EXCLUDES.length && ex.every((p, i) => p === OLD_DEFAULT_EXCLUDES[i])) {
                         s.excludedPaths = [];
                     }
                     if (s.defaultViewMode === "sunburst") s.defaultViewMode = "list";
+                }
+                if (version < 2) {
+                    // "binary" used to mean Explorer-style sizes (1024 with KB/MB/GB labels)
+                    if (s.sizeUnit === "binary" || s.sizeUnit === undefined) s.sizeUnit = "windows";
+                    const legacyAccent: Record<string, AccentColor> = {
+                        blue: "steel",
+                        purple: "iris",
+                        emerald: "sage",
+                        amber: "sand",
+                        rose: "clay",
+                    };
+                    s.accentColor = legacyAccent[String(s.accentColor)] ?? "steel";
+                    s.theme = initialTheme();
+                    // existing users skip the first-run setup
+                    s.onboardingDone = true;
                 }
                 return s as unknown as SettingsState;
             },

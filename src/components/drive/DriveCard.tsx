@@ -20,10 +20,8 @@ export function DriveCard({ drive, onClick }: DriveCardProps) {
 
     const usageColor =
         usagePercentage > 90
-            ? "hsl(0, 72%, 58%)"
-            : usagePercentage > 70
-                ? "hsl(35, 90%, 55%)"
-                : "hsl(220, 80%, 60%)";
+            ? "var(--danger)"
+            : "var(--accent)";
 
     // 3D tilt micro-interaction
     const mouseX = useMotionValue(0);

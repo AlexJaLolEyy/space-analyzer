@@ -59,26 +59,21 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
     const showDeterminate = determinatePct > 0;
 
     const getPhaseIcon = () => {
-        if (phaseBucket === 1) return <Search className="w-9 h-9 text-blue-500/60" />;
-        if (phaseBucket === 2) return <Search className="w-9 h-9 text-blue-500/60" />;
-        if (phaseBucket === 3) return <Database className="w-9 h-9 text-green-500/60" />;
-        return <Loader2 className="w-9 h-9 text-purple-500/60 animate-spin" />;
+        if (phaseBucket === 1) return <Search className="w-9 h-9 text-accent-text/70" />;
+        if (phaseBucket === 2) return <Search className="w-9 h-9 text-accent-text/70" />;
+        if (phaseBucket === 3) return <Database className="w-9 h-9 text-accent-text/70" />;
+        return <Loader2 className="w-9 h-9 text-accent-text/70 animate-spin" />;
     };
 
     const getPhaseColor = () => {
-        if (phaseBucket === 3) return "text-green-500";
-        if (phaseBucket === 4) return "text-purple-500";
-        return "text-blue-500";
+        return "text-accent-text";
     };
 
     const getPhaseBg = () => {
-        if (phaseBucket === 3) return "bg-green-500/10";
-        if (phaseBucket === 4) return "bg-purple-500/10";
-        return "bg-blue-500/10";
+        return "bg-accent-soft";
     };
 
-    const barTint =
-        phaseBucket === 3 ? "#22c55e" : phaseBucket === 4 ? "#a855f7" : "#3b82f6";
+    const barTint = "var(--accent)";
 
     return (
         <motion.div
@@ -130,14 +125,6 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
 
             <div
                 className="w-full max-w-3xl glass p-8 rounded-2xl relative overflow-hidden transition-colors duration-500"
-                style={{
-                    borderColor:
-                        phaseBucket === 3
-                            ? "rgba(34,197,94,0.1)"
-                            : phaseBucket === 4
-                              ? "rgba(168,85,247,0.12)"
-                              : "rgba(59,130,246,0.1)",
-                }}
             >
                 <div className="absolute top-0 left-0 w-full h-0.5 bg-secondary overflow-hidden">
                     {showDeterminate ? (
@@ -146,7 +133,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                             initial={false}
                             animate={{
                                 width: `${determinatePct}%`,
-                                background: `linear-gradient(90deg, ${barTint}99, ${barTint})`,
+                                background: barTint,
                             }}
                             transition={{ type: "tween", duration: 0.35, ease: "easeOut" }}
                         />
@@ -155,7 +142,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                             className="absolute h-full"
                             style={{
                                 width: "40%",
-                                background: `linear-gradient(to right, transparent, ${barTint}, transparent)`,
+                                background: barTint,
                             }}
                             animate={{ left: ["-40%", "140%"] }}
                             transition={{ repeat: Infinity, duration: 1.8, ease: "linear" }}

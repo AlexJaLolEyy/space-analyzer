@@ -11,12 +11,18 @@ interface SettingsPanelProps {
 }
 
 const ACCENT_OPTIONS: { id: AccentColor; label: string; color: string }[] = [
-    { id: "blue", label: "Ocean", color: "hsl(220, 70%, 52%)" },
-    { id: "purple", label: "Violet", color: "hsl(258, 90%, 66%)" },
-    { id: "emerald", label: "Forest", color: "hsl(152, 60%, 40%)" },
-    { id: "amber", label: "Sunset", color: "hsl(38, 92%, 50%)" },
-    { id: "rose", label: "Rose", color: "hsl(346, 87%, 60%)" },
+    { id: "steel", label: "Steel", color: "hsl(212, 45%, 44%)" },
+    { id: "sage", label: "Sage", color: "hsl(150, 22%, 34%)" },
+    { id: "sand", label: "Sand", color: "hsl(38, 48%, 36%)" },
+    { id: "clay", label: "Clay", color: "hsl(14, 46%, 42%)" },
+    { id: "iris", label: "Iris", color: "hsl(250, 32%, 48%)" },
 ];
+
+const UNIT_OPTIONS = {
+    windows: { label: "GB", hint: "Like Explorer: 1 KB = 1024 B" },
+    decimal: { label: "GB (SI)", hint: "1 kB = 1000 B" },
+    binary: { label: "GiB", hint: "1 KiB = 1024 B" },
+} as const;
 
 const SECTION_TABS = [
     { id: "general", label: "General", icon: Settings },
@@ -64,7 +70,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-0/70 backdrop-blur-sm"
             onClick={onClose}
         >
             <motion.div
@@ -169,7 +175,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                     </label>
                                     <p className="text-xs text-muted-foreground mb-3">How file sizes are displayed throughout the app.</p>
                                     <div className="flex gap-3">
-                                        {(["binary", "decimal"] as const).map(u => (
+                                        {(["windows", "decimal", "binary"] as const).map(u => (
                                             <button
                                                 key={u}
                                                 onClick={() => setSizeUnit(u)}
@@ -178,9 +184,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                                         : "border-border hover:border-muted-foreground text-muted-foreground"
                                                     }`}
                                             >
-                                                <span className="font-mono">{u === "binary" ? "GiB" : "GB"}</span>
+                                                <span className="font-mono">{UNIT_OPTIONS[u].label}</span>
                                                 <span className="text-xs font-normal">
-                                                    {u === "binary" ? "1 KiB = 1024 B" : "1 kB = 1000 B"}
+                                                    {UNIT_OPTIONS[u].hint}
                                                 </span>
                                             </button>
                                         ))}

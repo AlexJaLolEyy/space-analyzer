@@ -5,7 +5,7 @@ import { MainWorkspace } from "./MainWorkspace";
 
 function App() {
   return (
-    <ThemeProvider defaultTheme="system" storageKey="space-analyzer-theme">
+    <ThemeProvider>
       <AppShell>
         <MainWorkspace />
       </AppShell>

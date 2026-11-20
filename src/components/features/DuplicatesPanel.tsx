@@ -151,7 +151,7 @@ export function DuplicatesPanel({ onClose }: DuplicatesPanelProps) {
         >
             <div className="flex items-center justify-between px-5 py-4 border-b border-border/50 shrink-0">
                 <div className="flex items-center gap-2">
-                    <Copy className="text-amber-500 shrink-0" size={20} />
+                    <Copy className="text-warn shrink-0" size={20} />
                     <div>
                         <h2 className="text-lg font-bold tracking-tight">Duplicate Files</h2>
                         <p className="text-xs text-muted-foreground">
@@ -271,7 +271,7 @@ export function DuplicatesPanel({ onClose }: DuplicatesPanelProps) {
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
-                                    <span className="text-xs bg-amber-500/20 text-amber-500 px-2 py-0.5 rounded font-mono font-medium whitespace-nowrap">
+                                    <span className="text-xs bg-warn/20 text-warn px-2 py-0.5 rounded font-mono font-medium whitespace-nowrap">
                                         {fmt(group.size)} each
                                     </span>
                                     <button

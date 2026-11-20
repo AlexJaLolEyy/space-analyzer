@@ -1,15 +1,17 @@
 import { useCallback } from "react";
-import { useSettingsStore } from "../stores/settingsStore";
+import { useSettingsStore, type SizeUnit } from "../stores/settingsStore";
 
-export type SizeUnitMode = "binary" | "decimal";
+export type SizeUnitMode = SizeUnit;
 export function formatBytes(bytes: number, decimals = 2, unit: SizeUnitMode = useSettingsStore.getState().sizeUnit): string {
     if (!+bytes) return "0 B";
 
-    const k = unit === "binary" ? 1024 : 1000;
+    const k = unit === "decimal" ? 1000 : 1024;
     const dm = decimals < 0 ? 0 : decimals;
     const sizes = unit === "binary"
         ? ["B", "KiB", "MiB", "GiB", "TiB", "PiB"]
-        : ["B", "kB", "MB", "GB", "TB", "PB"];
+        : unit === "windows"
+          ? ["B", "KB", "MB", "GB", "TB", "PB"]
+          : ["B", "kB", "MB", "GB", "TB", "PB"];
 
     const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;

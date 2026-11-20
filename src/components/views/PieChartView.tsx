@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-import { getCategoryColor, getDirColor } from "../../lib/colors";
+import { getItemColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useScanStore } from "../../stores/scanStore";
+import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode } from "../../types/scan";
 
 interface PieChartViewProps {
@@ -65,10 +66,8 @@ export function PieChartView({ node }: PieChartViewProps) {
         }
         return top;
     }, [node.children, mode]);
-    const getColor = (entry: ScanNode, index: number) => {
-        if (entry.is_dir) return getDirColor(index);
-        return getCategoryColor(entry.category);
-    };
+    const chartColors = useSettingsStore((s) => s.chartColors);
+    const getColor = (entry: ScanNode, index: number) => getItemColor(entry, index, chartColors);
 
     const handleClick = (entry: any) => {
         if (entry.is_dir && entry.name !== "Other") {
@@ -104,7 +103,7 @@ export function PieChartView({ node }: PieChartViewProps) {
                                     stroke="transparent"
                                     className="transition-all duration-300 outline-none"
                                     style={{
-                                        filter: activeIndex === index ? "brightness(1.1) drop-shadow(0px 4px 8px rgba(0,0,0,0.15))" : "none",
+                                        filter: activeIndex === index ? "brightness(1.08)" : "none",
                                         transform: activeIndex === index ? "scale(1.02)" : "scale(1)",
                                         transformOrigin: "center"
                                     }}

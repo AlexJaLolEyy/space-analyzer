@@ -18,10 +18,10 @@ export function ToastProvider() {
                         className="pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 bg-popover/90 backdrop-blur-md border border-border shadow-lg rounded-xl min-w-75 max-w-sm"
                     >
                         <div className="flex items-center gap-3 w-full">
-                            {toast.type === "success" && <CheckCircle size={18} className="text-emerald-500 shrink-0" />}
+                            {toast.type === "success" && <CheckCircle size={18} className="text-ok shrink-0" />}
                             {toast.type === "error" && <AlertCircle size={18} className="text-destructive shrink-0" />}
-                            {toast.type === "info" && <Info size={18} className="text-blue-500 shrink-0" />}
-                            {toast.type === "warning" && <AlertTriangle size={18} className="text-amber-500 shrink-0" />}
+                            {toast.type === "info" && <Info size={18} className="text-accent-text shrink-0" />}
+                            {toast.type === "warning" && <AlertTriangle size={18} className="text-warn shrink-0" />}
                             <p className="text-sm text-popover-foreground">{toast.message}</p>
                         </div>
                         {toast.action && (

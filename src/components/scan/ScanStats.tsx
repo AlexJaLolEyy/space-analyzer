@@ -43,31 +43,31 @@ export function ScanStats({ progress }: ScanStatsProps) {
             icon: <FileText size={18} />,
             label: "Files Scanned",
             value: progress.files_scanned.toLocaleString(),
-            color: "hsl(220, 80%, 60%)",
+            color: "var(--text-muted)",
         },
         {
             icon: <HardDrive size={18} />,
             label: "Data Seen",
             value: fmt(progress.bytes_scanned),
-            color: "hsl(150, 65%, 48%)",
+            color: "var(--text-muted)",
         },
         {
             icon: <Activity size={18} />,
             label: "Speed",
             value: `${filesPerSecond.toLocaleString()} f/s`,
-            color: "hsl(280, 75%, 62%)",
+            color: "var(--text-muted)",
         },
         {
             icon: <Timer size={18} />,
             label: "Elapsed",
             value: `${mins}:${secs}`,
-            color: "hsl(30, 90%, 58%)",
+            color: "var(--text-muted)",
         },
         {
             icon: <Activity size={18} />,
             label: "Est. Remaining",
             value: etaStr,
-            color: "hsl(200, 70%, 52%)",
+            color: "var(--text-muted)",
         },
     ];
 

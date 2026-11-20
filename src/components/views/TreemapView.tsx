@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from "d3-hierarchy";
 import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCategoryColor, getDirColor } from "../../lib/colors";
+import { getCategoryColor, getRankedColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useScanStore } from "../../stores/scanStore";
@@ -138,7 +138,7 @@ export function TreemapView({ node }: TreemapViewProps) {
             const d = n.data;
             const hasKids = !!n.children;
             const base = d.is_dir
-                ? getDirColor(topIndex.get(d) ?? 0)
+                ? getRankedColor(topIndex.get(d) ?? 0)
                 : isSynthetic(d)
                   ? getCategoryColor("Other")
                   : getCategoryColor(d.category);

@@ -14,13 +14,13 @@ export function ScanSummary({ tree }: ScanSummaryProps) {
             icon: <HardDrive size={18} />,
             label: "Total Size",
             value: fmt(tree.size),
-            color: "hsl(220, 80%, 60%)",
+            color: "var(--text-muted)",
         },
         {
             icon: <Files size={18} />,
             label: "Files",
             value: tree.file_count.toLocaleString(),
-            color: "hsl(150, 65%, 48%)",
+            color: "var(--text-muted)",
         },
         {
             icon: <FolderOpen size={18} />,
@@ -28,13 +28,13 @@ export function ScanSummary({ tree }: ScanSummaryProps) {
             value: tree.children.length > 0
                 ? tree.children.reduce((a, b) => (a.size > b.size ? a : b)).name
                 : "—",
-            color: "hsl(30, 90%, 58%)",
+            color: "var(--text-muted)",
         },
         {
             icon: <Clock size={18} />,
             label: "Folders",
             value: tree.children.filter(c => c.is_dir).length.toLocaleString(),
-            color: "hsl(280, 70%, 62%)",
+            color: "var(--text-muted)",
         },
     ];
 

@@ -464,7 +464,7 @@ export function MainWorkspace() {
                         </div>
 
                         {changedOnDisk && (
-                            <div className="flex items-center justify-between gap-3 px-5 py-2 text-sm bg-amber-500/10 border-b border-amber-500/30 shrink-0">
+                            <div className="flex items-center justify-between gap-3 px-5 py-2 text-sm bg-warn/10 border-b border-warn/30 shrink-0">
                                 <span>
                                     {changedOnDisk.count.toLocaleString()} {changedOnDisk.count === 1 ? "change" : "changes"} on disk since the scan.
                                 </span>

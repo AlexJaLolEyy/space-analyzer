@@ -1,13 +1,9 @@
-import { createContext, useContext, useEffect, useState } from "react"
+import { createContext, useContext, useEffect } from "react"
 import { resetColorCache } from "../../lib/colors"
-import { useSettingsStore } from "../../stores/settingsStore"
-
-type Theme = "dark" | "light" | "system"
+import { useSettingsStore, type Theme } from "../../stores/settingsStore"
 
 type ThemeProviderProps = {
     children: React.ReactNode
-    defaultTheme?: Theme
-    storageKey?: string
 }
 
 type ThemeProviderState = {
@@ -15,69 +11,51 @@ type ThemeProviderState = {
     setTheme: (theme: Theme) => void
 }
 
-const initialState: ThemeProviderState = {
-    theme: "system",
-    setTheme: () => null,
-}
+const ThemeProviderContext = createContext<ThemeProviderState | undefined>(undefined)
 
-const ThemeProviderContext = createContext<ThemeProviderState>(initialState)
+const TONES = ["graphite", "slate"] as const
+const ACCENTS = ["steel", "sage", "sand", "clay", "iris"] as const
 
-export function ThemeProvider({
-    children,
-    defaultTheme = "system",
-    storageKey = "vite-ui-theme",
-    ...props
-}: ThemeProviderProps) {
-    const [theme, setTheme] = useState<Theme>(
-        () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
-    )
+export function ThemeProvider({ children }: ThemeProviderProps) {
+    const theme = useSettingsStore((s) => s.theme)
+    const setTheme = useSettingsStore((s) => s.setTheme)
+    const baseTone = useSettingsStore((s) => s.baseTone)
     const accentColor = useSettingsStore((s) => s.accentColor)
+    const reduceTransparency = useSettingsStore((s) => s.reduceTransparency)
+    const reduceMotion = useSettingsStore((s) => s.reduceMotion)
 
-    // Apply theme class
+    // light / dark class (follows the system when theme is "system")
     useEffect(() => {
         const root = window.document.documentElement
-        root.classList.remove("light", "dark")
-        resetColorCache()
-
-        if (theme === "system") {
-            const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light"
-            root.classList.add(systemTheme)
-            return
+        const mq = window.matchMedia("(prefers-color-scheme: dark)")
+        const apply = () => {
+            const resolved = theme === "system" ? (mq.matches ? "dark" : "light") : theme
+            root.classList.remove("light", "dark")
+            root.classList.add(resolved)
+            resetColorCache()
         }
-
-        root.classList.add(theme)
+        apply()
+        if (theme !== "system") return
+        mq.addEventListener("change", apply)
+        return () => mq.removeEventListener("change", apply)
     }, [theme])
 
-    // Apply accent color class
+    // base tone, accent, transparency and motion classes
     useEffect(() => {
         const root = window.document.documentElement
-        root.classList.remove("accent-blue", "accent-purple", "accent-emerald", "accent-amber", "accent-rose")
-        if (accentColor !== "blue") {
-            root.classList.add(`accent-${accentColor}`)
-        }
+        TONES.forEach((t) => root.classList.remove(`tone-${t}`))
+        ACCENTS.forEach((a) => root.classList.remove(`accent-${a}`))
+        root.classList.add(`tone-${baseTone}`, `accent-${accentColor}`)
+        root.classList.toggle("reduce-transparency", reduceTransparency)
+        root.classList.toggle("reduce-motion", reduceMotion)
         resetColorCache()
-    }, [accentColor])
+    }, [baseTone, accentColor, reduceTransparency, reduceMotion])
 
-    const value = {
-        theme,
-        setTheme: (theme: Theme) => {
-            localStorage.setItem(storageKey, theme)
-            setTheme(theme)
-        },
-    }
-
-    return (
-        <ThemeProviderContext.Provider {...props} value={value}>
-            {children}
-        </ThemeProviderContext.Provider>
-    )
+    return <ThemeProviderContext.Provider value={{ theme, setTheme }}>{children}</ThemeProviderContext.Provider>
 }
 
 export const useTheme = () => {
     const context = useContext(ThemeProviderContext)
-    if (context === undefined)
-        throw new Error("useTheme must be used within a ThemeProvider")
+    if (context === undefined) throw new Error("useTheme must be used within a ThemeProvider")
     return context
 }

@@ -48,7 +48,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-surface-0/70 backdrop-blur-sm"
             onClick={(e) => {
                 if (e.target === e.currentTarget) onClose();
             }}
@@ -72,8 +72,8 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
 
                 {done ? (
                     <div className="text-center space-y-4 py-4">
-                        <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center mx-auto">
-                            <CheckCircle2 size={24} className="text-green-500" />
+                        <div className="w-12 h-12 rounded-full bg-ok/10 flex items-center justify-center mx-auto">
+                            <CheckCircle2 size={24} className="text-ok" />
                         </div>
                         <p className="font-semibold">
                             {done === "json" ? "JSON" : "CSV"} saved to the path you chose.
@@ -135,7 +135,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                                     disabled={!labelNode || busy}
                                     className="flex-1 flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl border border-border bg-secondary hover:bg-muted transition-colors text-sm font-medium disabled:opacity-50"
                                 >
-                                    <FileJson size={20} className="text-amber-500" />
+                                    <FileJson size={20} className="text-warn" />
                                     <div className="text-left">
                                         <p>JSON</p>
                                         <p className="text-xs text-muted-foreground">Full tree structure</p>
@@ -147,7 +147,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                                     disabled={!labelNode || busy}
                                     className="flex-1 flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl border border-border bg-secondary hover:bg-muted transition-colors text-sm font-medium disabled:opacity-50"
                                 >
-                                    <FileCsv size={20} className="text-green-500" />
+                                    <FileCsv size={20} className="text-ok" />
                                     <div className="text-left">
                                         <p>CSV</p>
                                         <p className="text-xs text-muted-foreground">Flat list, Excel-ready</p>

@@ -250,7 +250,7 @@ export function BentoDashboard({ onExplore }: BentoDashboardProps) {
                     </h3>
                     {changes?.since ? (
                         <>
-                            <p className={`text-2xl font-bold font-mono ${changes.total_delta > 0 ? "text-amber-500" : changes.total_delta < 0 ? "text-emerald-500" : ""}`}>
+                            <p className="text-2xl font-bold tabular-nums">
                                 {changes.total_delta === 0 ? "No change" : formatDelta(changes.total_delta, fmt)}
                             </p>
                             <div className="flex flex-col gap-1.5">
@@ -264,7 +264,7 @@ export function BentoDashboard({ onExplore }: BentoDashboardProps) {
                                         className="flex justify-between items-center text-sm p-2 rounded-lg bg-background/40 border border-border/20 hover:bg-muted/50 text-left"
                                     >
                                         <span className="truncate flex-1 mr-2" title={n.path}>{n.name}</span>
-                                        <span className={`font-mono text-xs shrink-0 ${(n.delta ?? 0) > 0 ? "text-amber-500" : "text-emerald-500"}`}>
+                                        <span className="text-xs shrink-0 tabular-nums">
                                             {formatDelta(n.delta ?? 0, fmt)}
                                         </span>
                                     </button>

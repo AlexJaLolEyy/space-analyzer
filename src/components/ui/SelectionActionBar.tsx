@@ -69,7 +69,7 @@ export function SelectionActionBar() {
                 </span>
                 {(blocked.length > 0 || systemProtected.length > 0) && (
                     <span
-                        className="text-xs text-amber-600 max-w-48 truncate"
+                        className="text-xs text-warn max-w-48 truncate"
                         title="Synthetic or system-protected entries cannot be deleted from here"
                     >
                         {blocked.length + systemProtected.length} skipped

@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { getCategoryColor, getDirColor } from "../../lib/colors";
+import { getItemColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useScanStore } from "../../stores/scanStore";
+import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode } from "../../types/scan";
 
 interface BarChartViewProps {
@@ -35,10 +36,8 @@ export function BarChartView({ node }: BarChartViewProps) {
         return sorted.slice(0, 20);
     }, [node.children, mode]);
 
-    const getColor = (entry: ScanNode, index: number) => {
-        if (entry.is_dir) return getDirColor(index);
-        return getCategoryColor(entry.category);
-    };
+    const chartColors = useSettingsStore((s) => s.chartColors);
+    const getColor = (entry: ScanNode, index: number) => getItemColor(entry, index, chartColors);
 
     const handleClick = (target: ScanNode) => {
         if (target?.is_dir) setCurrentPath([...currentPath, target.name]);

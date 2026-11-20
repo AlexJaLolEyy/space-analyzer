@@ -5,7 +5,7 @@ import { ErrorBoundary } from "react-error-boundary";
 function ChartFallback({ label, reset }: { label: string; reset: () => void }) {
     return (
         <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground min-h-[200px]">
-            <AlertTriangle className="text-amber-500 shrink-0" size={32} />
+            <AlertTriangle className="text-warn shrink-0" size={32} />
             <div>
                 <p className="text-sm font-semibold text-foreground">{label} crashed</p>
                 <p className="text-xs mt-1 max-w-sm">Something went wrong rendering this view. Try another view or reload the scan.</p>

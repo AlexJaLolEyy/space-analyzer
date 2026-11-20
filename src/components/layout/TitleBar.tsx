@@ -60,7 +60,7 @@ export function TitleBar() {
                             type="button"
                             onClick={() => !isElevated && setShowElevationDialog(true)}
                             title={isElevated ? "Turbo mode: fast MFT scans on NTFS drives" : "Standard mode. Click to enable Turbo (admin)."}
-                            className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-colors ${isElevated ? "bg-emerald-500/15 text-emerald-500 cursor-default" : "bg-secondary text-muted-foreground hover:text-foreground cursor-pointer"}`}
+                            className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-colors ${isElevated ? "bg-ok/15 text-ok cursor-default" : "bg-secondary text-muted-foreground hover:text-foreground cursor-pointer"}`}
                         >
                             <Zap className="w-3 h-3" /> {isElevated ? "Turbo" : "Standard"}
                         </button>

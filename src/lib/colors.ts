@@ -18,24 +18,26 @@ const CSS_VAR_MAP: Record<FileCategory, string> = {
 
 // Static fallbacks (match the CSS values)
 const FALLBACK_COLORS: Record<FileCategory, string> = {
-    Video: "hsl(280, 70%, 55%)",
-    Image: "hsl(150, 70%, 42%)",
-    Audio: "hsl(30, 80%, 55%)",
-    Document: "hsl(210, 80%, 55%)",
-    Archive: "hsl(45, 90%, 50%)",
-    Code: "hsl(180, 70%, 42%)",
-    System: "hsl(0, 70%, 55%)",
-    Executable: "hsl(340, 70%, 55%)",
-    Database: "hsl(20, 70%, 45%)",
-    Font: "hsl(250, 60%, 65%)",
-    Other: "hsl(220, 10%, 60%)",
+    Video: "hsl(275, 30%, 52%)",
+    Image: "hsl(155, 28%, 42%)",
+    Audio: "hsl(28, 40%, 50%)",
+    Document: "hsl(212, 36%, 50%)",
+    Archive: "hsl(42, 38%, 46%)",
+    Code: "hsl(185, 30%, 40%)",
+    System: "hsl(0, 30%, 52%)",
+    Executable: "hsl(335, 28%, 52%)",
+    Database: "hsl(20, 30%, 44%)",
+    Font: "hsl(250, 26%, 58%)",
+    Other: "hsl(220, 6%, 56%)",
 };
 
 const colorCache = new Map<FileCategory, string>();
+const cssCache = new Map<string, string>();
 
 /** Call when the theme or accent changes so cached CSS-variable colors are re-read. */
 export function resetColorCache(): void {
     colorCache.clear();
+    cssCache.clear();
 }
 
 export function getCategoryColor(category: FileCategory): string {
@@ -57,20 +59,39 @@ export const CATEGORY_KEYS: FileCategory[] = [
     "Code", "Executable", "System", "Database", "Font", "Other",
 ];
 
-// Directory colors — a curated palette for folder color-coding in charts
-export const DIR_COLORS = [
-    "hsl(220, 80%, 60%)",
-    "hsl(258, 70%, 65%)",
-    "hsl(180, 60%, 45%)",
-    "hsl(150, 60%, 45%)",
-    "hsl(38, 85%, 55%)",
-    "hsl(340, 70%, 60%)",
-    "hsl(30, 80%, 55%)",
-    "hsl(280, 60%, 60%)",
-    "hsl(199, 80%, 52%)",
-    "hsl(120, 55%, 45%)",
-];
+const RAMP_SIZE = 8;
 
-export function getDirColor(index: number): string {
-    return DIR_COLORS[index % DIR_COLORS.length];
+function readVar(name: string, fallback: string): string {
+    const hit = cssCache.get(name);
+    if (hit) return hit;
+    let v = fallback;
+    if (typeof window !== "undefined") {
+        const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        if (val) v = val;
+    }
+    cssCache.set(name, v);
+    return v;
+}
+
+/** Ranked ramp from the accent: index 0 is the largest item, later items fade. */
+export function getRankedColor(index: number): string {
+    return readVar(`--chart-${Math.min(Math.max(index, 0), RAMP_SIZE - 1) + 1}`, "hsl(212, 45%, 44%)");
+}
+
+/** Gray used for grouped small items. */
+export function getRestColor(): string {
+    return readVar("--chart-rest", "hsl(0, 0%, 62%)");
+}
+
+/**
+ * Color for a chart item. "ranked" colors every item by its rank; "category" colors files by
+ * their file category and keeps folders on the ranked ramp.
+ */
+export function getItemColor(
+    item: { is_dir: boolean; category: FileCategory },
+    index: number,
+    mode: "ranked" | "category"
+): string {
+    if (mode === "category" && !item.is_dir) return getCategoryColor(item.category);
+    return getRankedColor(index);
 }

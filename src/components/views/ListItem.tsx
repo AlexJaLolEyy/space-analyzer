@@ -136,7 +136,7 @@ export function ListItem({ node, parentSize, onActivate, isSelected, isFocused, 
                         <p className="text-sm font-medium truncate flex items-center gap-1.5" title={node.name}>
                             {isProtected && (
                                 <span title="System-protected file — deletion disabled" className="shrink-0 inline-flex">
-                                    <ShieldAlert size={14} className="text-amber-500" aria-hidden />
+                                    <ShieldAlert size={14} className="text-warn" aria-hidden />
                                 </span>
                             )}
                             <span className="truncate">{node.name}</span>
@@ -170,7 +170,7 @@ export function ListItem({ node, parentSize, onActivate, isSelected, isFocused, 
                     {node.delta !== undefined && Math.abs(node.delta) >= 1048576 && (
                         <span
                             title={"Change since the previous scan"}
-                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums whitespace-nowrap ${node.delta > 0 ? "bg-amber-500/15 text-amber-500" : "bg-emerald-500/15 text-emerald-500"}`}
+                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded tabular-nums whitespace-nowrap ${"bg-surface-2 text-text-muted"}`}
                         >
                             {formatDelta(node.delta, fmt)}
                         </span>
@@ -255,7 +255,7 @@ export function ListItem({ node, parentSize, onActivate, isSelected, isFocused, 
                         <button
                             type="button"
                             disabled={isBlockedDelete}
-                            className="flex items-center gap-2 w-full text-left px-3 py-2 hover:bg-muted rounded-lg transition-colors text-amber-500 disabled:opacity-40"
+                            className="flex items-center gap-2 w-full text-left px-3 py-2 hover:bg-muted rounded-lg transition-colors text-warn disabled:opacity-40"
                             onClick={(e) => handleDeleteClick("recycle", e)}
                         >
                             <Trash2 size={14} /> Move to Recycle Bin

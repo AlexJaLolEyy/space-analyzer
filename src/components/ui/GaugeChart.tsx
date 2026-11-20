@@ -14,9 +14,9 @@ export function GaugeChart({ used, total }: GaugeChartProps) {
     const percentage = total > 0 ? (used / total) * 100 : 0;
     const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
-    let color = "#3b82f6"; // primary blue
-    if (percentage > 80) color = "#f59e0b"; // amber
-    if (percentage > 95) color = "#ef4444"; // red
+    let color = "var(--accent)";
+    if (percentage > 80) color = "var(--warn)";
+    if (percentage > 95) color = "var(--danger)";
 
     return (
         <div className="relative flex items-center justify-center">

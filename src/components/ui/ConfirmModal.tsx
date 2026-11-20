@@ -37,7 +37,7 @@ export function ConfirmModal({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                className="absolute inset-0 bg-surface-0/70 backdrop-blur-sm"
                 onClick={onCancel}
             />
 
@@ -50,7 +50,7 @@ export function ConfirmModal({
             >
                 <div className="flex gap-4">
                     <div className={`mt-1 shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${variant === "danger" ? "bg-destructive/10 text-destructive" :
-                        variant === "warning" ? "bg-amber-500/10 text-amber-500" :
+                        variant === "warning" ? "bg-warn/10 text-warn" :
                             "bg-primary/10 text-primary"
                         }`}>
                         <Icon size={20} />
