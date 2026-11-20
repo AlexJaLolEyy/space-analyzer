@@ -1,18 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, FolderMinus, Sparkles, Trash2 } from "lucide-react";
+import { fileMatchesSafeMode } from "../../lib/cleanup";
 import { useFormatBytes } from "../../lib/format";
 import { invoke } from "@tauri-apps/api/core";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useToastStore } from "../../stores/toastStore";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { PageHeader } from "../ui/PageHeader";
-
-const SAFE_EXT = [".tmp", ".log", ".cache", ".bak"];
-
-function fileMatchesSafeMode(name: string): boolean {
-    const lower = name.toLowerCase();
-    return SAFE_EXT.some((ext) => lower.endsWith(ext));
-}
 
 interface CleanupFileRef {
     path: string;

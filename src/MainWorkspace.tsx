@@ -6,12 +6,13 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FolderSearch } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DriveSelector } from "./components/drive/DriveSelector";
-import { BentoDashboard } from "./components/features/BentoDashboard";
+import { FirstRun } from "./components/onboarding/FirstRun";
 import { ExportDialog } from "./components/features/ExportDialog";
 import { NAV_ITEMS, Sidebar } from "./components/layout/Sidebar";
 import { CleanupPage } from "./components/pages/CleanupPage";
 import { DuplicatesPage } from "./components/pages/DuplicatesPage";
 import { LargestPage } from "./components/pages/LargestPage";
+import { OverviewPage } from "./components/pages/OverviewPage";
 import { ScanProgress } from "./components/scan/ScanProgress";
 import { Button } from "./components/ui/Button";
 import { CommandPalette } from "./components/ui/CommandPalette";
@@ -30,7 +31,7 @@ import type { DriveInfo } from "./types/drive";
 const VIEW_KEYS = ["list", "pie", "bar", "treemap"] as const;
 
 export function MainWorkspace() {
-    const { startScan, cancelScan, clearError, isScanning, progress, error } = useScan();
+    const { startScan, quickOpen, cancelScan, clearError, isScanning, progress, error } = useScan();
     const scanTree = useScanStore((s) => s.scanTree);
     const reset = useScanStore((s) => s.reset);
     const currentPath = useScanStore((s) => s.currentPath);
@@ -47,7 +48,6 @@ export function MainWorkspace() {
     const showExport = useUiStore((s) => s.showExport);
     const setShowExport = useUiStore((s) => s.setShowExport);
     const toggleSidebar = useUiStore((s) => s.toggleSidebar);
-    const [showCancelModal, setShowCancelModal] = useState(false);
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [dragHighlight, setDragHighlight] = useState(false);
     const addToast = useToastStore((s) => s.addToast);
@@ -59,7 +59,9 @@ export function MainWorkspace() {
                 const status = await invoke<{ is_elevated: boolean }>("get_privilege_status");
                 if (!mounted) return;
                 setIsElevated(status.is_elevated);
-                setShowElevationDialog(!status.is_elevated && !useSettingsStore.getState().skipElevationPrompt);
+                const { skipElevationPrompt, onboardingDone } = useSettingsStore.getState();
+                // first run explains Turbo itself, so do not stack the prompt on top of it
+                setShowElevationDialog(!status.is_elevated && !skipElevationPrompt && onboardingDone);
             } catch {
                 if (!mounted) return;
                 setIsElevated(false);
@@ -151,6 +153,12 @@ export function MainWorkspace() {
         beginScan(drive.mount_point);
     };
 
+    const handleQuickRefresh = (drive: DriveInfo) => {
+        setTargetPath(drive.mount_point);
+        setPage("overview");
+        void quickOpen(drive.mount_point);
+    };
+
     const scanCustomPath = (path: string) => {
         const trimmed = path.trim();
         if (!trimmed) return;
@@ -221,10 +229,7 @@ export function MainWorkspace() {
                     setCommandPaletteOpen(false);
                     return;
                 }
-                if (isScanning) {
-                    setShowCancelModal(true);
-                    return;
-                }
+                if (isScanning) return; // the scan screen handles Esc itself
                 goUp();
             }
 
@@ -324,7 +329,10 @@ export function MainWorkspace() {
                         key="scan"
                         progress={progress}
                         path={targetPath || "Unknown Path"}
-                        onCancel={() => setShowCancelModal(true)}
+                        onCancel={() => {
+                            cancelScan();
+                            setTargetPath(null);
+                        }}
                     />
                 ) : scanTree ? (
                     <motion.div
@@ -346,7 +354,7 @@ export function MainWorkspace() {
                                     exit="exit"
                                     className="flex-1 flex flex-col min-h-0"
                                 >
-                                    {page === "overview" && <BentoDashboard onExplore={() => setPage("explore")} />}
+                                    {page === "overview" && <OverviewPage />}
                                     {page === "explore" && <ViewContainer />}
                                     {page === "largest" && <LargestPage />}
                                     {page === "duplicates" && <DuplicatesPage />}
@@ -359,24 +367,13 @@ export function MainWorkspace() {
                     <DriveSelector
                         key="drive"
                         onDriveSelected={handleDriveClick}
+                        onQuickRefresh={handleQuickRefresh}
+                        onScanPath={scanCustomPath}
                         onBrowse={handleBrowse}
                         onCustomPath={scanCustomPath}
                     />
                 )}
             </AnimatePresence>
-
-            <ConfirmModal
-                isOpen={showCancelModal}
-                title="Cancel Scan?"
-                message="Are you sure you want to cancel the current scan? All progress will be lost."
-                confirmLabel="Cancel Scan"
-                onConfirm={() => {
-                    cancelScan();
-                    setTargetPath(null);
-                    setShowCancelModal(false);
-                }}
-                onCancel={() => setShowCancelModal(false)}
-            />
 
             <ConfirmModal
                 isOpen={showElevationDialog}
@@ -403,6 +400,8 @@ export function MainWorkspace() {
                     setShowElevationDialog(false);
                 }}
             />
+
+            <FirstRun />
 
             <AnimatePresence>
                 {showExport && <ExportDialog onClose={() => setShowExport(false)} />}

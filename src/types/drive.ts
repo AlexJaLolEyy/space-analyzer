@@ -9,3 +9,18 @@ export interface DriveInfo {
     drive_type: DriveType;
     file_system: string;
 }
+
+/** A scan that was saved as a snapshot (home screen "Recent scans"). */
+export interface RecentScan {
+    path: string;
+    /** Unix seconds. */
+    timestamp: number;
+    engine: "Turbo" | "Standard" | string;
+    size: number;
+    files: number;
+}
+
+export interface QuickFolder {
+    label: string;
+    path: string;
+}

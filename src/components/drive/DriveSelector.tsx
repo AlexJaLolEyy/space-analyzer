@@ -1,161 +1,196 @@
-import { motion, Variants } from "framer-motion";
-import { FolderOpen, FolderSearch, HardDrive } from "lucide-react";
-import { useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { motion } from "framer-motion";
+import { Clock, FolderDown, FolderOpen, FolderSearch, HardDrive, Zap, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useDrives } from "../../hooks/useDrives";
-import type { DriveInfo } from "../../types/drive";
+import { timeAgo, useFormatBytes } from "../../lib/format";
+import { pageVariants } from "../../lib/motion";
+import { useSettingsStore } from "../../stores/settingsStore";
+import { useUiStore } from "../../stores/uiStore";
+import type { DriveInfo, QuickFolder, RecentScan } from "../../types/drive";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { EmptyState } from "../ui/EmptyState";
 import { DriveCard } from "./DriveCard";
 
 interface DriveSelectorProps {
     onDriveSelected: (drive: DriveInfo) => void;
+    onQuickRefresh: (drive: DriveInfo) => void;
+    onScanPath: (path: string) => void;
     onBrowse?: () => void;
     onCustomPath?: (path: string) => void;
 }
 
-const containerVariants: Variants = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.07 } },
-};
+const norm = (p: string) => p.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
+const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-const cardVariants: Variants = {
-    hidden: { opacity: 0, y: 24 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
-};
-
-export function DriveSelector({ onDriveSelected, onBrowse, onCustomPath }: DriveSelectorProps) {
+export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onBrowse, onCustomPath }: DriveSelectorProps) {
+    const fmt = useFormatBytes();
     const { drives, isLoading, error } = useDrives();
+    const isElevated = useUiStore((s) => s.isElevated);
+    const bannerDismissed = useSettingsStore((s) => s.turboBannerDismissed);
+    const dismissBanner = useSettingsStore((s) => s.setTurboBannerDismissed);
     const [showPath, setShowPath] = useState(false);
     const [pathValue, setPathValue] = useState("");
+    const [recent, setRecent] = useState<RecentScan[]>([]);
+    const [folders, setFolders] = useState<QuickFolder[]>([]);
+    const [restarting, setRestarting] = useState(false);
+
+    useEffect(() => {
+        if (!isTauri) return;
+        invoke<RecentScan[]>("list_recent_scans").then(setRecent).catch(() => {});
+        invoke<QuickFolder[]>("list_quick_folders").then(setFolders).catch(() => {});
+    }, []);
+
+    const restartTurbo = async () => {
+        setRestarting(true);
+        try {
+            await invoke("relaunch_as_admin", { path: null });
+        } catch {
+            setRestarting(false);
+        }
+    };
 
     if (isLoading) {
         return (
-            <div className="flex-1 flex flex-col items-center justify-center gap-6">
-                <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
-                >
-                    <HardDrive className="w-12 h-12 text-primary/40" />
-                </motion.div>
-                <p className="text-muted-foreground text-sm animate-pulse tracking-wide">
-                    Detecting drives…
-                </p>
+            <div className="flex-1 flex flex-col items-center justify-center gap-3 text-text-muted">
+                <HardDrive className="w-8 h-8 text-text-subtle" />
+                <p className="text-sm">Detecting drives…</p>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
-                <div className="p-4 rounded-full bg-destructive/10">
-                    <HardDrive className="w-10 h-10 text-destructive" />
-                </div>
-                <p className="text-destructive font-semibold text-lg">Error loading drives</p>
-                <p className="text-muted-foreground max-w-md text-sm">{error}</p>
+            <div className="flex-1 flex items-center justify-center">
+                <EmptyState icon={<HardDrive size={32} />} title="Could not load drives" description={error} />
             </div>
         );
     }
 
+    const lastScanOf = (d: DriveInfo) => recent.find((r) => norm(r.path) === norm(d.mount_point));
+    const otherRecent = recent.filter((r) => !drives.some((d) => norm(d.mount_point) === norm(r.path)));
+
     return (
         <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.35 }}
-            className="flex-1 overflow-y-auto p-8 flex flex-col items-center"
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="flex-1 overflow-y-auto px-8 py-10 flex flex-col items-center"
         >
-            <div className="w-full max-w-4xl space-y-8">
-                {/* Hero header */}
-                <motion.div
-                    initial={{ opacity: 0, y: -16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
-                    className="text-center space-y-3 pb-2"
-                >
-                    <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 text-primary mb-2">
-                        <HardDrive className="w-8 h-8" />
+            <div className="w-full max-w-4xl flex flex-col gap-8">
+                <header className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-semibold text-text">Space Analyzer</h1>
+                        <p className="text-sm text-text-muted mt-1">Pick a drive or folder to see what is using your disk space.</p>
                     </div>
-                    <h1 className="text-4xl font-bold tracking-tight">Space Analyzer</h1>
-                    <p className="text-muted-foreground text-base max-w-md mx-auto">
-                        Select a drive to scan and visualize what's eating your disk space.
-                    </p>
-                    <p className="text-muted-foreground/80 text-sm max-w-md mx-auto">
-                        Or drag a folder from Explorer onto this window to scan it.
-                    </p>
-                    {(onBrowse || onCustomPath) && (
-                        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                            {onBrowse && (
-                                <button
-                                    onClick={onBrowse}
-                                    className="flex items-center gap-1.5 px-4 py-2 text-sm bg-secondary hover:bg-muted rounded-lg transition-colors font-medium"
-                                >
-                                    <FolderOpen size={14} /> Browse folder
-                                </button>
-                            )}
-                            {onCustomPath && (
-                                <button
-                                    onClick={() => setShowPath((v) => !v)}
-                                    className="flex items-center gap-1.5 px-4 py-2 text-sm bg-secondary hover:bg-muted rounded-lg transition-colors font-medium"
-                                >
-                                    <FolderSearch size={14} /> Enter path
-                                </button>
-                            )}
-                            {onCustomPath && showPath && (
-                                <form
-                                    onSubmit={(e) => {
-                                        e.preventDefault();
-                                        if (pathValue.trim()) onCustomPath(pathValue);
-                                    }}
-                                >
-                                    <input
-                                        autoFocus
-                                        value={pathValue}
-                                        onChange={(e) => setPathValue(e.target.value)}
-                                        placeholder="C:\Custom\Path"
-                                        className="w-64 text-sm px-3 py-2 rounded-lg bg-secondary border border-border focus:outline-none focus:ring-2 focus:ring-ring font-mono"
-                                    />
-                                </form>
-                            )}
+                    <div className="flex items-center gap-2">
+                        {onBrowse && (
+                            <Button onClick={onBrowse}>
+                                <FolderOpen size={14} /> Choose folder
+                            </Button>
+                        )}
+                        {onCustomPath && (
+                            <Button onClick={() => setShowPath((v) => !v)}>
+                                <FolderSearch size={14} /> Enter path
+                            </Button>
+                        )}
+                    </div>
+                </header>
+
+                {onCustomPath && showPath && (
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            if (pathValue.trim()) onCustomPath(pathValue);
+                        }}
+                    >
+                        <input
+                            autoFocus
+                            value={pathValue}
+                            onChange={(e) => setPathValue(e.target.value)}
+                            placeholder="C:\Custom\Path  (Enter to scan)"
+                            className="w-full h-9 px-3 rounded-md bg-surface-2 border border-border text-sm mono outline-none focus:border-accent"
+                        />
+                    </form>
+                )}
+
+                {isElevated === false && !bannerDismissed && (
+                    <Card className="flex-row items-center gap-4" padded>
+                        <Zap size={18} className="text-accent-text shrink-0" />
+                        <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-text">Turn on Turbo for much faster scans</p>
+                            <p className="text-xs text-text-muted mt-0.5">
+                                With administrator rights, NTFS drives are read straight from the file table. A full drive takes seconds instead of minutes.
+                            </p>
                         </div>
-                    )}                </motion.div>
+                        <Button variant="primary" onClick={() => void restartTurbo()} disabled={restarting}>
+                            Restart in Turbo
+                        </Button>
+                        <Button variant="ghost" size="sm" aria-label="Dismiss" onClick={() => dismissBanner(true)}>
+                            <X size={14} />
+                        </Button>
+                    </Card>
+                )}
 
-                {/* Drive grid */}
-                <motion.div
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-                >
-                    {drives.map((drive) => (
-                        <motion.div
-                            key={drive.mount_point}
-                            variants={cardVariants}
-                        >
+                <section className="flex flex-col gap-3">
+                    <h2 className="text-sm font-semibold text-text">Drives</h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {drives.map((drive) => (
                             <DriveCard
+                                key={drive.mount_point}
                                 drive={drive}
-                                onClick={() => onDriveSelected(drive)}
+                                lastScan={lastScanOf(drive)}
+                                isElevated={isElevated}
+                                onClick={onDriveSelected}
+                                onQuickRefresh={onQuickRefresh}
                             />
-                        </motion.div>
-                    ))}
-                    {drives.length === 0 && (
-                        <motion.p
-                            variants={cardVariants}
-                            className="text-muted-foreground col-span-full text-center py-12"
-                        >
-                            No accessible drives found.
-                        </motion.p>
-                    )}
-                </motion.div>
+                        ))}
+                    </div>
+                    {drives.length === 0 && <EmptyState title="No accessible drives found" />}
+                </section>
 
-                {/* Keyboard hint */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.6 }}
-                    className="flex flex-col items-center gap-2"
-                >
-                    <p className="text-center text-xs text-muted-foreground/60 mb-6">
-                        Click on a drive card to begin scanning
-                    </p>
-                </motion.div>
+                {otherRecent.length > 0 && (
+                    <section className="flex flex-col gap-3">
+                        <h2 className="text-sm font-semibold text-text">Recent scans</h2>
+                        <div className="surface-card overflow-hidden">
+                            {otherRecent.map((r) => (
+                                <button
+                                    key={r.path}
+                                    onClick={() => onScanPath(r.path)}
+                                    className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2 transition-colors duration-120"
+                                >
+                                    <Clock size={14} className="text-text-subtle shrink-0" />
+                                    <span className="flex-1 min-w-0 text-sm text-text truncate mono" title={r.path}>
+                                        {r.path}
+                                    </span>
+                                    <span className="text-xs text-text-muted tabular-nums shrink-0">
+                                        {fmt(r.size)} · {r.files.toLocaleString()} files
+                                    </span>
+                                    <span className="text-xs text-text-subtle shrink-0 w-20 text-right">{timeAgo(r.timestamp * 1000)}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                {folders.length > 0 && (
+                    <section className="flex flex-col gap-3">
+                        <h2 className="text-sm font-semibold text-text">Quick folders</h2>
+                        <div className="flex flex-wrap gap-2">
+                            {folders.map((f) => (
+                                <Button key={f.path} onClick={() => onScanPath(f.path)} title={f.path}>
+                                    <FolderDown size={14} className="text-text-muted" /> {f.label}
+                                </Button>
+                            ))}
+                        </div>
+                    </section>
+                )}
+
+                <div className="rounded-lg border border-dashed border-border py-5 text-center text-xs text-text-subtle">
+                    Drop a folder from Explorer anywhere in this window to scan it.
+                </div>
             </div>
         </motion.div>
     );

@@ -28,6 +28,7 @@ interface SettingsState {
     /** Keep a file watcher on folder scans (drive roots are off unless toggled per scan). */
     liveUpdates: boolean;
     onboardingDone: boolean;
+    turboBannerDismissed: boolean;
     setTheme: (theme: Theme) => void;
     setBaseTone: (tone: BaseTone) => void;
     setAccentColor: (color: AccentColor) => void;
@@ -43,6 +44,7 @@ interface SettingsState {
     setSkipElevationPrompt: (v: boolean) => void;
     setLiveUpdates: (v: boolean) => void;
     setOnboardingDone: (v: boolean) => void;
+    setTurboBannerDismissed: (v: boolean) => void;
 }
 
 const OLD_DEFAULT_EXCLUDES = ["$Recycle.Bin", "System Volume Information", "pagefile.sys", "hiberfil.sys"];
@@ -75,6 +77,7 @@ export const useSettingsStore = create<SettingsState>()(
             skipElevationPrompt: false,
             liveUpdates: true,
             onboardingDone: false,
+            turboBannerDismissed: false,
             setTheme: (theme) => set({ theme }),
             setBaseTone: (baseTone) => set({ baseTone }),
             setAccentColor: (accentColor) => set({ accentColor }),
@@ -90,6 +93,7 @@ export const useSettingsStore = create<SettingsState>()(
             setSkipElevationPrompt: (skipElevationPrompt) => set({ skipElevationPrompt }),
             setLiveUpdates: (liveUpdates) => set({ liveUpdates }),
             setOnboardingDone: (onboardingDone) => set({ onboardingDone }),
+            setTurboBannerDismissed: (turboBannerDismissed) => set({ turboBannerDismissed }),
         }),
         {
             name: "space-analyzer-settings",

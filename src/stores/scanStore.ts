@@ -18,6 +18,8 @@ interface ScanState {
     sortOrder: "asc" | "desc";
     searchQuery: string;
     categoryFilter: string;
+    /** Lowercase extension without the dot, set from the type chips or the File types page. */
+    extFilter: string | null;
     selectedDrive: { total_bytes: number; name: string } | null;
     selectedPaths: string[];
     selectionAnchorPath: string | null;
@@ -35,6 +37,7 @@ interface ScanState {
     setSort: (by: "size" | "name" | "count" | "modified", order: "asc" | "desc") => void;
     setSearchQuery: (query: string) => void;
     setCategoryFilter: (categoryFilter: string) => void;
+    setExtFilter: (ext: string | null) => void;
     clearSelection: () => void;
     selectRowClick: (
         path: string,
@@ -123,6 +126,7 @@ export const useScanStore = create<ScanState>()(
         sortOrder: "desc",
         searchQuery: "",
         categoryFilter: "all",
+        extFilter: null,
         selectedDrive: null,
         selectedPaths: [],
         selectionAnchorPath: null,
@@ -199,6 +203,10 @@ export const useScanStore = create<ScanState>()(
         setCategoryFilter: (categoryFilter) =>
             set((state) => {
                 state.categoryFilter = categoryFilter;
+            }),
+        setExtFilter: (extFilter) =>
+            set((state) => {
+                state.extFilter = extFilter;
             }),
 
         clearSelection: () =>
@@ -316,6 +324,7 @@ export const useScanStore = create<ScanState>()(
                 state.currentPath = [];
                 state.searchQuery = "";
                 state.categoryFilter = "all";
+                state.extFilter = null;
                 state.selectedDrive = null;
                 state.selectedPaths = [];
                 state.selectionAnchorPath = null;

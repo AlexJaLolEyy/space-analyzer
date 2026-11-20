@@ -4,8 +4,11 @@ import { motion } from "framer-motion";
 import { CheckCircle2, Download, FileText as FileCsv, FileJson, X } from "lucide-react";
 import { useState } from "react";
 import { useFormatBytes } from "../../lib/format";
+import { popVariants } from "../../lib/motion";
 import { findNodeByPath, useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
+import { Button } from "../ui/Button";
+import { SegmentedControl } from "../ui/SegmentedControl";
 interface ExportDialogProps {
     onClose: () => void;
 }
@@ -46,112 +49,94 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
     const exportJSON = () => runExport("json");
     const exportCSV = () => runExport("csv");
 
+
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-surface-0/70 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
             onClick={(e) => {
                 if (e.target === e.currentTarget) onClose();
             }}
         >
             <motion.div
-                initial={{ opacity: 0, scale: 0.94, y: 16 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.94, y: 16 }}
-                transition={{ duration: 0.22 }}
-                className="glass rounded-2xl p-6 w-full max-w-md shadow-2xl border border-border"
+                variants={popVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                role="dialog"
+                aria-label="Export scan results"
+                className="surface-card shadow-pop p-6 w-full max-w-md"
             >
                 <div className="flex items-center justify-between mb-5">
-                    <h2 className="font-bold text-base flex items-center gap-2">
-                        <Download size={17} className="text-primary" />
-                        Export Scan Results
+                    <h2 className="font-semibold text-base flex items-center gap-2">
+                        <Download size={16} className="text-text-muted" />
+                        Export scan results
                     </h2>
-                    <button type="button" onClick={onClose} className="p-1.5 hover:bg-muted rounded-lg transition-colors">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close"
+                        className="p-1.5 hover:bg-surface-2 rounded-md text-text-muted hover:text-text transition-colors duration-120"
+                    >
                         <X size={15} />
                     </button>
                 </div>
 
                 {done ? (
                     <div className="text-center space-y-4 py-4">
-                        <div className="w-12 h-12 rounded-full bg-ok/10 flex items-center justify-center mx-auto">
-                            <CheckCircle2 size={24} className="text-ok" />
-                        </div>
-                        <p className="font-semibold">
-                            {done === "json" ? "JSON" : "CSV"} saved to the path you chose.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
-                        >
+                        <CheckCircle2 size={28} className="text-ok mx-auto" />
+                        <p className="text-sm font-medium">{done === "json" ? "JSON" : "CSV"} saved to the path you chose.</p>
+                        <Button variant="primary" onClick={onClose}>
                             Done
-                        </button>
+                        </Button>
                     </div>
                 ) : (
-                    <div className="space-y-4">
+                    <div className="space-y-5">
                         <div>
-                            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">
-                                Scope
-                            </p>
-                            <div className="flex gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setScope("all")}
-                                    className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${scope === "all"
-                                        ? "bg-primary text-primary-foreground border-primary"
-                                        : "bg-secondary border-border hover:bg-muted"
-                                        }`}
-                                >
-                                    Entire Scan
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setScope("current")}
-                                    className={`flex-1 px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${scope === "current"
-                                        ? "bg-primary text-primary-foreground border-primary"
-                                        : "bg-secondary border-border hover:bg-muted"
-                                        }`}
-                                >
-                                    Current Folder
-                                </button>
-                            </div>
+                            <p className="text-xs text-text-muted font-medium mb-2">Scope</p>
+                            <SegmentedControl
+                                value={scope}
+                                onChange={setScope}
+                                options={[
+                                    { value: "all", label: "Entire scan" },
+                                    { value: "current", label: "Current folder" },
+                                ]}
+                            />
                         </div>
 
                         {labelNode && (
-                            <div className="px-3 py-2 bg-secondary/50 rounded-lg text-xs text-muted-foreground">
-                                <span className="font-medium text-foreground">{labelNode.name}</span>
-                                {" · "}{fmt(labelNode.size)}, {labelNode.file_count.toLocaleString()} files
-                                <span className="block mt-1 opacity-80">Export pulls the full subtree from the backend.</span>
+                            <div className="px-3 py-2 bg-surface-2 rounded-md text-xs text-text-muted">
+                                <span className="font-medium text-text">{labelNode.name}</span>
+                                {" · "}
+                                {fmt(labelNode.size)}, {labelNode.file_count.toLocaleString()} files
                             </div>
                         )}
 
                         <div>
-                            <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-2">
-                                Format
-                            </p>
-                            <div className="flex gap-2">
+                            <p className="text-xs text-text-muted font-medium mb-2">Format</p>
+                            <div className="grid grid-cols-2 gap-2">
                                 <button
                                     type="button"
                                     onClick={exportJSON}
                                     disabled={!labelNode || busy}
-                                    className="flex-1 flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl border border-border bg-secondary hover:bg-muted transition-colors text-sm font-medium disabled:opacity-50"
+                                    className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-surface-2 transition-colors duration-120 text-sm font-medium disabled:opacity-50 text-left"
                                 >
-                                    <FileJson size={20} className="text-warn" />
-                                    <div className="text-left">
-                                        <p>JSON</p>
-                                        <p className="text-xs text-muted-foreground">Full tree structure</p>
-                                    </div>
+                                    <FileJson size={18} className="text-text-muted shrink-0" />
+                                    <span>
+                                        JSON
+                                        <span className="block text-xs font-normal text-text-muted">Full tree</span>
+                                    </span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={exportCSV}
                                     disabled={!labelNode || busy}
-                                    className="flex-1 flex items-center justify-center gap-2 px-3 py-3.5 rounded-xl border border-border bg-secondary hover:bg-muted transition-colors text-sm font-medium disabled:opacity-50"
+                                    className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-surface-2 transition-colors duration-120 text-sm font-medium disabled:opacity-50 text-left"
                                 >
-                                    <FileCsv size={20} className="text-ok" />
-                                    <div className="text-left">
-                                        <p>CSV</p>
-                                        <p className="text-xs text-muted-foreground">Flat list, Excel-ready</p>
-                                    </div>
+                                    <FileCsv size={18} className="text-text-muted shrink-0" />
+                                    <span>
+                                        CSV
+                                        <span className="block text-xs font-normal text-text-muted">Flat list for Excel</span>
+                                    </span>
                                 </button>
                             </div>
                         </div>

@@ -177,6 +177,57 @@ pub struct QuickRefresh {
 /// without walking the disk.
 #[command]
 pub async fn quick_refresh(app: AppHandle, session: State<'_, ScanSession>) -> Result<QuickRefresh, AppError> {
+    let result = quick_refresh_inner(&session).await?;
+    if result.status == "refreshed" {
+        spawn_deltas(app, session.inner().clone());
+    }
+    Ok(result)
+}
+
+/// Opens the saved snapshot of a Turbo drive-root scan and replays the change journal on it,
+/// so a drive is ready in a couple of seconds without a full scan. Fails when the journal can't
+/// be replayed; the caller then falls back to a normal scan.
+#[command]
+pub async fn quick_open_snapshot(
+    app: AppHandle,
+    app_state: State<'_, Mutex<crate::AppState>>,
+    session: State<'_, ScanSession>,
+    path: String,
+) -> Result<ScanResult, AppError> {
+    let started = std::time::Instant::now();
+    let canonical = validate_scan_path(&path)?;
+    let root_path = crate::scan::clean_path(&canonical.to_string_lossy());
+    let loaded = tauri::async_runtime::spawn_blocking(move || crate::snapshot::load_previous(&root_path))
+        .await
+        .map_err(|e| AppError::Internal { message: e.to_string() })?;
+    let Some((_meta, arena)) = loaded else {
+        return Err(AppError::validation("No saved scan for this location"));
+    };
+    if arena.mft_meta().is_none() {
+        return Err(AppError::validation("The saved scan has no change journal"));
+    }
+    session.replace(arena);
+    let result = quick_refresh_inner(&session).await?;
+    if result.status != "refreshed" {
+        return Err(AppError::validation(
+            result.message.unwrap_or_else(|| "The change journal can't be replayed".to_string()),
+        ));
+    }
+    {
+        let mut lock = app_state.lock().unwrap_or_else(|e| e.into_inner());
+        lock.scan_root = Some(canonical);
+        lock.is_elevated = crate::utils::is_admin();
+    }
+    spawn_deltas(app, session.inner().clone());
+    let root = session.with_arena(|a| Ok(a.root_shallow(2)))?;
+    Ok(ScanResult {
+        root,
+        engine: "Turbo".to_string(),
+        elapsed_ms: started.elapsed().as_millis() as u64,
+    })
+}
+
+async fn quick_refresh_inner(session: &ScanSession) -> Result<QuickRefresh, AppError> {
     let result = session
         .write(move |a| {
             const ROOT_RECORD: u32 = 5;
@@ -196,9 +247,6 @@ pub async fn quick_refresh(app: AppHandle, session: State<'_, ScanSession>) -> R
             })
         })
         .await?;
-    if result.status == "refreshed" {
-        spawn_deltas(app, session.inner().clone());
-    }
     Ok(result)
 }
 

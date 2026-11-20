@@ -71,6 +71,8 @@ pub fn run() {
         .manage(scan_session::ScanSession::new())
         .invoke_handler(tauri::generate_handler![
             commands::drives::list_drives,
+            commands::drives::list_recent_scans,
+            commands::drives::list_quick_folders,
             commands::scanner::start_scan,
             commands::tree_api::get_children,
             commands::tree_api::get_node_info,
@@ -89,6 +91,7 @@ pub fn run() {
             commands::scanner::cancel_scan,
             commands::scanner::rescan_subtree,
             commands::scanner::quick_refresh,
+            commands::scanner::quick_open_snapshot,
             commands::scanner::set_live_watch,
             commands::schedule::get_schedule,
             commands::schedule::set_schedule,

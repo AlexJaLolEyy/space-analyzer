@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCategoryColor, getRankedColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
+import { matchesTypeFilter, filterActive } from "../../lib/typeFilter";
 import { useScanStore } from "../../stores/scanStore";
 import type { ExtStat, ScanNode } from "../../types/scan";
 
@@ -26,8 +27,9 @@ export function TreemapView({ node }: TreemapViewProps) {
     const nodesRef = useRef<RNode[]>([]);
     const seqRef = useRef(0);
 
-    const setSearchQuery = useScanStore((s) => s.setSearchQuery);
-    const setViewMode = useScanStore((s) => s.setViewMode);
+    const categoryFilter = useScanStore((s) => s.categoryFilter);
+    const extFilter = useScanStore((s) => s.extFilter);
+    const setExtFilter = useScanStore((s) => s.setExtFilter);
     const navigateToAbsolutePath = useScanStore((s) => s.navigateToAbsolutePath);
 
     const [rootPath, setRootPath] = useState(node.path);
@@ -122,6 +124,8 @@ export function TreemapView({ node }: TreemapViewProps) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, size.w, size.h);
         ctx.textBaseline = "middle";
+        const gap = getComputedStyle(document.documentElement).getPropertyValue("--surface-1").trim() || "#1c1c1f";
+        const filtering = filterActive(categoryFilter, extFilter);
 
         const clip = (text: string, maxW: number) => {
             if (ctx.measureText(text).width <= maxW) return text;
@@ -143,20 +147,37 @@ export function TreemapView({ node }: TreemapViewProps) {
                   ? getCategoryColor("Other")
                   : getCategoryColor(d.category);
 
+            // files that do not match the type filter are dimmed, never hidden
+            const dim = filtering && !matchesTypeFilter(d, categoryFilter, extFilter);
+            const a = dim ? 0.16 : 1;
+            ctx.globalAlpha = a;
             ctx.fillStyle = base;
             ctx.fillRect(n.x0, n.y0, w, h);
             const shade = Math.min(0.5, (n.depth - 1) * 0.13 + (hasKids ? 0.1 : 0));
             if (shade > 0) {
-                ctx.fillStyle = `rgba(0,0,0,${shade})`;
+                ctx.fillStyle = "#000";
+                ctx.globalAlpha = a * shade;
                 ctx.fillRect(n.x0, n.y0, w, h);
+                ctx.globalAlpha = a;
             }
             if (isSynthetic(d)) {
-                ctx.fillStyle = "rgba(0,0,0,0.25)";
+                ctx.fillStyle = "#000";
+                ctx.globalAlpha = a * 0.25;
                 ctx.fillRect(n.x0, n.y0, w, h);
+                ctx.globalAlpha = a;
             }
-            ctx.strokeStyle = "rgba(0,0,0,0.35)";
+            if (hasKids) {
+                // darker title strip on folders
+                ctx.fillStyle = "#000";
+                ctx.globalAlpha = 0.28;
+                ctx.fillRect(n.x0, n.y0, w, Math.min(HEADER_H, h));
+            }
+            // 1px gap in the surface colour between blocks
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = gap;
             ctx.lineWidth = 1;
             ctx.strokeRect(n.x0 + 0.5, n.y0 + 0.5, w - 1, h - 1);
+            ctx.globalAlpha = dim ? 0.3 : 1;
 
             if (hasKids) {
                 if (w > 36 && h > HEADER_H) {
@@ -176,7 +197,8 @@ export function TreemapView({ node }: TreemapViewProps) {
                 }
             }
         }
-    }, [layout, size, topIndex, fmt, sizeMode]);
+        ctx.globalAlpha = 1;
+    }, [layout, size, topIndex, fmt, sizeMode, categoryFilter, extFilter]);
 
     useEffect(() => {
         draw();
@@ -235,50 +257,49 @@ export function TreemapView({ node }: TreemapViewProps) {
 
     return (
         <div className="flex-1 flex flex-col w-full overflow-hidden min-h-0">
-            <div className="flex items-center gap-2 px-3 py-2 border-b border-border/50 bg-muted/20 shrink-0 min-w-0">
+            <div className="flex items-center gap-2 px-3 py-2 border-b border-border shrink-0 min-w-0">
                 {!atRoot && (
                     <button
                         onClick={goUp}
-                        className="flex items-center gap-1.5 text-sm font-medium px-3 py-1 rounded-md bg-secondary hover:bg-muted transition-colors shrink-0"
+                        className="flex items-center gap-1.5 text-sm font-medium px-3 py-1 rounded-md bg-surface-2 hover:bg-surface-3 transition-colors shrink-0"
                     >
                         <ChevronLeft size={15} /> Zoom out
                     </button>
                 )}
-                <span className="text-xs text-muted-foreground truncate flex-1" title={rootPath}>
+                <span className="text-xs text-text-muted truncate flex-1" title={rootPath}>
                     {rootPath}
                 </span>
                 {!atRoot && (
                     <button
                         onClick={() => navigateToAbsolutePath(rootPath)}
                         title="Open this folder in the other views"
-                        className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-secondary hover:bg-muted transition-colors shrink-0"
+                        className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-surface-2 hover:bg-surface-3 transition-colors shrink-0"
                     >
                         <ExternalLink size={12} /> Open
                     </button>
                 )}
                 <button
                     onClick={() => setLegendOpen((v) => !v)}
-                    className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-secondary hover:bg-muted transition-colors shrink-0"
+                    className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-surface-2 hover:bg-surface-3 transition-colors shrink-0"
                 >
                     File types {legendOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                 </button>
             </div>
 
             {legendOpen && exts.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-border/50 shrink-0 max-h-20 overflow-y-auto">
+                <div className="flex flex-wrap gap-1.5 px-3 py-2 border-b border-border shrink-0 max-h-20 overflow-y-auto">
                     {exts.map((e) => (
                         <button
                             key={e.ext || "(none)"}
                             onClick={() => {
-                                setSearchQuery(`ext:${e.ext}`);
-                                setViewMode("list");
+                                setExtFilter(extFilter === e.ext ? null : e.ext);
                             }}
-                            title={`${e.count.toLocaleString()} files. Click to list them.`}
-                            className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-secondary hover:bg-muted text-[11px] transition-colors"
+                            title={`${e.count.toLocaleString()} files. Click to highlight them.`}
+                            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] transition-colors duration-120 ${extFilter === e.ext ? "bg-accent-soft text-accent-text" : "bg-surface-2 hover:bg-surface-3"}`}
                         >
                             <span className="w-2 h-2 rounded-full" style={{ background: getCategoryColor(e.category) }} />
-                            <span className="font-mono">{e.ext ? `.${e.ext}` : "(none)"}</span>
-                            <span className="text-muted-foreground">{fmt(sizeMode === "disk" ? e.alloc : e.size)}</span>
+                            <span className="mono">{e.ext ? `.${e.ext}` : "(none)"}</span>
+                            <span className="text-text-muted">{fmt(sizeMode === "disk" ? e.alloc : e.size)}</span>
                         </button>
                     ))}
                 </div>
@@ -296,14 +317,14 @@ export function TreemapView({ node }: TreemapViewProps) {
 
                 {hover && (
                     <div
-                        className="fixed pointer-events-none glass p-3 rounded-lg z-50 text-sm shadow-xl max-w-64"
+                        className="fixed pointer-events-none frost shadow-pop p-3 rounded-lg z-50 text-sm max-w-64"
                         style={{
                             left: Math.min(mouse.x + 14, window.innerWidth - 270),
                             top: Math.min(mouse.y + 14, window.innerHeight - 130),
                         }}
                     >
                         <p className="font-semibold truncate">{hover.data.name}</p>
-                        <p className="text-muted-foreground">
+                        <p className="text-text-muted">
                             {fmt(nodeSize(hover.data, sizeMode))}
                             {rootTotal > 0 && (
                                 <span className="ml-1.5 text-xs">
@@ -312,10 +333,10 @@ export function TreemapView({ node }: TreemapViewProps) {
                             )}
                         </p>
                         {hover.data.file_count > 0 && (
-                            <p className="text-xs text-muted-foreground">{hover.data.file_count.toLocaleString()} items</p>
+                            <p className="text-xs text-text-muted">{hover.data.file_count.toLocaleString()} items</p>
                         )}
                         {hover.data.is_dir && !isSynthetic(hover.data) && (
-                            <p className="text-xs text-primary mt-1">Click to zoom in</p>
+                            <p className="text-xs text-accent-text mt-1">Click to zoom in</p>
                         )}
                     </div>
                 )}

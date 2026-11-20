@@ -43,6 +43,49 @@ pub fn snapshot_path(root_path: &str) -> PathBuf {
     snapshot_dir().join(format!("{:016x}.snap.gz", xxh3_64(key.as_bytes())))
 }
 
+/// One entry of the "Recent scans" list on the home screen.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+pub struct RecentScan {
+    pub path: String,
+    /// Unix seconds.
+    pub timestamp: u64,
+    pub engine: String,
+    pub size: u64,
+    pub files: u64,
+}
+
+const MAX_RECENT: usize = 12;
+
+fn recent_path() -> PathBuf {
+    snapshot_dir().join("recent.json")
+}
+
+pub fn list_recent() -> Vec<RecentScan> {
+    fs::read(recent_path())
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Vec<RecentScan>>(&b).ok())
+        .unwrap_or_default()
+}
+
+fn record_recent(arena: &ScanArena, timestamp: u64) {
+    let root = arena.root_id();
+    let entry = RecentScan {
+        path: arena.root_path().to_string(),
+        timestamp,
+        engine: if arena.engine() == Engine::Mft { "Turbo" } else { "Standard" }.to_string(),
+        size: arena.size(root),
+        files: arena.file_count(root),
+    };
+    let key = norm_path_lower(&entry.path);
+    let mut list = list_recent();
+    list.retain(|r| norm_path_lower(&r.path) != key);
+    list.insert(0, entry);
+    list.truncate(MAX_RECENT);
+    if let Ok(json) = serde_json::to_vec(&list) {
+        let _ = fs::write(recent_path(), json);
+    }
+}
+
 fn now_secs() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -74,6 +117,7 @@ pub fn write_snapshot(arena: &ScanArena, origin: u8) -> Result<PathBuf, String> 
         enc.finish().map_err(|e| e.to_string())?;
     }
     fs::rename(&tmp, &path).map_err(|e| e.to_string())?;
+    record_recent(arena, now_secs());
     prune(&dir);
     Ok(path)
 }

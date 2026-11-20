@@ -32,7 +32,7 @@ export function BarChartView({ node }: BarChartViewProps) {
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
 
     const data = useMemo(() => {
-        const sorted = node.children.map((c) => ({ ...c, value: nodeSize(c, mode) })).sort((a, b) => b.value - a.value);
+        const sorted = node.children.map((c) => ({ ...c, value: nodeSize(c, mode) })).filter((c) => c.value > 0).sort((a, b) => b.value - a.value);
         return sorted.slice(0, 20);
     }, [node.children, mode]);
 
@@ -64,7 +64,7 @@ export function BarChartView({ node }: BarChartViewProps) {
                         tick={{ fontSize: 12, fill: "var(--color-muted-foreground)" }}
                     />
                     <Tooltip content={<BarTooltip fmt={fmt} />} cursor={{ fill: "var(--color-muted)", opacity: 0.3 }} />
-                    <Bar dataKey="value" radius={[0, 6, 6, 0]} onClick={(d: any) => handleClick(d?.payload ?? d)}>
+                    <Bar dataKey="value" minPointSize={4} radius={[0, 6, 6, 0]} onClick={(d: any) => handleClick(d?.payload ?? d)}>
                         {data.map((entry, index) => (
                             <Cell
                                 key={`cell-${index}`}

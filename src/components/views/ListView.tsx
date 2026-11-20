@@ -6,7 +6,8 @@ import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useScanStore } from "../../stores/scanStore";
 import type { ScanNode } from "../../types/scan";
 import { ConfirmModal } from "../ui/ConfirmModal";
-import { LIST_ROW_HEIGHT, ListItem } from "./ListItem";
+import { EmptyState } from "../ui/EmptyState";
+import { LIST_COLUMNS, LIST_ROW_HEIGHT, ListItem } from "./ListItem";
 
 interface ListViewProps {
     node: ScanNode;
@@ -101,7 +102,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
 
     const getSortIcon = (by: string) => {
         if (sortBy !== by) return <span className="opacity-0 group-hover:opacity-40 ml-1">↓</span>;
-        return <span className="ml-1 text-primary">{sortOrder === "desc" ? "↓" : "↑"}</span>;
+        return <span className="ml-1 text-accent-text">{sortOrder === "desc" ? "↓" : "↑"}</span>;
     };
 
     const onListKeyDown = (e: React.KeyboardEvent) => {
@@ -142,39 +143,28 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
 
     return (
         <div className="flex-1 flex flex-col w-full overflow-hidden">
-            <div className="flex items-center justify-between p-3 border-b border-border bg-muted/30 text-xs font-semibold uppercase tracking-wider text-muted-foreground select-none shrink-0">
-                <div className="flex items-center gap-3">
-                    <button
-                        onClick={() => handleSortToggle("name")}
-                        className="hover:text-foreground transition-colors flex items-center group ml-1"
-                    >
-                        Name {getSortIcon("name")}
-                    </button>
-                </div>
-
-                <div className="flex items-center gap-6 pr-1">
-                    <span className="text-muted-foreground/70 w-10 text-right">%</span>
-                    <button
-                        onClick={() => handleSortToggle("size")}
-                        className="hover:text-foreground transition-colors flex items-center group"
-                    >
-                        Size {getSortIcon("size")}
-                    </button>
-                    <button
-                        onClick={() => handleSortToggle("modified")}
-                        className="hover:text-foreground transition-colors flex items-center justify-end group w-24"
-                    >
-                        Modified {getSortIcon("modified")}
-                    </button>
-                    <span className="w-20">Bar</span>
-                </div>
+            <div
+                className="grid items-center gap-3 px-6 h-9 border-b border-border text-xs font-medium text-text-subtle select-none shrink-0"
+                style={{ gridTemplateColumns: LIST_COLUMNS }}
+            >
+                <button onClick={() => handleSortToggle("name")} className="hover:text-text transition-colors flex items-center group text-left">
+                    Name {getSortIcon("name")}
+                </button>
+                <span className="text-right">Share</span>
+                <button onClick={() => handleSortToggle("size")} className="hover:text-text transition-colors flex items-center justify-end group">
+                    Size {getSortIcon("size")}
+                </button>
+                <span className="text-right">Change</span>
+                <button onClick={() => handleSortToggle("modified")} className="hover:text-text transition-colors flex items-center justify-end group">
+                    Modified {getSortIcon("modified")}
+                </button>
+                <span />
             </div>
-
             <div
                 ref={listRef}
                 tabIndex={0}
                 onKeyDown={onListKeyDown}
-                className="flex-1 overflow-y-auto w-full no-scrollbar px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-md"
+                className="flex-1 overflow-y-auto w-full no-scrollbar px-3 py-1 outline-none"
             >
                 {sortedChildren.length > 0 ? (
                     <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative", width: "100%" }}>
@@ -205,12 +195,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                         })}
                     </div>
                 ) : (
-                    <div className="p-16 text-center text-muted-foreground text-sm flex flex-col items-center gap-3">
-                        <div className="w-16 h-16 rounded-2xl bg-muted/60 flex items-center justify-center text-3xl opacity-40">
-                            📂
-                        </div>
-                        <p>This folder appears to be empty.</p>
-                    </div>
+                    <EmptyState title="Nothing to show here" description="This folder is empty, or nothing matches the current filter." />
                 )}
             </div>
 

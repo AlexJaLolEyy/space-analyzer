@@ -81,6 +81,27 @@ export function useScan() {
         [setScanTree]
     );
 
+    /** Opens the saved Turbo snapshot of a drive and replays the change journal; falls back to a full scan. */
+    const quickOpen = useCallback(
+        async (path: string) => {
+            try {
+                setIsScanning(true);
+                setError(null);
+                setProgress(null);
+                useScanStore.getState().reset();
+                const started = Date.now();
+                const res = await invoke<ScanResult>("quick_open_snapshot", { path });
+                setScanTree(res.root);
+                useScanStore.getState().setScanInfo({ engine: res.engine, elapsedMs: Date.now() - started, scannedAt: Date.now() });
+                setIsScanning(false);
+            } catch (err) {
+                setIsScanning(false);
+                useToastStore.getState().addToast("info", `Quick refresh unavailable (${errorMessage(err)}). Running a full scan.`);
+                await startScan(path);
+            }
+        },
+        [setScanTree, startScan]
+    );
     const cancelScan = useCallback(async () => {
         if (isScanning) {
             try {
@@ -99,5 +120,5 @@ export function useScan() {
 
     const clearError = useCallback(() => setError(null), []);
 
-    return { startScan, cancelScan, clearError, progress, isScanning, error };
+    return { startScan, quickOpen, cancelScan, clearError, progress, isScanning, error };
 }

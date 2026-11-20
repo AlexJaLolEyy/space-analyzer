@@ -1,26 +1,18 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { Copy, Search, Trash2 } from "lucide-react";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { Copy, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFormatBytes } from "../../lib/format";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
+import { useFormatBytes } from "../../lib/format";
+import { useInsightsStore, type DuplicateGroup } from "../../stores/insightsStore";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
+import { Button } from "../ui/Button";
 import { ConfirmModal } from "../ui/ConfirmModal";
+import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
-
-interface DuplicateFile {
-    name: string;
-    path: string;
-}
-
-interface DuplicateGroup {
-    content_hash: string;
-    size: number;
-    files: DuplicateFile[];
-    total_wasted: number;
-}
+import { SegmentedControl } from "../ui/SegmentedControl";
 
 interface DuplicateProgressPayload {
     phase: string;
@@ -31,72 +23,49 @@ interface DuplicateProgressPayload {
 export function DuplicatesPage() {
     const fmt = useFormatBytes();
     const scanTree = useScanStore((s) => s.scanTree);
-    const { addToast } = useToastStore();
-    const [groups, setGroups] = useState<DuplicateGroup[]>([]);
-    const [scanEverRun, setScanEverRun] = useState(false);
+    const addToast = useToastStore((s) => s.addToast);
+    // results live in the insights store so they survive switching pages
+    const groups = useInsightsStore((s) => s.duplicateGroups);
+    const setGroups = useInsightsStore((s) => s.setDuplicateGroups);
     const [loading, setLoading] = useState(false);
     const [progress, setProgress] = useState<DuplicateProgressPayload | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [quickScan, setQuickScan] = useState(true);
-    const [deleteConfig, setDeleteConfig] = useState<{
-        mode: "recycle" | "permanent";
-        open: boolean;
-        targets: string[];
-    }>({ mode: "recycle", open: false, targets: [] });
-
-    useEffect(() => {
-        setScanEverRun(false);
-        setGroups([]);
-    }, [scanTree]);
+    const [deleteConfig, setDeleteConfig] = useState<{ open: boolean; targets: string[] }>({ open: false, targets: [] });
 
     useEffect(() => {
         let unlisten: (() => void) | undefined;
-        listen<DuplicateProgressPayload>("duplicate-progress", (e) => {
-            setProgress(e.payload);
-        })
+        listen<DuplicateProgressPayload>("duplicate-progress", (e) => setProgress(e.payload))
             .then((u) => {
                 unlisten = u;
             })
             .catch(() => {});
-        return () => {
-            unlisten?.();
-        };
+        return () => unlisten?.();
     }, []);
 
     const runScan = useCallback(async () => {
         if (!scanTree) return;
         setLoading(true);
         setProgress(null);
-        setGroups([]);
+        setGroups(null);
         try {
             const res = await invoke<DuplicateGroup[]>("find_duplicates", { quickScan });
             setGroups(res);
-            setScanEverRun(true);
         } catch (err) {
-            console.error(err);
-            const msg = String(err);
-            if (msg.includes("cancelled")) {
-                addToast("info", "Duplicate scan cancelled");
-            } else {
-                addToast("error", `Duplicate scan failed: ${err}`);
-            }
+            if (String(err).includes("cancelled")) addToast("info", "Duplicate search cancelled");
+            else addToast("error", `Duplicate search failed: ${err}`);
         } finally {
             setLoading(false);
             setProgress(null);
         }
-    }, [scanTree, quickScan, addToast]);
+    }, [scanTree, quickScan, addToast, setGroups]);
 
-    const cancelScan = useCallback(async () => {
-        try {
-            await invoke("cancel_duplicate_scan");
-        } catch (e) {
-            console.error(e);
-        }
-    }, []);
+    const cancelScan = () => void invoke("cancel_duplicate_scan").catch(() => {});
 
-    const filteredGroups = groups.filter((g) =>
-        g.files.some((f) => f.name.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
+    const q = searchQuery.toLowerCase();
+    const list = groups ?? [];
+    const filteredGroups = list.filter((g) => !q || g.files.some((f) => f.name.toLowerCase().includes(q)));
+    const totalWasted = list.reduce((acc, g) => acc + g.total_wasted, 0);
 
     const scrollRef = useRef<HTMLDivElement>(null);
     const virtualizer = useVirtualizer({
@@ -106,181 +75,154 @@ export function DuplicatesPage() {
         overscan: 4,
     });
 
-    const totalWasted = groups.reduce((acc, g) => acc + g.total_wasted, 0);
-
-    const handleKeepBest = (group: DuplicateGroup) => {
-        const toDelete = group.files.slice(1).map((f) => f.path);
-        setDeleteConfig({ mode: "recycle", open: true, targets: toDelete });
-    };
-
     const confirmDelete = () => {
         const targets = deleteConfig.targets;
-        const permanent = deleteConfig.mode === "permanent";
         const before = groups;
         const drop = new Set(targets);
-        setDeleteConfig({ ...deleteConfig, open: false, targets: [] });
-        setGroups((prev) =>
-            prev
-                .map((g) => ({ ...g, files: g.files.filter((f) => !drop.has(f.path)) }))
-                .filter((g) => g.files.length > 1)
+        setDeleteConfig({ open: false, targets: [] });
+        setGroups(
+            list.map((g) => ({ ...g, files: g.files.filter((f) => !drop.has(f.path)) })).filter((g) => g.files.length > 1)
         );
         scheduleDeferredDeleteMany(targets, {
-            permanent,
             onUndo: () => setGroups(before),
             onFailed: () => setGroups(before),
         });
     };
-    const progressLabel =
-        progress && progress.total > 0
-            ? progress.phase === "full_hash"
-                ? `Full hash ${progress.processed.toLocaleString()} / ${progress.total.toLocaleString()}`
-                : `Partial hash ${progress.processed.toLocaleString()} / ${progress.total.toLocaleString()}`
-            : null;
+
+    const pct = progress && progress.total > 0 ? Math.min(100, (progress.processed / progress.total) * 100) : 0;
+    const phaseLabel = progress?.phase === "full_hash" ? "Comparing full contents" : "Reading file starts";
 
     return (
         <div className="flex-1 flex flex-col min-h-0">
             <PageHeader
-                title="Duplicate files"
-                description={scanEverRun ? `${groups.length} groups · ${fmt(totalWasted)} wasted` : "Find identical files that waste space."}
+                title="Duplicates"
+                description={
+                    groups ? `${list.length} groups, ${fmt(totalWasted)} wasted` : "Find identical files that waste space."
+                }
+                actions={
+                    loading ? (
+                        <Button variant="secondary" onClick={cancelScan}>
+                            Cancel
+                        </Button>
+                    ) : (
+                        <Button variant="primary" disabled={!scanTree} onClick={() => void runScan()}>
+                            {groups ? "Search again" : "Find duplicates"}
+                        </Button>
+                    )
+                }
             />
-            <div className="px-4 py-3 border-b border-border/50 shrink-0 bg-background/50 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Scan mode</span>
-                    <div className="flex rounded-lg border border-border overflow-hidden text-xs font-medium">
-                        <button
-                            type="button"
-                            onClick={() => setQuickScan(true)}
-                            className={`px-3 py-1.5 transition-colors ${quickScan ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-muted"
-                                }`}
-                        >
-                            Quick
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setQuickScan(false)}
-                            className={`px-3 py-1.5 transition-colors ${!quickScan ? "bg-primary text-primary-foreground" : "bg-secondary hover:bg-muted"
-                                }`}
-                        >
-                            Deep
-                        </button>
-                    </div>
-                </div>
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                    Deep: size → partial → full XXH3 hash. Quick: name+size → partial → full (fewer reads, misses renamed dupes).
-                </p>
-                <div className="flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        disabled={!scanTree || loading}
-                        onClick={() => void runScan()}
-                        className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none"
-                    >
-                        Run scan
-                    </button>
-                    <button
-                        type="button"
-                        disabled={!loading}
-                        onClick={() => void cancelScan()}
-                        className="px-3 py-2 rounded-lg border border-border bg-secondary text-sm font-medium hover:bg-muted disabled:opacity-50 disabled:pointer-events-none"
-                    >
-                        Cancel
-                    </button>
-                </div>
-                <div className="relative w-full flex items-center">
-                    <Search className="absolute left-3 text-muted-foreground" size={16} />
+
+            <div className="flex items-center gap-3 px-6 pb-3 shrink-0">
+                <SegmentedControl
+                    value={quickScan ? "quick" : "deep"}
+                    onChange={(v) => setQuickScan(v === "quick")}
+                    options={[
+                        { value: "quick", label: "Quick", title: "Same name and size, then hash. Fewer reads; misses renamed copies." },
+                        { value: "deep", label: "Deep", title: "Same size, then partial and full hash. Finds renamed copies." },
+                    ]}
+                />
+                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-accent">
+                    <Search size={13} className="text-text-subtle shrink-0" />
                     <input
                         type="text"
-                        placeholder="Search duplicates..."
+                        placeholder="Filter by name…"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-secondary/80 border border-border rounded-lg pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary transition-all font-mono placeholder:font-sans"
+                        className="bg-transparent border-none outline-none text-sm w-full placeholder:text-text-subtle"
                     />
                 </div>
+                <span className="text-xs text-text-subtle">
+                    {quickScan ? "Quick: matches name and size first." : "Deep: matches content regardless of name."}
+                </span>
             </div>
 
-            <div ref={scrollRef} className="flex-1 overflow-y-auto p-4">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 pb-6">
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2">
-                        <span className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                        <span>Analyzing files…</span>
-                        {progressLabel && <span className="text-xs font-mono text-center px-2">{progressLabel}</span>}
+                    <div className="surface-card p-6 max-w-xl mx-auto mt-8 space-y-3">
+                        <p className="text-sm font-medium">{phaseLabel}</p>
+                        <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden">
+                            <div className="h-full bg-accent transition-[width] duration-180" style={{ width: `${pct}%` }} />
+                        </div>
+                        {progress && progress.total > 0 && (
+                            <p className="text-xs text-text-muted tabular-nums">
+                                {progress.processed.toLocaleString()} of {progress.total.toLocaleString()}
+                            </p>
+                        )}
                     </div>
                 ) : !scanTree ? (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2 text-sm text-center px-4">
-                        Run a disk scan first, then use Run scan to find duplicates.
-                    </div>
-                ) : !scanEverRun ? (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2">
-                        <Copy size={48} className="opacity-20" />
-                        <p className="text-sm">Ready to scan</p>
-                        <p className="text-xs text-center px-4">Choose Quick or Deep, then Run scan.</p>
-                    </div>
-                ) : groups.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2">
-                        <Copy size={48} className="opacity-20" />
-                        <p>No duplicates found.</p>
-                    </div>
+                    <EmptyState title="No scan loaded" description="Scan a drive or folder first, then look for duplicates." />
+                ) : groups === null ? (
+                    <EmptyState
+                        icon={<Copy size={32} />}
+                        title="Ready to search"
+                        description="Choose Quick or Deep, then find duplicates."
+                    />
+                ) : list.length === 0 ? (
+                    <EmptyState icon={<Copy size={32} />} title="No duplicates found" />
                 ) : filteredGroups.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-full text-muted-foreground gap-2">
-                        <p>No duplicates match your search.</p>
-                    </div>
+                    <EmptyState title="No duplicates match your filter" />
                 ) : (
                     <div style={{ height: virtualizer.getTotalSize(), position: "relative", width: "100%" }}>
                         {virtualizer.getVirtualItems().map((vr) => {
                             const group = filteredGroups[vr.index];
                             if (!group) return null;
                             return (
-                        <div
-                            key={`${group.content_hash}-${vr.index}`}
-                            data-index={vr.index}
-                            ref={virtualizer.measureElement}
-                            style={{ position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${vr.start}px)`, paddingBottom: 16 }}
-                        >
-                        <div className="bg-secondary/50 border border-border rounded-xl flex flex-col overflow-hidden">
-                            <div className="flex items-center justify-between p-3 bg-secondary/80 border-b border-border gap-2">
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">Hash (XXH3)</p>
-                                    <span className="text-xs font-mono truncate block" title={group.content_hash}>
-                                        {group.content_hash}
-                                    </span>
-                                </div>
-                                <div className="flex items-center gap-2 shrink-0">
-                                    <span className="text-xs bg-warn/20 text-warn px-2 py-0.5 rounded font-mono font-medium whitespace-nowrap">
-                                        {fmt(group.size)} each
-                                    </span>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleKeepBest(group)}
-                                        className="px-2 py-1 bg-primary text-primary-foreground hover:bg-primary/90 text-xs rounded transition-colors font-medium"
-                                    >
-                                        Keep Best
-                                    </button>
-                                </div>
-                            </div>
-                            <div className="flex flex-col">
-                                {group.files.map((f, i) => (
-                                    <div
-                                        key={i}
-                                        className="flex px-3 py-2 border-b border-border/50 last:border-0 bg-background/30 hover:bg-background/80 transition-colors text-xs items-center justify-between group/file"
-                                    >
-                                        <span className="font-mono text-muted-foreground truncate" title={f.path}>
-                                            {f.path}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setDeleteConfig({ mode: "recycle", open: true, targets: [f.path] })
-                                            }
-                                            className="opacity-0 group-hover/file:opacity-100 p-1 text-destructive hover:bg-destructive/10 rounded transition-all"
-                                            title="Delete this file"
-                                        >
-                                            <Trash2 size={12} />
-                                        </button>
+                                <div
+                                    key={`${group.content_hash}-${vr.index}`}
+                                    data-index={vr.index}
+                                    ref={virtualizer.measureElement}
+                                    style={{
+                                        position: "absolute",
+                                        top: 0,
+                                        left: 0,
+                                        width: "100%",
+                                        transform: `translateY(${vr.start}px)`,
+                                        paddingBottom: 12,
+                                    }}
+                                >
+                                    <div className="surface-card overflow-hidden">
+                                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border gap-3">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-medium tabular-nums">
+                                                    {fmt(group.size)} each
+                                                    <span className="text-text-muted font-normal">
+                                                        {" "}
+                                                        · {group.files.length} copies · {fmt(group.total_wasted)} wasted
+                                                    </span>
+                                                </p>
+                                            </div>
+                                            <Button
+                                                size="sm"
+                                                variant="secondary"
+                                                onClick={() =>
+                                                    setDeleteConfig({ open: true, targets: group.files.slice(1).map((f) => f.path) })
+                                                }
+                                                title="Keep the first copy, trash the rest"
+                                            >
+                                                Keep first
+                                            </Button>
+                                        </div>
+                                        {group.files.map((f) => (
+                                            <div
+                                                key={f.path}
+                                                className="flex px-4 h-9 hover:bg-surface-2 transition-colors duration-120 text-xs items-center justify-between group/file"
+                                            >
+                                                <span className="mono text-text-muted truncate" title={f.path}>
+                                                    {f.path}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDeleteConfig({ open: true, targets: [f.path] })}
+                                                    className="opacity-0 group-hover/file:opacity-100 focus:opacity-100 p-1 text-text-muted hover:text-danger rounded transition-opacity duration-120"
+                                                    title="Move this copy to the Recycle Bin"
+                                                    aria-label={`Move ${f.name} to the Recycle Bin`}
+                                                >
+                                                    <Trash2 size={13} />
+                                                </button>
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
-                            </div>
-                        </div>
-                        </div>
+                                </div>
                             );
                         })}
                     </div>
@@ -289,13 +231,13 @@ export function DuplicatesPage() {
 
             <ConfirmModal
                 isOpen={deleteConfig.open}
-                title="Move Duplicates to Recycle Bin?"
-                message={`Are you sure you want to move ${deleteConfig.targets.length} file(s) to the Recycle Bin?`}
+                title="Move duplicates to the Recycle Bin?"
+                message={`Move ${deleteConfig.targets.length} file(s) to the Recycle Bin? You can undo for a few seconds.`}
                 confirmLabel="Move to Bin"
                 variant="warning"
                 isLoading={false}
                 onConfirm={confirmDelete}
-                onCancel={() => setDeleteConfig({ ...deleteConfig, open: false })}
+                onCancel={() => setDeleteConfig({ open: false, targets: [] })}
             />
         </div>
     );
