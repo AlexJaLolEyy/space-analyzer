@@ -17,20 +17,6 @@ pub struct CategoryBreakdownEntry {
     pub size: u64,
 }
 
-#[derive(Serialize)]
-pub struct NamedSize {
-    pub category: String,
-    pub size: u64,
-}
-
-#[derive(Serialize)]
-pub struct DashboardStats {
-    pub top_categories: Vec<NamedSize>,
-    pub largest_file: Option<ScanNode>,
-    pub top_dirs: Vec<ScanNode>,
-    pub total_file_count: u64,
-    pub total_size: u64,
-}
 
 #[derive(Serialize)]
 pub struct SearchHit {
@@ -223,16 +209,45 @@ pub async fn get_top_files(session: State<'_, ScanSession>, n: Option<u32>) -> R
 #[command]
 pub async fn get_category_breakdown(
     session: State<'_, ScanSession>,
-    _path: String,
+    path: String,
 ) -> Result<Vec<CategoryBreakdownEntry>, AppError> {
     session.read(move |a| {
+        let id = a.resolve_path(&path)?;
+        if id == a.root_id() {
+            let mut v: Vec<CategoryBreakdownEntry> = FileCategory::ALL
+                .iter()
+                .zip(a.cat_totals().iter())
+                .filter(|(_, &s)| s > 0)
+                .map(|(c, &s)| CategoryBreakdownEntry {
+                    category: c.name().to_string(),
+                    size: s,
+                })
+                .collect();
+            v.sort_by(|x, y| y.size.cmp(&x.size));
+            return Ok(v);
+        }
+
+        let mut totals = [0u64; FileCategory::COUNT];
+        let mut stack = vec![id];
+        while let Some(n) = stack.pop() {
+            if a.is_dir(n) {
+                for c in a.live_children(n) {
+                    stack.push(c);
+                }
+            } else if a.size(n) > 0 {
+                let cat = a.category(n) as u8 as usize;
+                if cat < totals.len() {
+                    totals[cat] += a.size(n);
+                }
+            }
+        }
         let mut v: Vec<CategoryBreakdownEntry> = FileCategory::ALL
             .iter()
-            .zip(a.cat_totals().iter())
-            .filter(|(_, &s)| s > 0)
-            .map(|(c, &s)| CategoryBreakdownEntry {
+            .enumerate()
+            .filter(|(i, _)| totals[*i] > 0)
+            .map(|(i, c)| CategoryBreakdownEntry {
                 category: c.name().to_string(),
-                size: s,
+                size: totals[i],
             })
             .collect();
         v.sort_by(|x, y| y.size.cmp(&x.size));
@@ -252,7 +267,12 @@ pub async fn get_top_folders(session: State<'_, ScanSession>, n: Option<u32>) ->
                 .into_par_iter()
                 .filter(|&id| id != root && a.is_used(id) && a.is_dir(id))
                 .map(|id| {
-                    let biggest_dir = a.live_children(id).find(|&c| a.is_dir(c)).map(|c| a.size(c)).unwrap_or(0);
+                    let biggest_dir = a
+                        .live_children(id)
+                        .filter(|&c| a.is_dir(c))
+                        .map(|c| a.size(c))
+                        .max()
+                        .unwrap_or(0);
                     (id, a.size(id).saturating_sub(biggest_dir))
                 })
                 .filter(|x| x.1 > 0)
@@ -289,12 +309,6 @@ fn biggest_changes(a: &ScanArena, n: usize) -> Vec<ScanNode> {
     cands.into_iter().map(|(id, _)| a.node_to_scan(id, 0)).collect()
 }
 
-#[command]
-pub async fn get_biggest_changes(session: State<'_, ScanSession>, n: Option<u32>) -> Result<Vec<ScanNode>, AppError> {
-    let take = n.unwrap_or(10).clamp(1, 500) as usize;
-    session.read(move |a| Ok(biggest_changes(a, take))).await
-}
-
 #[derive(Serialize)]
 pub struct ChangesSummary {
     /// Unix time of the snapshot the deltas are relative to (None when there is no baseline yet).
@@ -323,39 +337,6 @@ pub async fn get_changes_summary(session: State<'_, ScanSession>, n: Option<u32>
         })
         .await
 }
-#[command]
-pub async fn get_dashboard_stats(session: State<'_, ScanSession>) -> Result<DashboardStats, AppError> {
-    session.read(move |a| {
-        let mut top_categories: Vec<NamedSize> = FileCategory::ALL
-            .iter()
-            .zip(a.cat_totals().iter())
-            .filter(|(_, &s)| s > 0)
-            .map(|(c, &s)| NamedSize {
-                category: c.name().to_string(),
-                size: s,
-            })
-            .collect();
-        top_categories.sort_by(|x, y| y.size.cmp(&x.size));
-        top_categories.truncate(5);
-
-        let largest_file = top_file_ids(a, 1).first().map(|&id| a.node_to_scan(id, 0));
-        let top_dirs: Vec<ScanNode> = a
-            .live_children(a.root_id())
-            .filter(|&c| a.is_dir(c))
-            .take(3)
-            .map(|id| a.node_to_scan(id, 0))
-            .collect();
-
-        Ok(DashboardStats {
-            top_categories,
-            largest_file,
-            top_dirs,
-            total_file_count: a.total_files(),
-            total_size: a.total_size(),
-        })
-    }).await
-}
-
 /// Full subtree for small exports (selection). Large exports use `export_scan`.
 #[command]
 pub async fn get_export_subtree(session: State<'_, ScanSession>, path: String) -> Result<ScanNode, AppError> {
