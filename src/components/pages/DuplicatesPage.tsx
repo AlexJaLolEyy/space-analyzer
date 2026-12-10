@@ -1,9 +1,10 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { Copy, Search, Trash2 } from "lucide-react";
+import { Copy, Search, ShieldCheck, Trash2, Zap } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelDuplicateScan, runDuplicateScan } from "../../lib/duplicates";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
+import { NAV_ITEMS } from "../../lib/nav";
 import { useInsightsStore } from "../../stores/insightsStore";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
@@ -31,18 +32,21 @@ export function DuplicatesPage() {
     const fmt = useFormatBytes();
     const scanTree = useScanStore((s) => s.scanTree);
     const addToast = useToastStore((s) => s.addToast);
-    // results live in the insights store so they survive switching pages
     const groups = useInsightsStore((s) => s.duplicateGroups);
     const setGroups = useInsightsStore((s) => s.setDuplicateGroups);
-    const loading = useInsightsStore((s) => s.dupStatus === "running");
+    const dupStatus = useInsightsStore((s) => s.dupStatus);
+    const loading = dupStatus === "running";
     const progress = useInsightsStore((s) => s.dupProgress);
-    const quickScan = useInsightsStore((s) => s.dupMode === "quick");
-    const setDupMode = useInsightsStore((s) => s.setDupMode);
+    const dupMode = useInsightsStore((s) => s.dupMode);
     const minSize = useInsightsStore((s) => s.dupMinSize);
-    const setDupMinSize = useInsightsStore((s) => s.setDupMinSize);
+    const [quickMin, setQuickMin] = useState(minSize);
+    const [deepMin, setDeepMin] = useState(minSize);
     const [searchQuery, setSearchQuery] = useState("");
     const phaseStart = useRef<{ phase: string; at: number } | null>(null);
     const [deleteConfig, setDeleteConfig] = useState<{ open: boolean; targets: string[] }>({ open: false, targets: [] });
+
+    const showChooser = groups === null && dupStatus === "idle";
+    const hasResults = groups !== null;
 
     useEffect(() => {
         const p = progress;
@@ -50,16 +54,19 @@ export function DuplicatesPage() {
         if (!p) phaseStart.current = null;
     }, [progress]);
 
-    const runScan = useCallback(async () => {
-        if (!scanTree) return;
-        phaseStart.current = null;
-        try {
-            await runDuplicateScan(quickScan ? "quick" : "deep", minSize);
-        } catch (err) {
-            if (String(err).includes("cancelled")) addToast("info", "Duplicate search cancelled");
-            else addToast("error", `Duplicate search failed: ${err}`);
-        }
-    }, [scanTree, quickScan, minSize, addToast]);
+    const runScan = useCallback(
+        async (mode: "quick" | "deep", size: number) => {
+            if (!scanTree) return;
+            phaseStart.current = null;
+            try {
+                await runDuplicateScan(mode, size);
+            } catch (err) {
+                if (String(err).includes("cancelled")) addToast("info", "Duplicate search cancelled");
+                else addToast("error", `Duplicate search failed: ${err}`);
+            }
+        },
+        [scanTree, addToast]
+    );
 
     const cancelScan = () => cancelDuplicateScan();
 
@@ -90,80 +97,61 @@ export function DuplicatesPage() {
         });
     };
 
-    // full hashing is measured in bytes, which gives a steadier ETA than file counts
     const useBytes = progress?.phase === "full_hash" && progress.bytes_total > 0;
     const done = progress ? (useBytes ? progress.bytes : progress.processed) : 0;
     const whole = progress ? (useBytes ? progress.bytes_total : progress.total) : 0;
     const pct = whole > 0 ? Math.min(100, (done / whole) * 100) : 0;
     const elapsed = phaseStart.current ? (Date.now() - phaseStart.current.at) / 1000 : 0;
     const eta = done > 0 && elapsed > 2 ? formatEta((elapsed * (whole - done)) / done) : "";
-    const phaseLabel = progress?.phase === "full_hash" ? "Comparing full contents" : quickScan ? "Sampling files" : "Reading file samples";
+    const quickScan = dupMode === "quick";
+    const phaseLabel =
+        progress?.phase === "full_hash" ? "Comparing full contents" : quickScan ? "Sampling files" : "Reading file samples";
+
+    const navIcon = NAV_ITEMS.find((n) => n.id === "duplicates")?.icon;
 
     return (
         <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
             <PageHeader
+                icon={navIcon}
                 title="Duplicates"
                 description={
-                    groups ? `${list.length} groups, ${fmt(totalWasted)} wasted` : "Find identical files that waste space."
-                }
-                actions={
-                    loading ? (
-                        <Button variant="secondary" onClick={cancelScan}>
-                            Cancel
-                        </Button>
-                    ) : (
-                        <Button variant="primary" disabled={!scanTree} onClick={() => void runScan()}>
-                            {groups ? "Search again" : "Find duplicates"}
-                        </Button>
-                    )
+                    hasResults ? `${list.length} groups, ${fmt(totalWasted)} wasted` : "Find identical files that waste space."
                 }
             />
 
-            <div className="flex items-center gap-3 px-6 pb-3 shrink-0">
-                <SegmentedControl
-                    value={quickScan ? "quick" : "deep"}
-                    onChange={(v) => setDupMode(v === "quick" ? "quick" : "deep")}
-                    options={[
-                        { value: "quick", label: "Quick", title: "Same size, then a large sample of each file. Fast, but only likely matches." },
-                        { value: "deep", label: "Deep", title: "Same size, then sample and full hash. Exact matches." },
-                    ]}
-                />
-                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-accent">
-                    <Search size={13} className="text-text-subtle shrink-0" />
-                    <input
-                        type="text"
-                        placeholder="Filter by name…"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="bg-transparent border-none outline-none text-sm w-full placeholder:text-text-subtle"
-                    />
+            {hasResults && !loading && (
+                <div className="flex items-center gap-3 px-6 pb-3 shrink-0 flex-wrap">
+                    <Badge>{dupMode === "quick" ? "Quick" : "Deep"}</Badge>
+                    <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-accent">
+                        <Search size={13} className="text-text-subtle shrink-0" />
+                        <input
+                            type="text"
+                            placeholder="Filter by name…"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="bg-transparent border-none outline-none text-sm w-full placeholder:text-text-subtle"
+                        />
+                    </div>
+                    <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setGroups(null)}>
+                        New search
+                    </Button>
                 </div>
-                <select
-                    value={minSize}
-                    onChange={(e) => setDupMinSize(Number(e.target.value))}
-                    aria-label="Minimum file size"
-                    className="h-8 px-2 rounded-md bg-surface-2 border border-border text-sm text-text outline-none focus:border-accent"
-                >
-                    {MIN_SIZES.map((m) => (
-                        <option key={m.bytes} value={m.bytes}>
-                            Files over {m.label}
-                        </option>
-                    ))}
-                </select>
-                <span className="text-xs text-text-subtle">
-                    {quickScan ? "Quick: same size and sampled content. Results are likely duplicates." : "Deep: compares whole files. Slower, exact."}
-                </span>
-            </div>
+            )}
 
             <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 pb-6">
                 {loading && (
-                    <div className="surface-card p-4 mb-3 space-y-2">
-                        <div className="flex items-center justify-between text-sm">
+                    <div className="surface-card p-4 mb-3 space-y-3">
+                        <div className="flex items-center justify-between text-sm gap-3">
                             <span className="font-medium">{phaseLabel}</span>
-                            <span className="text-xs text-text-muted tabular-nums">
+                            <Button variant="secondary" size="sm" onClick={cancelScan}>
+                                Cancel
+                            </Button>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-text-muted tabular-nums">
+                            <span>
                                 {useBytes ? `${fmt(done)} of ${fmt(whole)}` : whole > 0 ? `${done.toLocaleString()} of ${whole.toLocaleString()} files` : ""}
-                                {eta && ` · ${eta}`}
                             </span>
+                            {eta && <span>{eta}</span>}
                         </div>
                         <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden">
                             <div className="h-full bg-accent transition-[width] duration-180" style={{ width: `${pct}%` }} />
@@ -172,12 +160,61 @@ export function DuplicatesPage() {
                 )}
                 {!scanTree ? (
                     <EmptyState title="No scan loaded" description="Scan a drive or folder first, then look for duplicates." />
+                ) : showChooser && !loading ? (
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="surface-card p-5 flex flex-col gap-4">
+                            <div className="flex items-center gap-3">
+                                <span className="size-10 rounded-lg bg-accent-soft text-accent-text flex items-center justify-center">
+                                    <Zap size={20} />
+                                </span>
+                                <div>
+                                    <p className="text-sm font-semibold">Quick scan</p>
+                                    <p className="text-sm text-text-muted text-pretty">
+                                        Same size plus sampled content. Fast; results are likely duplicates.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <p className="text-xs text-text-muted">Minimum file size</p>
+                                <SegmentedControl
+                                    value={String(quickMin)}
+                                    onChange={(v) => setQuickMin(Number(v))}
+                                    options={MIN_SIZES.map((m) => ({ value: String(m.bytes), label: m.label }))}
+                                />
+                            </div>
+                            <Button variant="primary" className="mt-auto" onClick={() => void runScan("quick", quickMin)}>
+                                Start quick scan
+                            </Button>
+                        </div>
+                        <div className="surface-card p-5 flex flex-col gap-4">
+                            <div className="flex items-center gap-3">
+                                <span className="size-10 rounded-lg bg-accent-soft text-accent-text flex items-center justify-center">
+                                    <ShieldCheck size={20} />
+                                </span>
+                                <div>
+                                    <p className="text-sm font-semibold">Deep scan</p>
+                                    <p className="text-sm text-text-muted text-pretty">
+                                        Compares whole files byte by byte. Slower; exact matches.
+                                    </p>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <p className="text-xs text-text-muted">Minimum file size</p>
+                                <SegmentedControl
+                                    value={String(deepMin)}
+                                    onChange={(v) => setDeepMin(Number(v))}
+                                    options={MIN_SIZES.map((m) => ({ value: String(m.bytes), label: m.label }))}
+                                />
+                            </div>
+                            <Button variant="primary" className="mt-auto" onClick={() => void runScan("deep", deepMin)}>
+                                Start deep scan
+                            </Button>
+                        </div>
+                    </div>
                 ) : groups === null ? (
-                    <EmptyState
-                        icon={<Copy size={32} />}
-                        title="Ready to search"
-                        description="Choose Quick or Deep, then find duplicates."
-                    />
+                    loading ? null : (
+                        <EmptyState icon={<Copy size={32} />} title="Ready to search" description="Choose a scan mode to begin." />
+                    )
                 ) : list.length === 0 ? (
                     loading ? null : <EmptyState icon={<Copy size={32} />} title="No duplicates found" />
                 ) : filteredGroups.length === 0 ? (
