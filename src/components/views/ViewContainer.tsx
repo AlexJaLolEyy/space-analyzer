@@ -150,7 +150,7 @@ export function ViewContainer() {
 
     return (
         <div className="flex-1 flex flex-col w-full h-full overflow-hidden">
-            <Profiler id="ExploreToolbar" onRender={recordRender}>
+            <Profiler id="explore-toolbar" onRender={recordRender}>
                 <ExploreToolbar folderPath={currentNode.path} />
             </Profiler>
 
@@ -163,24 +163,36 @@ export function ViewContainer() {
                     className="flex-1 overflow-hidden relative surface-card m-4 flex flex-col min-h-0"
                 >
                     {viewMode === "list" && (
-                        <Profiler id="ListView" onRender={recordRender}>
+                        <Profiler id="explore-list" onRender={recordRender}>
                             <ListView node={filteredNode} searchMode={!!trimmedQuery} />
                         </Profiler>
                     )}
                     {viewMode === "pie" && (
-                        <ViewChartErrorBoundary label="Pie chart"><Suspense fallback={null}>
-                            <PieChartView node={chartNode} /></Suspense>
-                        </ViewChartErrorBoundary>
+                        <Profiler id="explore-pie" onRender={recordRender}>
+                            <ViewChartErrorBoundary label="Pie chart">
+                                <Suspense fallback={null}>
+                                    <PieChartView node={chartNode} />
+                                </Suspense>
+                            </ViewChartErrorBoundary>
+                        </Profiler>
                     )}
                     {viewMode === "bar" && (
-                        <ViewChartErrorBoundary label="Bar chart"><Suspense fallback={null}>
-                            <BarChartView node={chartNode} /></Suspense>
-                        </ViewChartErrorBoundary>
+                        <Profiler id="explore-bar" onRender={recordRender}>
+                            <ViewChartErrorBoundary label="Bar chart">
+                                <Suspense fallback={null}>
+                                    <BarChartView node={chartNode} />
+                                </Suspense>
+                            </ViewChartErrorBoundary>
+                        </Profiler>
                     )}
                     {viewMode === "treemap" && (
-                        <ViewChartErrorBoundary label="Treemap"><Suspense fallback={null}>
-                            <TreemapView node={currentNode} /></Suspense>
-                        </ViewChartErrorBoundary>
+                        <Profiler id="explore-treemap" onRender={recordRender}>
+                            <ViewChartErrorBoundary label="Treemap">
+                                <Suspense fallback={null}>
+                                    <TreemapView node={currentNode} />
+                                </Suspense>
+                            </ViewChartErrorBoundary>
+                        </Profiler>
                     )}
                 </motion.div>
             </AnimatePresence>

@@ -374,11 +374,7 @@ export function MainWorkspace() {
                                             <OverviewPage />
                                         </Profiler>
                                     )}
-                                    {page === "explore" && (
-                                        <Profiler id="explore" onRender={recordRender}>
-                                            <ViewContainer />
-                                        </Profiler>
-                                    )}
+                                    {page === "explore" && <ViewContainer />}
                                     {page === "types" && (
                                         <Profiler id="types" onRender={recordRender}>
                                             <TypesPage />

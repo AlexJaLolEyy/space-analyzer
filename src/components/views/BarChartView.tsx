@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useCallback, useMemo, useRef } from "react";
+import { Bar, BarChart, Cell, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { getItemColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
@@ -7,34 +7,35 @@ import { useScanStore } from "../../stores/scanStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode } from "../../types/scan";
 
+type BarRow = ScanNode & { value: number };
+
 interface BarChartViewProps {
     node: ScanNode;
 }
 
-function BarTooltip({ active, payload, fmt }: any) {
-    if (!active || !payload || payload.length === 0) return null;
-    const d = payload[0].payload;
-    return (
-        <div className="frost shadow-pop p-3 rounded-lg border-border/50 text-sm max-w-50">
-            <p className="font-semibold truncate" title={d.name}>{d.name}</p>
-            <p className="text-muted-foreground">{fmt(d.value)}</p>
-            {d.file_count > 0 && (
-                <p className="text-xs text-muted-foreground mt-1">{d.file_count.toLocaleString()} items</p>
-            )}
-        </div>
-    );
-}
-
 export function BarChartView({ node }: BarChartViewProps) {
     const fmt = useFormatBytes();
+    const fmtRef = useRef(fmt);
+    fmtRef.current = fmt;
     const mode = useSizeMode();
     const currentPath = useScanStore((s) => s.currentPath);
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
 
+    const tooltipRef = useRef<HTMLDivElement>(null);
+    const nameRef = useRef<HTMLParagraphElement>(null);
+    const valueRef = useRef<HTMLParagraphElement>(null);
+    const countRef = useRef<HTMLParagraphElement>(null);
+    const hoverIdxRef = useRef(-1);
+
     const data = useMemo(() => {
-        const sorted = node.children.map((c) => ({ ...c, value: nodeSize(c, mode) })).filter((c) => c.value > 0).sort((a, b) => b.value - a.value);
-        return sorted.slice(0, 20);
+        const sorted = node.children
+            .map((c) => ({ ...c, value: nodeSize(c, mode) }))
+            .filter((c) => c.value > 0)
+            .sort((a, b) => b.value - a.value);
+        return sorted.slice(0, 20) as BarRow[];
     }, [node.children, mode]);
+    const dataRef = useRef(data);
+    dataRef.current = data;
 
     const chartColors = useSettingsStore((s) => s.chartColors);
     const getColor = (entry: ScanNode, index: number) => getItemColor(entry, index, chartColors);
@@ -42,17 +43,50 @@ export function BarChartView({ node }: BarChartViewProps) {
     const handleClick = (target: ScanNode) => {
         if (target?.is_dir) setCurrentPath([...currentPath, target.name]);
     };
+
+    const updateTooltip = useCallback((index: number, clientX: number, clientY: number) => {
+        const entry = dataRef.current[index];
+        const tip = tooltipRef.current;
+        if (!entry || !tip) return;
+        tip.style.visibility = "visible";
+        tip.style.left = `${Math.min(clientX + 14, window.innerWidth - 280)}px`;
+        tip.style.top = `${Math.min(clientY + 14, window.innerHeight - 120)}px`;
+        if (nameRef.current) {
+            nameRef.current.textContent = entry.name;
+            nameRef.current.title = entry.name;
+        }
+        if (valueRef.current) valueRef.current.textContent = fmtRef.current(entry.value);
+        if (countRef.current) {
+            if (entry.file_count > 0) {
+                countRef.current.textContent = `${entry.file_count.toLocaleString()} items`;
+                countRef.current.style.display = "";
+            } else {
+                countRef.current.style.display = "none";
+            }
+        }
+    }, []);
+
+    const hideTooltip = useCallback(() => {
+        hoverIdxRef.current = -1;
+        if (tooltipRef.current) tooltipRef.current.style.visibility = "hidden";
+    }, []);
+
+    const handleBarEnter = useCallback(
+        (_item: unknown, index: number, event: React.MouseEvent<SVGPathElement>) => {
+            if (index === hoverIdxRef.current) return;
+            hoverIdxRef.current = index;
+            updateTooltip(index, event.clientX, event.clientY);
+        },
+        [updateTooltip]
+    );
+
     const formatYAxis = (tickItem: string) =>
         tickItem.length > 16 ? `${tickItem.substring(0, 16)}…` : tickItem;
 
     return (
-        <div className="flex-1 w-full h-full p-6 pt-8 pr-12">
+        <div className="flex-1 w-full h-full p-6 pt-8 pr-12 relative">
             <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                    layout="vertical"
-                    data={data}
-                    margin={{ top: 0, right: 60, bottom: 0, left: 20 }}
-                >
+                <BarChart layout="vertical" data={data} margin={{ top: 0, right: 60, bottom: 0, left: 20 }}>
                     <XAxis type="number" hide />
                     <YAxis
                         dataKey="name"
@@ -63,11 +97,18 @@ export function BarChartView({ node }: BarChartViewProps) {
                         width={130}
                         tick={{ fontSize: 12, fill: "var(--color-muted-foreground)" }}
                     />
-                    <Tooltip content={<BarTooltip fmt={fmt} />} cursor={{ fill: "var(--color-muted)", opacity: 0.3 }} />
-                    <Bar dataKey="value" minPointSize={4} radius={[0, 6, 6, 0]} onClick={(d: any) => handleClick(d?.payload ?? d)}>
+                    <Bar
+                        dataKey="value"
+                        minPointSize={4}
+                        radius={[0, 6, 6, 0]}
+                        isAnimationActive={false}
+                        onMouseEnter={handleBarEnter}
+                        onMouseLeave={hideTooltip}
+                        onClick={(d: { payload?: BarRow }) => handleClick(d?.payload ?? (d as unknown as BarRow))}
+                    >
                         {data.map((entry, index) => (
                             <Cell
-                                key={`cell-${index}`}
+                                key={`cell-${entry.path}-${index}`}
                                 fill={getColor(entry, index)}
                                 style={{ cursor: entry.is_dir ? "pointer" : "default" }}
                             />
@@ -75,6 +116,16 @@ export function BarChartView({ node }: BarChartViewProps) {
                     </Bar>
                 </BarChart>
             </ResponsiveContainer>
+
+            <div
+                ref={tooltipRef}
+                className="fixed pointer-events-none z-50 frost shadow-pop p-3 rounded-lg border-border/50 text-sm max-w-64"
+                style={{ visibility: "hidden", left: 0, top: 0 }}
+            >
+                <p ref={nameRef} className="font-semibold truncate text-text" />
+                <p ref={valueRef} className="text-text-muted" />
+                <p ref={countRef} className="text-xs text-text-muted mt-1" />
+            </div>
         </div>
     );
 }

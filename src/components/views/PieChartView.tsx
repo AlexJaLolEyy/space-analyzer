@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { getItemColor, getRestColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
@@ -37,6 +37,12 @@ export function PieChartView({ node }: PieChartViewProps) {
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
     const setViewMode = useScanStore((s) => s.setViewMode);
     const [activeIndex, setActiveIndex] = useState<number | undefined>(undefined);
+    const activeIndexRef = useRef<number | undefined>(undefined);
+    const setHoverIndex = useCallback((index: number | undefined) => {
+        if (activeIndexRef.current === index) return;
+        activeIndexRef.current = index;
+        setActiveIndex(index);
+    }, []);
     // play the enter animation once; later data refreshes must not replay it
     const [animate, setAnimate] = useState(true);
     useEffect(() => {
@@ -104,8 +110,8 @@ export function PieChartView({ node }: PieChartViewProps) {
                             paddingAngle={2}
                             minAngle={3}
                             onClick={(_: any, index: number) => handleClick(data[index])}
-                            onMouseEnter={(_, index) => setActiveIndex(index)}
-                            onMouseLeave={() => setActiveIndex(undefined)}
+                            onMouseEnter={(_, index) => setHoverIndex(index)}
+                            onMouseLeave={() => setHoverIndex(undefined)}
                             isAnimationActive={animate}
                             className="cursor-pointer focus:outline-none"
                         >
@@ -136,8 +142,8 @@ export function PieChartView({ node }: PieChartViewProps) {
                         <button
                             key={`legend-${index}`}
                             onClick={() => handleClick(entry)}
-                            onMouseEnter={() => setActiveIndex(index)}
-                            onMouseLeave={() => setActiveIndex(undefined)}
+                            onMouseEnter={() => setHoverIndex(index)}
+                            onMouseLeave={() => setHoverIndex(undefined)}
                             className={`flex items-center gap-2 text-left px-2 py-1.5 rounded-md transition-colors ${entry.is_dir || isSmall(entry) ? "hover:bg-muted cursor-pointer" : "cursor-default"} ${activeIndex === index ? "bg-muted shadow-sm" : ""}`}
                         >
                             <span
