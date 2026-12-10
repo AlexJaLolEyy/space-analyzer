@@ -1,5 +1,12 @@
 use crate::models::drive::{DriveInfo, DriveType};
+use std::path::PathBuf;
 use sysinfo::Disks;
+use windows_sys::Win32::Foundation::S_OK;
+use windows_sys::Win32::System::Com::CoTaskMemFree;
+use windows_sys::Win32::UI::Shell::{
+    FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music, FOLDERID_Pictures,
+    FOLDERID_Videos, KF_FLAG_DEFAULT, SHGetKnownFolderPath,
+};
 
 #[tauri::command]
 pub fn list_drives() -> Vec<DriveInfo> {
@@ -41,26 +48,68 @@ pub fn list_recent_scans() -> Vec<crate::snapshot::RecentScan> {
 pub struct QuickFolder {
     pub label: String,
     pub path: String,
+    pub icon: String,
+}
+
+fn known_folder_path(id: &windows_sys::core::GUID) -> Option<PathBuf> {
+    unsafe {
+        let mut raw: *mut u16 = std::ptr::null_mut();
+        let hr = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT as u32, 0, &mut raw);
+        if hr != S_OK || raw.is_null() {
+            return None;
+        }
+        let mut len = 0usize;
+        while *raw.add(len) != 0 {
+            len += 1;
+        }
+        let path = String::from_utf16_lossy(std::slice::from_raw_parts(raw, len));
+        CoTaskMemFree(raw as _);
+        Some(PathBuf::from(path))
+    }
 }
 
 /// Well-known folders that exist on this machine, offered on the home screen.
 #[tauri::command]
 pub fn list_quick_folders() -> Vec<QuickFolder> {
     let mut out = Vec::new();
-    let mut add = |label: &str, p: std::path::PathBuf| {
+    let mut add = |label: &str, icon: &str, p: PathBuf| {
         if p.is_dir() {
             out.push(QuickFolder {
                 label: label.to_string(),
                 path: p.to_string_lossy().into_owned(),
+                icon: icon.to_string(),
             });
         }
     };
-    if let Some(profile) = std::env::var_os("USERPROFILE") {
-        add("Downloads", std::path::PathBuf::from(profile).join("Downloads"));
+
+    for (label, icon, id) in [
+        ("Desktop", "desktop", &FOLDERID_Desktop),
+        ("Documents", "documents", &FOLDERID_Documents),
+        ("Downloads", "download", &FOLDERID_Downloads),
+        ("Pictures", "pictures", &FOLDERID_Pictures),
+        ("Videos", "videos", &FOLDERID_Videos),
+        ("Music", "music", &FOLDERID_Music),
+    ] {
+        if let Some(p) = known_folder_path(id) {
+            add(label, icon, p);
+        }
     }
+
+    if let Ok(p) = std::env::var("OneDrive") {
+        add("OneDrive", "cloud", PathBuf::from(p));
+    }
+    if let Ok(p) = std::env::var("LOCALAPPDATA") {
+        add("AppData", "appdata", PathBuf::from(p));
+    }
+
     let sys = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
-    add("Users", std::path::PathBuf::from(format!("{sys}\\Users")));
-    add("Program Files", std::path::PathBuf::from(format!("{sys}\\Program Files")));
-    add("Program Files (x86)", std::path::PathBuf::from(format!("{sys}\\Program Files (x86)")));
+    add("Users", "users", PathBuf::from(format!("{sys}\\Users")));
+    add("Program Files", "programs", PathBuf::from(format!("{sys}\\Program Files")));
+    add(
+        "Program Files (x86)",
+        "programs",
+        PathBuf::from(format!("{sys}\\Program Files (x86)")),
+    );
+
     out
 }

@@ -20,7 +20,20 @@ export interface RecentScan {
     files: number;
 }
 
+export type QuickFolderIcon =
+    | "download"
+    | "desktop"
+    | "documents"
+    | "pictures"
+    | "videos"
+    | "music"
+    | "cloud"
+    | "appdata"
+    | "users"
+    | "programs";
+
 export interface QuickFolder {
     label: string;
     path: string;
+    icon: QuickFolderIcon;
 }

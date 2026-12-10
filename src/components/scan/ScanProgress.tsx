@@ -7,8 +7,9 @@ import { cn } from "../../lib/utils";
 import type { ScanProgress as ProgressType } from "../../types/scan";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
-import { Popover } from "../ui/Popover";
+import { ConfirmModal } from "../ui/ConfirmModal";
 import { Stat } from "../ui/Stat";
+import { ScanBackdrop } from "./ScanBackdrop";
 
 interface ScanProgressProps {
     progress: ProgressType | null;
@@ -61,9 +62,10 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex-1 flex items-center justify-center p-8"
+            className="relative flex-1 flex items-center justify-center p-8"
         >
-            <div className="w-full max-w-2xl frost rounded-xl shadow-pop p-8 flex flex-col gap-6">
+            <ScanBackdrop pct={known || building ? (building ? 100 : pct) : null} />
+            <div className="relative w-full max-w-2xl surface-card rounded-xl shadow-pop p-8 flex flex-col gap-6">
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <h2 className="text-lg font-semibold text-text truncate">Scanning {rootName}</h2>
@@ -130,38 +132,25 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
 
                 <div className="flex items-center justify-end gap-3">
                     <span className="text-xs text-text-subtle">Press Esc to stop</span>
-                    <Popover
-                        open={confirmOpen}
-                        onClose={() => setConfirmOpen(false)}
-                        align="end"
-                        side="top"
-                        trigger={
-                            <Button variant="ghost" onClick={() => setConfirmOpen((v) => !v)}>
-                                Stop
-                            </Button>
-                        }
-                    >
-                        <div className="w-60 p-2 flex flex-col gap-2">
-                            <p className="text-sm text-text">Stop this scan? Progress will be lost.</p>
-                            <div className="flex justify-end gap-2">
-                                <Button size="sm" variant="ghost" onClick={() => setConfirmOpen(false)}>
-                                    Keep scanning
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant="primary"
-                                    onClick={() => {
-                                        setConfirmOpen(false);
-                                        onCancel();
-                                    }}
-                                >
-                                    Stop scan
-                                </Button>
-                            </div>
-                        </div>
-                    </Popover>
+                    <Button variant="ghost" onClick={() => setConfirmOpen(true)}>
+                        Stop
+                    </Button>
                 </div>
             </div>
+
+            <ConfirmModal
+                isOpen={confirmOpen}
+                title="Stop scanning?"
+                message="Progress from this scan will be lost."
+                confirmLabel="Stop scan"
+                cancelLabel="Keep scanning"
+                variant="danger"
+                onCancel={() => setConfirmOpen(false)}
+                onConfirm={() => {
+                    setConfirmOpen(false);
+                    onCancel();
+                }}
+            />
         </motion.div>
     );
 }

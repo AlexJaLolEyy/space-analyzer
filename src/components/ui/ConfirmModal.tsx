@@ -1,5 +1,9 @@
 import { motion } from "framer-motion";
 import { AlertTriangle, Info, Trash2 } from "lucide-react";
+import { popVariants } from "../../lib/motion";
+import { cn } from "../../lib/utils";
+import { Button } from "./Button";
+import { Checkbox } from "./Checkbox";
 
 interface ConfirmModalProps {
     isOpen: boolean;
@@ -31,41 +35,44 @@ export function ConfirmModal({
     const Icon = variant === "danger" ? Trash2 : variant === "warning" ? AlertTriangle : Info;
 
     return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4">
             <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="absolute inset-0 bg-surface-0/70 backdrop-blur-sm"
+                className="absolute inset-0 bg-black/50"
                 onClick={onCancel}
             />
 
             <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                className="relative bg-popover text-popover-foreground border border-border shadow-2xl rounded-2xl w-full max-w-md p-6 overflow-hidden"
+                variants={popVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                className="relative w-full max-w-md rounded-xl border border-border bg-surface-1 shadow-pop p-6"
             >
                 <div className="flex gap-4">
-                    <div className={`mt-1 shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${variant === "danger" ? "bg-destructive/10 text-destructive" :
-                        variant === "warning" ? "bg-warn/10 text-warn" :
-                            "bg-primary/10 text-primary"
-                        }`}>
+                    <div
+                        className={cn(
+                            "mt-0.5 shrink-0 w-10 h-10 rounded-full flex items-center justify-center",
+                            variant === "danger" && "bg-danger/10 text-danger",
+                            variant === "warning" && "bg-warn/10 text-warn",
+                            variant === "info" && "bg-accent-soft text-accent-text"
+                        )}
+                    >
                         <Icon size={20} />
                     </div>
 
-                    <div className="flex-1">
-                        <h2 className="text-lg font-bold">{title}</h2>
-                        <p className="text-sm text-muted-foreground mt-2">{message}</p>
+                    <div className="flex-1 min-w-0">
+                        <h2 className="text-lg font-semibold text-text">{title}</h2>
+                        <p className="text-sm text-text-muted mt-2 whitespace-pre-wrap">{message}</p>
                         {checkbox && (
-                            <label className="flex items-center gap-2 mt-4 text-sm cursor-pointer select-none">
-                                <input
-                                    type="checkbox"
+                            <label className="flex items-center gap-2 mt-4 text-sm cursor-pointer select-none text-text">
+                                <Checkbox
                                     checked={checkbox.checked}
-                                    onChange={(e) => checkbox.onChange(e.target.checked)}
-                                    className="accent-primary"
+                                    onCheckedChange={checkbox.onChange}
+                                    aria-label={checkbox.label}
                                 />
                                 {checkbox.label}
                             </label>
@@ -73,24 +80,13 @@ export function ConfirmModal({
                     </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 mt-8">
-                    <button
-                        onClick={onCancel}
-                        disabled={isLoading}
-                        className="px-4 py-2 text-sm font-medium rounded-xl hover:bg-muted transition-colors disabled:opacity-50"
-                    >
+                <div className="flex items-center justify-end gap-2 mt-8">
+                    <Button variant="ghost" onClick={onCancel} disabled={isLoading}>
                         {cancelLabel}
-                    </button>
-                    <button
-                        onClick={onConfirm}
-                        disabled={isLoading}
-                        className={`px-4 py-2 text-sm font-medium rounded-xl flex items-center gap-2 transition-colors disabled:opacity-50 ${variant === "danger"
-                            ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            : "bg-primary text-primary-foreground hover:bg-primary/90"
-                            }`}
-                    >
-                        {isLoading ? "Processing..." : confirmLabel}
-                    </button>
+                    </Button>
+                    <Button variant={variant === "danger" ? "primary" : "primary"} onClick={onConfirm} disabled={isLoading}>
+                        {isLoading ? "Processing…" : confirmLabel}
+                    </Button>
                 </div>
             </motion.div>
         </div>

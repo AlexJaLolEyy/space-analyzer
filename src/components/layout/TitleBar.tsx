@@ -2,6 +2,7 @@ import { Window } from "@tauri-apps/api/window";
 import { AnimatePresence } from "framer-motion";
 import { Copy, Minus, Settings, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { AppIcon } from "../brand/AppIcon";
 import { ThemeToggle } from "../theme/ThemeToggle";
 import { SettingsPanel } from "../features/SettingsPanel";
 import { useUiStore } from "../../stores/uiStore";
@@ -47,8 +48,9 @@ export function TitleBar() {
                 data-tauri-drag-region
                 className="frost flex items-center justify-between h-10 border-0 border-b border-border select-none z-30"
             >
-                <div className="flex items-center px-4 pointer-events-auto">
-                    <span className="text-xs font-semibold text-text-muted">SpaceAnalyzer</span>
+                <div className="flex items-center gap-2 px-4 pointer-events-auto">
+                    <AppIcon size={16} />
+                    <span className="text-xs font-semibold text-text-muted">Space Analyzer</span>
                 </div>
                 <div className="flex h-full items-center">
                     <ThemeToggle />

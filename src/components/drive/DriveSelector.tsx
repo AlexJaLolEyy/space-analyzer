@@ -1,6 +1,21 @@
 import { invoke } from "../../lib/ipc";
 import { motion } from "framer-motion";
-import { Clock, FolderDown, FolderOpen, FolderSearch, HardDrive, Zap, X } from "lucide-react";
+import {
+    Clock,
+    Cloud,
+    Download,
+    Folder,
+    FolderOpen,
+    FolderSearch,
+    HardDrive,
+    Image,
+    Music,
+    User,
+    Video,
+    Zap,
+    X,
+    type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDrives } from "../../hooks/useDrives";
 import { timeAgo, useFormatBytes } from "../../lib/format";
@@ -11,7 +26,23 @@ import type { DriveInfo, QuickFolder, RecentScan } from "../../types/drive";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
+import { AppIcon } from "../brand/AppIcon";
+import { Skeleton } from "../ui/Skeleton";
 import { DriveCard } from "./DriveCard";
+import type { QuickFolderIcon } from "../../types/drive";
+
+const QUICK_FOLDER_ICONS: Record<QuickFolderIcon, LucideIcon> = {
+    download: Download,
+    desktop: Folder,
+    documents: FolderOpen,
+    pictures: Image,
+    videos: Video,
+    music: Music,
+    cloud: Cloud,
+    appdata: Folder,
+    users: User,
+    programs: HardDrive,
+};
 
 interface DriveSelectorProps {
     onDriveSelected: (drive: DriveInfo) => void;
@@ -53,10 +84,18 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
 
     if (isLoading) {
         return (
-            <div className="flex-1 flex flex-col items-center justify-center gap-3 text-text-muted">
-                <HardDrive className="w-8 h-8 text-text-subtle" />
-                <p className="text-sm">Detecting drives…</p>
-            </div>
+            <motion.div
+                variants={pageVariants}
+                initial="initial"
+                animate="animate"
+                className="flex-1 overflow-y-auto px-8 py-10 flex flex-col items-center"
+            >
+                <div className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Skeleton className="h-36" />
+                    <Skeleton className="h-36" />
+                    <Skeleton className="h-36" />
+                </div>
+            </motion.div>
         );
     }
 
@@ -80,10 +119,13 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
             className="flex-1 overflow-y-auto px-8 py-10 flex flex-col items-center"
         >
             <div className="w-full max-w-4xl flex flex-col gap-8">
-                <header className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
+                <header className="flex flex-wrap items-end justify-between gap-4 pb-6 border-b border-border">
+                    <div className="flex items-start gap-3">
+                        <AppIcon size={40} className="mt-0.5" />
+                        <div>
                         <h1 className="text-2xl font-semibold text-text">Space Analyzer</h1>
                         <p className="text-sm text-text-muted mt-1">Pick a drive or folder to see what is using your disk space.</p>
+                        </div>
                     </div>
                     <div className="flex items-center gap-2">
                         {onBrowse && (
@@ -179,18 +221,18 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                     <section className="flex flex-col gap-3">
                         <h2 className="text-sm font-semibold text-text">Quick folders</h2>
                         <div className="flex flex-wrap gap-2">
-                            {folders.map((f) => (
-                                <Button key={f.path} onClick={() => onScanPath(f.path)} title={f.path}>
-                                    <FolderDown size={14} className="text-text-muted" /> {f.label}
-                                </Button>
-                            ))}
+                            {folders.map((f) => {
+                                const Icon = QUICK_FOLDER_ICONS[f.icon] ?? Folder;
+                                return (
+                                    <Button key={f.path} onClick={() => onScanPath(f.path)} title={f.path}>
+                                        <Icon size={14} className="text-text-muted" /> {f.label}
+                                    </Button>
+                                );
+                            })}
                         </div>
                     </section>
                 )}
 
-                <div className="rounded-lg border border-dashed border-border py-5 text-center text-xs text-text-subtle">
-                    Drop a folder from Explorer anywhere in this window to scan it.
-                </div>
             </div>
         </motion.div>
     );
