@@ -9,6 +9,8 @@ export type FileCategory =
     | "System"
     | "Database"
     | "Font"
+    | "Game"
+    | "DiskImage"
     | "Other";
 
 export interface ScanNode {

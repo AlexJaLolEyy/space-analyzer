@@ -13,11 +13,13 @@ pub enum FileCategory {
     System,
     Database,
     Font,
+    Game,
+    DiskImage,
     Other,
 }
 
 impl FileCategory {
-    pub const COUNT: usize = 11;
+    pub const COUNT: usize = 13;
     pub const ALL: [FileCategory; Self::COUNT] = [
         FileCategory::Video,
         FileCategory::Image,
@@ -29,6 +31,8 @@ impl FileCategory {
         FileCategory::System,
         FileCategory::Database,
         FileCategory::Font,
+        FileCategory::Game,
+        FileCategory::DiskImage,
         FileCategory::Other,
     ];
 
@@ -49,6 +53,8 @@ impl FileCategory {
             FileCategory::System => "System",
             FileCategory::Database => "Database",
             FileCategory::Font => "Font",
+            FileCategory::Game => "Game",
+            FileCategory::DiskImage => "DiskImage",
             FileCategory::Other => "Other",
         }
     }

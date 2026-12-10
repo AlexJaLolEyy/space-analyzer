@@ -209,7 +209,17 @@ impl ScanArena {
             .map(|i| {
                 let f = new_flags[i];
                 if f & F_USED != 0 && f & F_DIR == 0 {
-                    categorize_name(name_of(i)) as u8
+                    let name = name_of(i);
+                    let mut category = categorize_name(name);
+                    if category == FileCategory::Code {
+                        if let Some(dot) = name.rfind('.') {
+                            let ext = &name[dot + 1..];
+                            if ext.eq_ignore_ascii_case("ts") && size[i] >= 4 * 1024 * 1024 {
+                                category = FileCategory::Video;
+                            }
+                        }
+                    }
+                    category as u8
                 } else {
                     OTHER_CAT
                 }
