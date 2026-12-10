@@ -22,11 +22,11 @@ import { useScanDrive } from "../../hooks/useScanDrive";
 import { useFormatBytes } from "../../lib/format";
 import { TimeAgo } from "../ui/TimeAgo";
 import { refreshChanged, smartRefresh } from "../../lib/refresh";
+import { usageFill } from "../../lib/colors";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import { useUiStore, type Page } from "../../stores/uiStore";
 import { Button } from "../ui/Button";
-import { Kbd } from "../ui/Kbd";
 import { Popover } from "../ui/Popover";
 import { Tooltip } from "../ui/Tooltip";
 
@@ -111,7 +111,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
         <aside
             className={cn(
                 "frost shrink-0 flex flex-col border-0 border-r border-border z-20",
-                "transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+                "transition-[width] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)]",
                 collapsed ? "w-[60px]" : "w-[232px]"
             )}
         >
@@ -124,6 +124,13 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             className="relative w-full h-10 rounded-lg flex items-center justify-center bg-surface-2 text-text-muted hover:text-text"
                         >
                             <HardDrive size={18} />
+                            {total > 0 && (
+                                <span
+                                    className="absolute bottom-1.5 right-1.5 w-1.5 h-1.5 rounded-full"
+                                    style={{ background: usageFill(usedPct) }}
+                                    aria-hidden
+                                />
+                            )}
                             {changedOnDisk && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-accent" />}
                         </button>
                     </Tooltip>
@@ -141,7 +148,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                     className="h-full rounded-full"
                                     style={{
                                         width: `${total > 0 ? usedPct : 100}%`,
-                                        background: usedPct > 90 ? "var(--warn)" : "var(--text-muted)",
+                                        background: usageFill(usedPct),
                                     }}
                                 />
                             </div>
@@ -222,22 +229,20 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             onClick={() => setPage(item.id)}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                                "flex items-center gap-2.5 w-full rounded-md text-sm font-medium transition-colors duration-120",
+                                "relative flex items-center gap-2.5 w-full rounded-md text-sm font-medium transition-colors duration-120",
+                                "before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-accent",
                                 collapsed ? "h-9 justify-center" : "h-8 px-2.5",
-                                active ? "bg-accent-soft text-accent-text" : "text-text-muted hover:bg-surface-2 hover:text-text"
+                                active
+                                    ? "bg-accent-soft text-accent-text before:opacity-100"
+                                    : "text-text-muted hover:bg-surface-2 hover:text-text before:opacity-0"
                             )}
                         >
                             <Icon size={16} className="shrink-0" />
-                            {!collapsed && (
-                                <>
-                                    <span className="flex-1 text-left truncate">{item.label}</span>
-                                    <Kbd>{`Ctrl+${i + 1}`}</Kbd>
-                                </>
-                            )}
+                            {!collapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
                         </button>
                     );
                     return collapsed ? (
-                        <Tooltip key={item.id} label={item.label} side="right" className="w-full">
+                        <Tooltip key={item.id} label={item.label} shortcut={`Ctrl+${i + 1}`} side="right" className="w-full">
                             {btn}
                         </Tooltip>
                     ) : (
@@ -248,14 +253,13 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
 
             {/* Footer */}
             <div className={cn("p-3 flex flex-col gap-0.5 border-t border-border", collapsed && "px-2")}>
-                <FooterButton collapsed={collapsed} icon={Download} label="Export" hint="Ctrl+E" onClick={() => setShowExport(true)} />
-                <FooterButton collapsed={collapsed} icon={Settings} label="Settings" hint="Ctrl+," onClick={() => setShowSettings(true)} />
+                <FooterButton collapsed={collapsed} icon={Download} label="Export" onClick={() => setShowExport(true)} />
+                <FooterButton collapsed={collapsed} icon={Settings} label="Settings" onClick={() => setShowSettings(true)} />
                 {isElevated !== null && (
                     <FooterButton
                         collapsed={collapsed}
                         icon={Zap}
                         label={isElevated ? "Turbo" : "Standard mode"}
-                        hint={isElevated ? "Fast scans on" : "Enable Turbo"}
                         onClick={() => !isElevated && setShowElevationDialog(true)}
                         active={isElevated}
                     />
@@ -264,7 +268,6 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                     collapsed={collapsed}
                     icon={collapsed ? PanelLeftOpen : PanelLeftClose}
                     label={collapsed ? "Expand sidebar" : "Collapse"}
-                    hint="Ctrl+B"
                     onClick={toggleSidebar}
                 />
             </div>
@@ -276,14 +279,12 @@ function FooterButton({
     collapsed,
     icon: Icon,
     label,
-    hint,
     onClick,
     active,
 }: {
     collapsed: boolean;
     icon: LucideIcon;
     label: string;
-    hint?: string;
     onClick: () => void;
     active?: boolean;
 }) {
@@ -297,12 +298,7 @@ function FooterButton({
             )}
         >
             <Icon size={16} className={cn("shrink-0", active && "text-accent-text")} />
-            {!collapsed && (
-                <>
-                    <span className="flex-1 text-left truncate">{label}</span>
-                    {hint && <span className="text-[11px] text-text-subtle">{hint}</span>}
-                </>
-            )}
+            {!collapsed && <span className="flex-1 text-left truncate">{label}</span>}
         </button>
     );
     return collapsed ? (

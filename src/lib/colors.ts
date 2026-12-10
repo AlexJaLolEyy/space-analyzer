@@ -13,6 +13,8 @@ const CSS_VAR_MAP: Record<FileCategory, string> = {
     Executable: "--cat-executable",
     Database: "--cat-database",
     Font: "--cat-font",
+    Game: "--cat-game",
+    DiskImage: "--cat-diskimage",
     Other: "--cat-other",
 };
 
@@ -28,7 +30,25 @@ const FALLBACK_COLORS: Record<FileCategory, string> = {
     Executable: "hsl(335, 28%, 52%)",
     Database: "hsl(20, 30%, 44%)",
     Font: "hsl(250, 26%, 58%)",
+    Game: "hsl(120, 26%, 46%)",
+    DiskImage: "hsl(200, 30%, 46%)",
     Other: "hsl(220, 6%, 56%)",
+};
+
+export const CATEGORY_LABEL: Record<FileCategory, string> = {
+    Video: "Videos",
+    Image: "Images",
+    Audio: "Audio",
+    Document: "Documents",
+    Archive: "Archives",
+    Code: "Code",
+    Executable: "Executables",
+    System: "System",
+    Database: "Databases",
+    Font: "Fonts",
+    Game: "Game files",
+    DiskImage: "Disk images",
+    Other: "Other",
 };
 
 const colorCache = new Map<FileCategory, string>();
@@ -56,8 +76,41 @@ export function getCategoryColor(category: FileCategory): string {
 // Convenience array of all category keys in display order
 export const CATEGORY_KEYS: FileCategory[] = [
     "Video", "Image", "Audio", "Document", "Archive",
-    "Code", "Executable", "System", "Database", "Font", "Other",
+    "Code", "Executable", "System", "Database", "Font", "Game", "DiskImage", "Other",
 ];
+
+/** Keep size order but move Other to the end for bars and legends. */
+export function sortCategoriesOtherLast<T extends { category: string }>(items: T[]): T[] {
+    const other = items.filter((c) => c.category === "Other");
+    const rest = items.filter((c) => c.category !== "Other");
+    return [...rest, ...other];
+}
+
+export function categoryBarBackground(category: FileCategory): string {
+    if (category === "Other") {
+        return "repeating-linear-gradient(135deg, var(--cat-other) 0 4px, transparent 4px 7px)";
+    }
+    return getCategoryColor(category);
+}
+
+export type UsageLevel = "ok" | "warn" | "danger";
+
+export function usageLevel(pct: number): UsageLevel {
+    return pct >= 90 ? "danger" : pct >= 75 ? "warn" : "ok";
+}
+
+export const usageFill = (pct: number) => `var(--${usageLevel(pct)}-fill)`;
+
+/** Growth is bad (red), shrinking is good (green), below 1 MB is neutral. */
+export function deltaClass(delta: number): string {
+    if (Math.abs(delta) < 1024 * 1024) return "text-text";
+    return delta > 0 ? "text-danger" : "text-ok";
+}
+
+export function usageTextClass(pct: number): string {
+    const level = usageLevel(pct);
+    return level === "danger" ? "text-danger" : level === "warn" ? "text-warn" : "text-ok";
+}
 
 const RAMP_SIZE = 8;
 

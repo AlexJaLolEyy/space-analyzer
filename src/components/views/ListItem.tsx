@@ -3,8 +3,10 @@ import {
     Archive,
     Code,
     Component,
+    Disc,
     FileKey,
     Folder,
+    Gamepad2,
     HardDrive,
     Hexagon,
     Image,
@@ -15,7 +17,7 @@ import {
     Video,
 } from "lucide-react";
 import { memo } from "react";
-import { getCategoryColor } from "../../lib/colors";
+import { CATEGORY_LABEL, deltaClass, getCategoryColor } from "../../lib/colors";
 import { formatDelta, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { isSyntheticNode } from "../../lib/typeFilter";
@@ -53,6 +55,8 @@ const getCategoryIcon = (category: FileCategory, isDir: boolean) => {
         case "Executable": return <Hexagon {...ICON_PROPS} />;
         case "Database": return <HardDrive {...ICON_PROPS} />;
         case "Font": return <Component {...ICON_PROPS} />;
+        case "Game": return <Gamepad2 {...ICON_PROPS} />;
+        case "DiskImage": return <Disc {...ICON_PROPS} />;
         default: return <FileKey {...ICON_PROPS} />;
     }
 };
@@ -120,7 +124,7 @@ export const ListItem = memo(function ListItem({
                         {extBadge && <span className="mono text-[10px] text-text-subtle shrink-0">{extBadge}</span>}
                     </p>
                     <p className="text-xs text-text-subtle truncate">
-                        {isDir ? `${node.file_count.toLocaleString()} items` : node.category}
+                        {isDir ? `${node.file_count.toLocaleString()} items` : CATEGORY_LABEL[node.category]}
                     </p>
                 </div>
             </div>
@@ -128,7 +132,10 @@ export const ListItem = memo(function ListItem({
             <span className="text-xs text-text-muted tabular-nums text-right">{percentage < 0.1 ? "<0.1" : percentage.toFixed(1)}%</span>
             <span className="text-sm text-text tabular-nums text-right whitespace-nowrap">{fmt(shownSize)}</span>
             <span
-                className="text-xs text-text-muted tabular-nums text-right whitespace-nowrap"
+                className={cn(
+                    "text-xs tabular-nums text-right whitespace-nowrap",
+                    hasDelta ? deltaClass(node.delta!) : "text-text-muted"
+                )}
                 title={hasDelta ? "Change since the previous scan" : undefined}
             >
                 {hasDelta ? formatDelta(node.delta!, fmt) : ""}

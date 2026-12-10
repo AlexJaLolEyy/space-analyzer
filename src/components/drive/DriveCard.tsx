@@ -1,6 +1,7 @@
 import { HardDrive, Network, Server, Usb, Zap } from "lucide-react";
 import { useFormatBytes, timeAgo } from "../../lib/format";
 import type { DriveInfo, RecentScan } from "../../types/drive";
+import { usageFill } from "../../lib/colors";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 
@@ -71,7 +72,7 @@ export function DriveCard({ drive, lastScan, isElevated, onClick, onQuickRefresh
                 <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden">
                     <div
                         className="h-full rounded-full"
-                        style={{ width: `${pct}%`, background: pct > 90 ? "var(--warn)" : "var(--text-muted)" }}
+                        style={{ width: `${pct}%`, background: usageFill(pct) }}
                     />
                 </div>
                 <div className="flex justify-between text-xs text-text-muted tabular-nums">
