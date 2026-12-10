@@ -49,7 +49,7 @@ pub struct CleanupCategory {
     pub count: usize,
     /// Only filled for `Action::List`.
     pub items: Vec<CleanupItem>,
-    pub note: Option<&'static str>,
+    pub note: Option<String>,
 }
 
 struct Spec {
@@ -76,6 +76,153 @@ const SPECS: &[Spec] = &[
 
 const INSTALLER_EXT: [&str; 5] = ["exe", "msi", "msix", "iso", "appx"];
 const INSTALLER_AGE_SECS: u64 = 60 * 24 * 3600;
+const TEMP_MIN_AGE_SECS: u64 = 24 * 3600;
+const WUPDATE_MIN_AGE_SECS: u64 = 10 * 24 * 3600;
+
+fn norm_path(p: &str) -> String {
+    p.replace('/', "\\").trim_end_matches('\\').to_lowercase()
+}
+
+fn running_browsers() -> std::collections::HashSet<&'static str> {
+    let mut out = std::collections::HashSet::new();
+    let mut sys = sysinfo::System::new();
+    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    for p in sys.processes().values() {
+        let name = p.name().to_string_lossy().to_lowercase();
+        match name.as_str() {
+            "chrome.exe" => {
+                out.insert("chrome");
+            }
+            "msedge.exe" => {
+                out.insert("edge");
+            }
+            "brave.exe" => {
+                out.insert("brave");
+            }
+            "firefox.exe" => {
+                out.insert("firefox");
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
+#[cfg(windows)]
+fn reboot_pending() -> bool {
+    use windows_sys::Win32::System::Registry::{RegCloseKey, RegOpenKeyExW, HKEY_LOCAL_MACHINE, KEY_READ};
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+    let path = wide(r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
+    let mut h = 0isize;
+    let rc = unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.as_ptr(), 0, KEY_READ, &mut h) };
+    if rc == 0 {
+        unsafe { RegCloseKey(h) };
+        true
+    } else {
+        false
+    }
+}
+
+#[cfg(not(windows))]
+fn reboot_pending() -> bool {
+    false
+}
+
+#[cfg(windows)]
+fn recycle_bin_stats() -> (u64, u64) {
+    use windows_sys::Win32::UI::Shell::{SHQueryRecycleBinW, SHQUERYRBINFO};
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+    let mut info = SHQUERYRBINFO {
+        cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32,
+        i64Size: 0,
+        i64NumItems: 0,
+    };
+    let rc = unsafe { SHQueryRecycleBinW(wide("").as_ptr(), &mut info) };
+    if rc == 0 {
+        (info.i64Size as u64, info.i64NumItems as u64)
+    } else {
+        (0, 0)
+    }
+}
+
+#[cfg(not(windows))]
+fn recycle_bin_stats() -> (u64, u64) {
+    (0, 0)
+}
+
+fn allowed_roots(id: &str) -> Vec<String> {
+    let local = env("LOCALAPPDATA");
+    let sysroot = env("SystemRoot");
+    let sysdrive = env("SystemDrive").unwrap_or_else(|| "C:".into());
+    let profile = env("USERPROFILE");
+    let progdata = env("ProgramData");
+    let mut roots = Vec::new();
+    let push = |v: &mut Vec<String>, p: Option<String>| {
+        if let Some(p) = p {
+            v.push(p);
+        }
+    };
+    match id {
+        "temp" => {
+            push(&mut roots, join(&local, "Temp"));
+            push(&mut roots, join(&sysroot, "Temp"));
+        }
+        "browser" => {
+            for rel in [
+                r"Google\Chrome\User Data",
+                r"Microsoft\Edge\User Data",
+                r"BraveSoftware\Brave-Browser\User Data",
+                r"Mozilla\Firefox\Profiles",
+            ] {
+                push(&mut roots, join(&local, rel));
+            }
+        }
+        "thumbnails" => push(&mut roots, join(&local, r"Microsoft\Windows\Explorer")),
+        "shaders" => {
+            for rel in ["D3DSCache", r"NVIDIA\DXCache", r"NVIDIA\GLCache", r"AMD\DxCache"] {
+                push(&mut roots, join(&local, rel));
+            }
+        }
+        "crash" => {
+            push(&mut roots, join(&local, "CrashDumps"));
+            push(&mut roots, join(&sysroot, "Minidump"));
+            push(&mut roots, join(&sysroot, "MEMORY.DMP"));
+            for rel in [r"Microsoft\Windows\WER\ReportArchive", r"Microsoft\Windows\WER\ReportQueue"] {
+                push(&mut roots, join(&progdata, rel));
+            }
+        }
+        "wupdate" => push(&mut roots, join(&sysroot, r"SoftwareDistribution\Download")),
+        "recycle" => roots.push(format!("{sysdrive}\\$Recycle.Bin")),
+        "devcache" => {
+            for p in [
+                join(&profile, r".npm\_cacache"),
+                join(&local, "npm-cache"),
+                join(&local, r"pip\Cache"),
+                join(&profile, r".cargo\registry\cache"),
+                join(&profile, r".gradle\caches"),
+                join(&local, r"NuGet\v3-cache"),
+                join(&local, r"Yarn\Cache"),
+            ] {
+                push(&mut roots, p);
+            }
+        }
+        "installers" => push(&mut roots, join(&profile, "Downloads")),
+        _ => {}
+    }
+    roots
+}
+
+fn path_under_allowed(path: &str, roots: &[String]) -> bool {
+    let p = norm_path(path);
+    roots.iter().any(|r| {
+        let root = norm_path(r);
+        p == root || p.starts_with(&format!("{root}\\"))
+    })
+}
 
 fn env(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|s| !s.is_empty())
@@ -94,9 +241,29 @@ fn entries(a: &ScanArena, id: &str) -> Vec<(String, u64)> {
     let profile = env("USERPROFILE");
     let progdata = env("ProgramData");
 
-    let children = |path: &str| -> Vec<(String, u64)> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+
+    let children = |path: &str, min_age_secs: Option<u64>| -> Vec<(String, u64)> {
         match a.resolve_path(path) {
-            Ok(dir) if a.is_dir(dir) => a.live_children(dir).map(|c| (a.full_path(c), a.size(c))).collect(),
+            Ok(dir) if a.is_dir(dir) => a
+                .live_children(dir)
+                .filter_map(|c| {
+                    let full = a.full_path(c);
+                    if std::fs::symlink_metadata(&full).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
+                        return None;
+                    }
+                    if let Some(min_age) = min_age_secs {
+                        let fresh = a.mtime(c).map_or(false, |m| now.saturating_sub(m) < min_age);
+                        if fresh {
+                            return None;
+                        }
+                    }
+                    Some((full, a.size(c)))
+                })
+                .collect(),
             _ => Vec::new(),
         }
     };
@@ -114,27 +281,49 @@ fn entries(a: &ScanArena, id: &str) -> Vec<(String, u64)> {
     match id {
         "temp" => {
             for p in [join(&local, "Temp"), join(&sysroot, "Temp")].into_iter().flatten() {
-                out.extend(children(&p));
+                out.extend(children(&p, Some(TEMP_MIN_AGE_SECS)));
             }
         }
         "browser" => {
-            for rel in [r"Google\Chrome\User Data", r"Microsoft\Edge\User Data", r"BraveSoftware\Brave-Browser\User Data"] {
-                let Some(ud) = join(&local, rel) else { continue };
-                for profile_dir in child_dirs(&ud) {
-                    for cache in ["Cache", "Code Cache", "GPUCache"] {
-                        out.extend(children(&format!("{profile_dir}\\{cache}")));
+            let running = running_browsers();
+            if !running.contains("chrome") {
+                if let Some(ud) = join(&local, r"Google\Chrome\User Data") {
+                    for profile_dir in child_dirs(&ud) {
+                        for cache in ["Cache", "Code Cache", "GPUCache"] {
+                            out.extend(children(&format!("{profile_dir}\\{cache}"), None));
+                        }
                     }
                 }
             }
-            if let Some(ff) = join(&local, r"Mozilla\Firefox\Profiles") {
-                for profile_dir in child_dirs(&ff) {
-                    out.extend(children(&format!("{profile_dir}\\cache2")));
+            if !running.contains("edge") {
+                if let Some(ud) = join(&local, r"Microsoft\Edge\User Data") {
+                    for profile_dir in child_dirs(&ud) {
+                        for cache in ["Cache", "Code Cache", "GPUCache"] {
+                            out.extend(children(&format!("{profile_dir}\\{cache}"), None));
+                        }
+                    }
+                }
+            }
+            if !running.contains("brave") {
+                if let Some(ud) = join(&local, r"BraveSoftware\Brave-Browser\User Data") {
+                    for profile_dir in child_dirs(&ud) {
+                        for cache in ["Cache", "Code Cache", "GPUCache"] {
+                            out.extend(children(&format!("{profile_dir}\\{cache}"), None));
+                        }
+                    }
+                }
+            }
+            if !running.contains("firefox") {
+                if let Some(ff) = join(&local, r"Mozilla\Firefox\Profiles") {
+                    for profile_dir in child_dirs(&ff) {
+                        out.extend(children(&format!("{profile_dir}\\cache2"), None));
+                    }
                 }
             }
         }
         "thumbnails" => {
             if let Some(dir) = join(&local, r"Microsoft\Windows\Explorer") {
-                out.extend(children(&dir).into_iter().filter(|(p, _)| {
+                out.extend(children(&dir, None).into_iter().filter(|(p, _)| {
                     let n = Path::new(p).file_name().and_then(|n| n.to_str()).unwrap_or("").to_lowercase();
                     (n.starts_with("thumbcache_") || n.starts_with("iconcache_")) && n.ends_with(".db")
                 }));
@@ -143,35 +332,32 @@ fn entries(a: &ScanArena, id: &str) -> Vec<(String, u64)> {
         "shaders" => {
             for rel in ["D3DSCache", r"NVIDIA\DXCache", r"NVIDIA\GLCache", r"AMD\DxCache"] {
                 if let Some(p) = join(&local, rel) {
-                    out.extend(children(&p));
+                    out.extend(children(&p, None));
                 }
             }
         }
         "crash" => {
             if let Some(p) = join(&local, "CrashDumps") {
-                out.extend(children(&p));
+                out.extend(children(&p, None));
             }
             if let Some(p) = join(&sysroot, "Minidump") {
-                out.extend(children(&p));
+                out.extend(children(&p, None));
             }
             if let Some(p) = join(&sysroot, "MEMORY.DMP") {
                 out.extend(one(&p));
             }
             for rel in [r"Microsoft\Windows\WER\ReportArchive", r"Microsoft\Windows\WER\ReportQueue"] {
                 if let Some(p) = join(&progdata, rel) {
-                    out.extend(children(&p));
+                    out.extend(children(&p, None));
                 }
             }
         }
         "wupdate" => {
             if let Some(p) = join(&sysroot, r"SoftwareDistribution\Download") {
-                out.extend(children(&p));
+                out.extend(children(&p, Some(WUPDATE_MIN_AGE_SECS)));
             }
         }
-        "recycle" => {
-            // sized for the system drive only; the empty action covers every drive
-            out.extend(children(&format!("{sysdrive}\\$Recycle.Bin")));
-        }
+        "recycle" => {}
         "devcache" => {
             for p in [
                 join(&profile, r".npm\_cacache"),
@@ -185,7 +371,7 @@ fn entries(a: &ScanArena, id: &str) -> Vec<(String, u64)> {
             .into_iter()
             .flatten()
             {
-                out.extend(children(&p));
+                out.extend(children(&p, None));
             }
         }
         "installers" => {
@@ -214,38 +400,85 @@ fn entries(a: &ScanArena, id: &str) -> Vec<(String, u64)> {
     out
 }
 
+fn browser_note() -> Option<String> {
+    let running = running_browsers();
+    if running.contains("chrome") {
+        return Some("Close Chrome to include its cache.".into());
+    }
+    if running.contains("edge") {
+        return Some("Close Microsoft Edge to include its cache.".into());
+    }
+    if running.contains("brave") {
+        return Some("Close Brave to include its cache.".into());
+    }
+    if running.contains("firefox") {
+        return Some("Close Firefox to include its cache.".into());
+    }
+    SPECS.iter().find(|s| s.id == "browser").and_then(|s| s.note.map(|n| n.to_string()))
+}
+
 #[tauri::command]
 pub async fn get_cleanup_categories(session: State<'_, ScanSession>) -> Result<Vec<CleanupCategory>, AppError> {
     session
         .read(|a| {
             let mut v = Vec::new();
             for s in SPECS {
-                let e = entries(a, s.id);
-                if e.is_empty() {
+                if s.id == "wupdate" && reboot_pending() {
+                    v.push(CleanupCategory {
+                        id: s.id,
+                        title: s.title,
+                        description: s.description,
+                        safety: s.safety,
+                        action: Action::Manual,
+                        size: 0,
+                        count: 0,
+                        items: Vec::new(),
+                        note: Some("Restart Windows first; an update is still being installed.".into()),
+                    });
                     continue;
                 }
-                let size: u64 = e.iter().map(|(_, s)| *s).sum();
-                let items = if s.action == Action::List {
-                    e.iter()
-                        .map(|(p, sz)| CleanupItem {
-                            path: p.clone(),
-                            name: Path::new(p).file_name().and_then(|n| n.to_str()).unwrap_or("").to_string(),
-                            size: *sz,
-                        })
-                        .collect()
+
+                let (size, count, items, action, note) = if s.id == "recycle" {
+                    let (bytes, n) = recycle_bin_stats();
+                    if bytes == 0 && n == 0 {
+                        continue;
+                    }
+                    (bytes, n as usize, Vec::new(), s.action, s.note.map(|n| n.to_string()))
                 } else {
-                    Vec::new()
+                    let e = entries(a, s.id);
+                    if e.is_empty() {
+                        continue;
+                    }
+                    let size: u64 = e.iter().map(|(_, sz)| *sz).sum();
+                    let items = if s.action == Action::List {
+                        e.iter()
+                            .map(|(p, sz)| CleanupItem {
+                                path: p.clone(),
+                                name: Path::new(p).file_name().and_then(|n| n.to_str()).unwrap_or("").to_string(),
+                                size: *sz,
+                            })
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    let note = if s.id == "browser" {
+                        browser_note()
+                    } else {
+                        s.note.map(|n| n.to_string())
+                    };
+                    (size, e.len(), items, s.action, note)
                 };
+
                 v.push(CleanupCategory {
                     id: s.id,
                     title: s.title,
                     description: s.description,
                     safety: s.safety,
-                    action: s.action,
+                    action,
                     size,
-                    count: e.len(),
+                    count,
                     items,
-                    note: s.note,
+                    note,
                 });
             }
             Ok(v)
@@ -297,6 +530,17 @@ pub async fn clean_category(session: State<'_, ScanSession>, id: String) -> Resu
     }
     let cat_id = spec.id;
     let list = session.read(move |a| Ok(entries(a, cat_id))).await?;
+    let roots = allowed_roots(cat_id);
+    let list: Vec<(String, u64)> = if roots.is_empty() {
+        list
+    } else {
+        list.into_iter()
+            .filter(|(p, _)| {
+                let path = Path::new(p);
+                path.file_name().is_some() && path_under_allowed(p, &roots)
+            })
+            .collect()
+    };
 
     tauri::async_runtime::spawn_blocking(move || {
         if cat_id == "recycle" {
