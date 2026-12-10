@@ -23,16 +23,16 @@ interface SettingsPanelProps {
 }
 
 export const ACCENT_OPTIONS: { id: AccentColor; label: string; color: string }[] = [
-    { id: "steel", label: "Steel", color: "hsl(212, 45%, 44%)" },
-    { id: "sage", label: "Sage", color: "hsl(150, 22%, 34%)" },
-    { id: "sand", label: "Sand", color: "hsl(38, 48%, 36%)" },
-    { id: "clay", label: "Clay", color: "hsl(14, 46%, 42%)" },
-    { id: "iris", label: "Iris", color: "hsl(250, 32%, 48%)" },
+    { id: "blue", label: "Blue", color: "hsl(214, 72%, 46%)" },
+    { id: "green", label: "Green", color: "hsl(152, 55%, 34%)" },
+    { id: "amber", label: "Amber", color: "hsl(34, 85%, 42%)" },
+    { id: "violet", label: "Violet", color: "hsl(258, 55%, 54%)" },
 ];
 
 export const TONE_OPTIONS: { id: BaseTone; label: string; dark: string[]; light: string[] }[] = [
     { id: "graphite", label: "Graphite", dark: ["#141416", "#1c1c1f", "#26262a"], light: ["#f4f4f5", "#ffffff", "#ececee"] },
     { id: "slate", label: "Slate", dark: ["#111418", "#181c22", "#222830"], light: ["#f1f3f6", "#ffffff", "#e8ebf0"] },
+    { id: "carbon", label: "Carbon", dark: ["#0a0a0b", "#111113", "#1a1a1d"], light: ["#e2e2e5", "#efeff1", "#d9d9dd"] },
 ];
 
 const UNIT_OPTIONS: { id: SizeUnit; label: string; hint: string }[] = [

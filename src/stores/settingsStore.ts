@@ -2,8 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type Theme = "light" | "dark" | "system";
-export type BaseTone = "graphite" | "slate";
-export type AccentColor = "steel" | "sage" | "sand" | "clay" | "iris";
+export type BaseTone = "graphite" | "slate" | "carbon";
+export type AccentColor = "blue" | "green" | "amber" | "violet";
 /** windows: 1024-based but labelled KB/MB/GB like Explorer. decimal: 1000-based. binary: KiB/MiB/GiB. */
 export type SizeUnit = "windows" | "decimal" | "binary";
 export type ViewMode = "list" | "pie" | "bar" | "treemap";
@@ -65,7 +65,7 @@ export const useSettingsStore = create<SettingsState>()(
         (set) => ({
             theme: initialTheme(),
             baseTone: "graphite",
-            accentColor: "steel",
+            accentColor: "blue",
             reduceTransparency: false,
             reduceMotion: false,
             mica: false,
@@ -97,7 +97,7 @@ export const useSettingsStore = create<SettingsState>()(
         }),
         {
             name: "space-analyzer-settings",
-            version: 2,
+            version: 3,
             migrate: (persisted, version) => {
                 const s = (persisted ?? {}) as Record<string, unknown>;
                 if (version < 1) {
@@ -111,7 +111,7 @@ export const useSettingsStore = create<SettingsState>()(
                 if (version < 2) {
                     // "binary" used to mean Explorer-style sizes (1024 with KB/MB/GB labels)
                     if (s.sizeUnit === "binary" || s.sizeUnit === undefined) s.sizeUnit = "windows";
-                    const legacyAccent: Record<string, AccentColor> = {
+                    const legacyAccent: Record<string, string> = {
                         blue: "steel",
                         purple: "iris",
                         emerald: "sage",
@@ -122,6 +122,21 @@ export const useSettingsStore = create<SettingsState>()(
                     s.theme = initialTheme();
                     // existing users skip the first-run setup
                     s.onboardingDone = true;
+                }
+                if (version < 3) {
+                    const accentMap: Record<string, AccentColor> = {
+                        steel: "blue",
+                        sage: "green",
+                        sand: "amber",
+                        clay: "amber",
+                        iris: "violet",
+                    };
+                    const cur = String(s.accentColor ?? "");
+                    const mapped = accentMap[cur];
+                    if (mapped) s.accentColor = mapped;
+                    else if (!["blue", "green", "amber", "violet"].includes(cur)) s.accentColor = "blue";
+                    const tone = String(s.baseTone ?? "");
+                    if (!["graphite", "slate", "carbon"].includes(tone)) s.baseTone = "graphite";
                 }
                 return s as unknown as SettingsState;
             },

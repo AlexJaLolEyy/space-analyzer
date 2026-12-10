@@ -6,9 +6,9 @@
 /*
   Token layers
   1. Base tone   (.tone-graphite | .tone-slate)  -> surfaces, text, accent-independent
-  2. Accent      (.accent-steel | sage | sand | clay | iris) -> accent, accent-text, accent-fg
+  2. Accent      (.accent-blue | green | amber | violet) -> accent, accent-text, accent-fg
   3. Theme       (.light | .dark) -> picks the light or dark values of both layers
-  The classes sit on <html>. Graphite + Steel + light are the defaults on :root.
+  The classes sit on <html>. Graphite + Blue + light are the defaults on :root.
 */
 
 :root {
@@ -30,16 +30,19 @@
   --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.06), 0 2px 8px hsl(0 0% 0% / 0.04);
   --shadow-pop: 0 4px 24px hsl(0 0% 0% / 0.14);
 
-  /* ─── Accent: Steel, light ────────────────────────────────────── */
-  --accent: hsl(212 45% 44%);
+  /* ─── Accent: Blue, light ─────────────────────────────────────── */
+  --accent: hsl(214 72% 46%);
   --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(212 52% 34%);
+  --accent-text: hsl(214 75% 36%);
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
 
   /* ─── Status: muted, used only for meaning ────────────────────── */
   --warn: hsl(34 70% 31%);
   --ok: hsl(150 40% 27%);
   --danger: hsl(0 55% 42%);
+  --ok-fill: hsl(152 55% 38%);
+  --warn-fill: hsl(36 90% 48%);
+  --danger-fill: hsl(0 70% 52%);
 
   /* ─── Charts: ranked ramp from the accent, plus a gray for grouped items */
   --chart-1: color-mix(in oklab, var(--accent) 100%, var(--surface-3));
@@ -63,6 +66,8 @@
   --cat-executable: hsl(335 28% 52%);
   --cat-database:   hsl(20 30% 44%);
   --cat-font:       hsl(250 26% 58%);
+  --cat-game:       hsl(120 26% 46%);
+  --cat-diskimage:  hsl(200 30% 46%);
   --cat-other:      hsl(220 6% 56%);
 
   /* ─── Shape and motion ────────────────────────────────────────── */
@@ -102,6 +107,19 @@
 }
 
 /* ─── Base tone: Slate (subtle blue-gray), light ───────────────────── */
+.tone-carbon {
+  --surface-0: hsl(240 5% 89%);
+  --surface-1: hsl(240 5% 94%);
+  --surface-2: hsl(240 5% 86%);
+  --surface-3: hsl(240 4% 80%);
+  --text: hsl(240 10% 9%);
+  --text-muted: hsl(240 5% 32%);
+  --text-subtle: hsl(240 4% 40%);
+  --border: hsl(240 10% 10% / 0.12);
+  --frost-border: hsl(240 10% 10% / 0.09);
+  --chart-rest: hsl(240 4% 60%);
+}
+
 .tone-slate {
   --surface-0: hsl(215 12% 93%);
   --surface-1: hsl(215 14% 97%);
@@ -130,13 +148,16 @@
   --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.35), 0 2px 8px hsl(0 0% 0% / 0.2);
   --shadow-pop: 0 4px 24px hsl(0 0% 0% / 0.5);
 
-  --accent: hsl(212 50% 60%);
-  --accent-fg: hsl(0 0% 8%);
-  --accent-text: hsl(212 62% 74%);
+  --accent: hsl(214 90% 64%);
+  --accent-fg: hsl(0 0% 6%);
+  --accent-text: hsl(214 95% 76%);
 
   --warn: hsl(38 62% 66%);
   --ok: hsl(150 32% 62%);
   --danger: hsl(0 62% 68%);
+  --ok-fill: hsl(152 50% 48%);
+  --warn-fill: hsl(38 90% 56%);
+  --danger-fill: hsl(0 75% 62%);
 
   --chart-rest: hsl(0 0% 40%);
 
@@ -150,10 +171,25 @@
   --cat-executable: hsl(335 30% 66%);
   --cat-database:   hsl(20 32% 58%);
   --cat-font:       hsl(250 30% 72%);
+  --cat-game:       hsl(120 26% 60%);
+  --cat-diskimage:  hsl(200 32% 62%);
   --cat-other:      hsl(220 6% 56%);
 }
 
 /* ─── Dark: Slate ──────────────────────────────────────────────────── */
+.dark.tone-carbon {
+  --surface-0: hsl(240 6% 4%);
+  --surface-1: hsl(240 5% 7%);
+  --surface-2: hsl(240 4% 11%);
+  --surface-3: hsl(240 4% 16%);
+  --text: hsl(0 0% 96%);
+  --text-muted: hsl(240 4% 66%);
+  --text-subtle: hsl(240 4% 52%);
+  --border: hsl(0 0% 100% / 0.08);
+  --frost-border: hsl(0 0% 100% / 0.07);
+  --chart-rest: hsl(240 4% 34%);
+}
+
 .dark.tone-slate {
   --surface-0: hsl(215 14% 10%);
   --surface-1: hsl(215 14% 13%);
@@ -168,56 +204,46 @@
 }
 
 /* ─── Accents (muted; accent-text passes WCAG AA on the surfaces) ──── */
-/* Steel is the default on :root and .dark. Order matters: light, then .dark.* */
-.accent-steel {
-  --accent: hsl(212 45% 44%);
+/* Blue is the default on :root and .dark. Order matters: light, then .dark.* */
+.accent-blue {
+  --accent: hsl(214 72% 46%);
   --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(212 52% 34%);
+  --accent-text: hsl(214 75% 36%);
 }
-.accent-sage {
-  --accent: hsl(150 22% 34%);
+.accent-green {
+  --accent: hsl(152 55% 34%);
   --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(150 28% 26%);
+  --accent-text: hsl(152 60% 26%);
 }
-.accent-sand {
-  --accent: hsl(38 48% 36%);
+.accent-amber {
+  --accent: hsl(34 85% 42%);
   --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(38 60% 27%);
+  --accent-text: hsl(30 85% 32%);
 }
-.accent-clay {
-  --accent: hsl(14 46% 42%);
+.accent-violet {
+  --accent: hsl(258 55% 54%);
   --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(14 58% 34%);
+  --accent-text: hsl(258 55% 44%);
 }
-.accent-iris {
-  --accent: hsl(250 32% 48%);
-  --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(250 38% 40%);
+.dark.accent-blue {
+  --accent: hsl(214 90% 64%);
+  --accent-fg: hsl(0 0% 6%);
+  --accent-text: hsl(214 95% 76%);
 }
-.dark.accent-steel {
-  --accent: hsl(212 50% 60%);
-  --accent-fg: hsl(0 0% 8%);
-  --accent-text: hsl(212 62% 74%);
+.dark.accent-green {
+  --accent: hsl(152 55% 52%);
+  --accent-fg: hsl(0 0% 6%);
+  --accent-text: hsl(152 60% 68%);
 }
-.dark.accent-sage {
-  --accent: hsl(150 24% 56%);
-  --accent-fg: hsl(0 0% 8%);
-  --accent-text: hsl(150 28% 68%);
+.dark.accent-amber {
+  --accent: hsl(38 92% 58%);
+  --accent-fg: hsl(0 0% 6%);
+  --accent-text: hsl(40 95% 70%);
 }
-.dark.accent-sand {
-  --accent: hsl(38 46% 56%);
-  --accent-fg: hsl(0 0% 8%);
-  --accent-text: hsl(38 52% 68%);
-}
-.dark.accent-clay {
-  --accent: hsl(14 50% 62%);
-  --accent-fg: hsl(0 0% 8%);
-  --accent-text: hsl(14 62% 74%);
-}
-.dark.accent-iris {
-  --accent: hsl(250 45% 70%);
-  --accent-fg: hsl(0 0% 8%);
-  --accent-text: hsl(250 62% 80%);
+.dark.accent-violet {
+  --accent: hsl(258 85% 72%);
+  --accent-fg: hsl(0 0% 6%);
+  --accent-text: hsl(258 90% 82%);
 }
 
 /* ─── Base Styles ─────────────────────────────────────────────────── */
@@ -323,6 +349,9 @@
   --color-warn: var(--warn);
   --color-ok: var(--ok);
   --color-danger: var(--danger);
+  --color-ok-fill: var(--ok-fill);
+  --color-warn-fill: var(--warn-fill);
+  --color-danger-fill: var(--danger-fill);
 
   --radius-lg: 10px;
   --radius-md: 8px;
