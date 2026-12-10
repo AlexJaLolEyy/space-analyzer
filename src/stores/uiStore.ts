@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { markNav } from "../lib/perf";
 
 export type Page = "overview" | "explore" | "types" | "largest" | "duplicates" | "apps" | "cleanup";
 
@@ -37,7 +38,10 @@ export const useUiStore = create<UiState>()((set) => ({
     changedOnDisk: null,
     setChangedOnDisk: (changedOnDisk) => set({ changedOnDisk }),
     page: "overview",
-    setPage: (page) => set({ page }),
+    setPage: (page) => {
+        markNav(page);
+        set({ page });
+    },
     typesCategory: null,
     setTypesCategory: (typesCategory) => set({ typesCategory }),
     sidebarCollapsed: false,

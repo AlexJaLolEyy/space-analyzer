@@ -1,10 +1,11 @@
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "framer-motion";
 import { FolderSearch } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Profiler, useCallback, useEffect, useRef, useState } from "react";
+import { NavTimer } from "./components/dev/NavTimer";
+import { PerfOverlay } from "./components/dev/PerfOverlay";
 import { DriveSelector } from "./components/drive/DriveSelector";
 import { AppsPage } from "./components/pages/AppsPage";
 import { TypesPage } from "./components/pages/TypesPage";
@@ -22,7 +23,9 @@ import { ConfirmModal } from "./components/ui/ConfirmModal";
 import { SelectionActionBar } from "./components/ui/SelectionActionBar";
 import { ViewContainer } from "./components/views/ViewContainer";
 import { useScan } from "./hooks/useScan";
+import { invoke } from "./lib/ipc";
 import { pageVariants } from "./lib/motion";
+import { perfEnabled, recordRender } from "./lib/perf";
 import { refreshWhenVisible } from "./lib/refresh";
 import { useScanStore } from "./stores/scanStore";
 import { useSettingsStore } from "./stores/settingsStore";
@@ -51,6 +54,7 @@ export function MainWorkspace() {
     const setShowExport = useUiStore((s) => s.setShowExport);
     const toggleSidebar = useUiStore((s) => s.toggleSidebar);
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+    const [perfOpen, setPerfOpen] = useState(false);
     const [dragHighlight, setDragHighlight] = useState(false);
     const addToast = useToastStore((s) => s.addToast);
 
@@ -235,6 +239,12 @@ export function MainWorkspace() {
                 goUp();
             }
 
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "p" && perfEnabled()) {
+                e.preventDefault();
+                setPerfOpen((v) => !v);
+                return;
+            }
+
             if (e.ctrlKey || e.metaKey) {
                 const digit = parseInt(e.key);
                 if (scanTree && digit >= 1 && digit <= NAV_ITEMS.length) {
@@ -345,7 +355,9 @@ export function MainWorkspace() {
                         transition={{ duration: 0.22 }}
                         className="flex-1 flex w-full h-full min-h-0"
                     >
-                        <Sidebar onBrowse={handleBrowse} onCustomPath={scanCustomPath} onNewScan={handleReset} />
+                        <Profiler id="Sidebar" onRender={recordRender}>
+                            <Sidebar onBrowse={handleBrowse} onCustomPath={scanCustomPath} onNewScan={handleReset} />
+                        </Profiler>
                         <div className="flex-1 min-w-0 flex flex-col min-h-0">
                             <AnimatePresence mode="wait">
                                 <motion.div
@@ -356,13 +368,42 @@ export function MainWorkspace() {
                                     exit="exit"
                                     className="flex-1 flex flex-col min-h-0"
                                 >
-                                    {page === "overview" && <OverviewPage />}
-                                    {page === "explore" && <ViewContainer />}
-                                    {page === "types" && <TypesPage />}
-                                    {page === "largest" && <LargestPage />}
-                                    {page === "duplicates" && <DuplicatesPage />}
-                                    {page === "apps" && <AppsPage />}
-                                    {page === "cleanup" && <CleanupPage />}
+                                    <NavTimer page={page} />
+                                    {page === "overview" && (
+                                        <Profiler id="overview" onRender={recordRender}>
+                                            <OverviewPage />
+                                        </Profiler>
+                                    )}
+                                    {page === "explore" && (
+                                        <Profiler id="explore" onRender={recordRender}>
+                                            <ViewContainer />
+                                        </Profiler>
+                                    )}
+                                    {page === "types" && (
+                                        <Profiler id="types" onRender={recordRender}>
+                                            <TypesPage />
+                                        </Profiler>
+                                    )}
+                                    {page === "largest" && (
+                                        <Profiler id="largest" onRender={recordRender}>
+                                            <LargestPage />
+                                        </Profiler>
+                                    )}
+                                    {page === "duplicates" && (
+                                        <Profiler id="duplicates" onRender={recordRender}>
+                                            <DuplicatesPage />
+                                        </Profiler>
+                                    )}
+                                    {page === "apps" && (
+                                        <Profiler id="apps" onRender={recordRender}>
+                                            <AppsPage />
+                                        </Profiler>
+                                    )}
+                                    {page === "cleanup" && (
+                                        <Profiler id="cleanup" onRender={recordRender}>
+                                            <CleanupPage />
+                                        </Profiler>
+                                    )}
                                 </motion.div>
                             </AnimatePresence>
                         </div>
@@ -410,6 +451,8 @@ export function MainWorkspace() {
             <AnimatePresence>
                 {showExport && <ExportDialog onClose={() => setShowExport(false)} />}
             </AnimatePresence>
+
+            <PerfOverlay open={perfOpen} onClose={() => setPerfOpen(false)} />
         </div>
     );
 }
