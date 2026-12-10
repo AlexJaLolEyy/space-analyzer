@@ -107,7 +107,7 @@ export function CleanupPage() {
     const total = (cats ?? []).filter((c) => c.action !== "manual").reduce((a, c) => a + c.size, 0);
 
     return (
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
             <PageHeader
                 title="Cleanup"
                 description={cats ? `${fmt(total)} could be reclaimed from known Windows locations in this scan.` : "Looking for known junk in this scan…"}

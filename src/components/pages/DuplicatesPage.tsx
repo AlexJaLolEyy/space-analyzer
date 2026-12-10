@@ -100,7 +100,7 @@ export function DuplicatesPage() {
     const phaseLabel = progress?.phase === "full_hash" ? "Comparing full contents" : quickScan ? "Sampling files" : "Reading file samples";
 
     return (
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
             <PageHeader
                 title="Duplicates"
                 description={

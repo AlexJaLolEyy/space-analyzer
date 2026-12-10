@@ -69,7 +69,7 @@ export function AppsPage() {
     };
 
     return (
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
             <PageHeader
                 title="Apps and games"
                 description={apps ? `${rows.length} installed, ${fmt(total)} in total` : "Looking for installed software…"}
