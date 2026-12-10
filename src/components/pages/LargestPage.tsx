@@ -1,6 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import { File, Folder, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useCachedInvoke } from "../../lib/queryCache";
 import { getCategoryColor } from "../../lib/colors";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
@@ -45,30 +45,12 @@ export function LargestPage() {
     const [category, setCategory] = useState("all");
     const [minSize, setMinSize] = useState(0);
     const [selected, setSelected] = useState<Set<string>>(new Set());
-    const [rows, setRows] = useState<Record<Tab, ScanNode[]>>({ files: [], folders: [] });
+    const filesCmd = "get_top_files";
+    const foldersCmd = "get_top_folders";
+    const { data: fileRows } = useCachedInvoke<ScanNode[]>(filesCmd, { n: 100 }, { enabled: !!scanTree });
+    const { data: folderRows } = useCachedInvoke<ScanNode[]>(foldersCmd, { n: 100 }, { enabled: !!scanTree });
 
-    useEffect(() => {
-        if (!scanTree) {
-            setRows({ files: [], folders: [] });
-            return;
-        }
-        let cancelled = false;
-        const cmd = tab === "files" ? "get_top_files" : "get_top_folders";
-        void (async () => {
-            try {
-                const res = await invoke<ScanNode[]>(cmd, { n: 100 });
-                if (!cancelled) setRows((r) => ({ ...r, [tab]: res }));
-            } catch (e) {
-                console.error(`${cmd} failed:`, e);
-                if (!cancelled) setRows((r) => ({ ...r, [tab]: [] }));
-            }
-        })();
-        return () => {
-            cancelled = true;
-        };
-    }, [scanTree, tab]);
-
-    const current = rows[tab];
+    const current = (tab === "files" ? fileRows : folderRows) ?? [];
     const filtered = useMemo(() => {
         const q = query.toLowerCase();
         const list = current.filter(

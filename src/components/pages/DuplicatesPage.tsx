@@ -1,11 +1,10 @@
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Copy, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cancelDuplicateScan, runDuplicateScan } from "../../lib/duplicates";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
-import { useInsightsStore, type DuplicateGroup } from "../../stores/insightsStore";
+import { useInsightsStore } from "../../stores/insightsStore";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
 import { Badge } from "../ui/Badge";
@@ -14,14 +13,6 @@ import { ConfirmModal } from "../ui/ConfirmModal";
 import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
-
-interface DuplicateProgressPayload {
-    phase: string;
-    processed: number;
-    total: number;
-    bytes: number;
-    bytes_total: number;
-}
 
 const MIN_SIZES = [
     { label: "1 MB", bytes: 1024 ** 2 },
@@ -43,61 +34,34 @@ export function DuplicatesPage() {
     // results live in the insights store so they survive switching pages
     const groups = useInsightsStore((s) => s.duplicateGroups);
     const setGroups = useInsightsStore((s) => s.setDuplicateGroups);
-    const [loading, setLoading] = useState(false);
-    const [progress, setProgress] = useState<DuplicateProgressPayload | null>(null);
+    const loading = useInsightsStore((s) => s.dupStatus === "running");
+    const progress = useInsightsStore((s) => s.dupProgress);
+    const quickScan = useInsightsStore((s) => s.dupMode === "quick");
+    const setDupMode = useInsightsStore((s) => s.setDupMode);
+    const minSize = useInsightsStore((s) => s.dupMinSize);
+    const setDupMinSize = useInsightsStore((s) => s.setDupMinSize);
     const [searchQuery, setSearchQuery] = useState("");
-    const [quickScan, setQuickScan] = useState(true);
-    const [minSize, setMinSize] = useState(MIN_SIZES[1].bytes);
     const phaseStart = useRef<{ phase: string; at: number } | null>(null);
     const [deleteConfig, setDeleteConfig] = useState<{ open: boolean; targets: string[] }>({ open: false, targets: [] });
 
     useEffect(() => {
-        let unlisten: (() => void) | undefined;
-        let unlistenGroups: (() => void) | undefined;
-        listen<DuplicateProgressPayload>("duplicate-progress", (e) => {
-            const p = e.payload;
-            if (phaseStart.current?.phase !== p.phase) phaseStart.current = { phase: p.phase, at: Date.now() };
-            setProgress(p);
-        })
-            .then((u) => {
-                unlisten = u;
-            })
-            .catch(() => {});
-        // groups arrive while hashing, so the list fills up instead of staying empty
-        listen<DuplicateGroup[]>("duplicate-groups", (e) => {
-            const cur = useInsightsStore.getState().duplicateGroups ?? [];
-            useInsightsStore.getState().setDuplicateGroups([...cur, ...e.payload].sort((a, b) => b.total_wasted - a.total_wasted));
-        })
-            .then((u) => {
-                unlistenGroups = u;
-            })
-            .catch(() => {});
-        return () => {
-            unlisten?.();
-            unlistenGroups?.();
-        };
-    }, []);
+        const p = progress;
+        if (p && phaseStart.current?.phase !== p.phase) phaseStart.current = { phase: p.phase, at: Date.now() };
+        if (!p) phaseStart.current = null;
+    }, [progress]);
 
     const runScan = useCallback(async () => {
         if (!scanTree) return;
-        setLoading(true);
-        setProgress(null);
         phaseStart.current = null;
-        setGroups([]);
         try {
-            const res = await invoke<DuplicateGroup[]>("find_duplicates", { quickScan, minSize });
-            setGroups(res);
+            await runDuplicateScan(quickScan ? "quick" : "deep", minSize);
         } catch (err) {
             if (String(err).includes("cancelled")) addToast("info", "Duplicate search cancelled");
             else addToast("error", `Duplicate search failed: ${err}`);
-            setGroups(useInsightsStore.getState().duplicateGroups?.length ? useInsightsStore.getState().duplicateGroups : null);
-        } finally {
-            setLoading(false);
-            setProgress(null);
         }
-    }, [scanTree, quickScan, minSize, addToast, setGroups]);
+    }, [scanTree, quickScan, minSize, addToast]);
 
-    const cancelScan = () => void invoke("cancel_duplicate_scan").catch(() => {});
+    const cancelScan = () => cancelDuplicateScan();
 
     const q = searchQuery.toLowerCase();
     const list = groups ?? [];
@@ -158,7 +122,7 @@ export function DuplicatesPage() {
             <div className="flex items-center gap-3 px-6 pb-3 shrink-0">
                 <SegmentedControl
                     value={quickScan ? "quick" : "deep"}
-                    onChange={(v) => setQuickScan(v === "quick")}
+                    onChange={(v) => setDupMode(v === "quick" ? "quick" : "deep")}
                     options={[
                         { value: "quick", label: "Quick", title: "Same size, then a large sample of each file. Fast, but only likely matches." },
                         { value: "deep", label: "Deep", title: "Same size, then sample and full hash. Exact matches." },
@@ -176,7 +140,7 @@ export function DuplicatesPage() {
                 </div>
                 <select
                     value={minSize}
-                    onChange={(e) => setMinSize(Number(e.target.value))}
+                    onChange={(e) => setDupMinSize(Number(e.target.value))}
                     aria-label="Minimum file size"
                     className="h-8 px-2 rounded-md bg-surface-2 border border-border text-sm text-text outline-none focus:border-accent"
                 >

@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../lib/ipc";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { formatBytes } from "../../lib/format";

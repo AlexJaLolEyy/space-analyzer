@@ -26,6 +26,8 @@ interface ScanState {
     scanInfo: ScanInfo | null;
     /** Bumped when background deltas finish so panels can refetch. */
     deltasVersion: number;
+    /** Bumped when scan tree content changes; invalidates cached IPC queries. */
+    scanVersion: number;
     setScanTree: (tree: ScanNode) => void;
     setScanInfo: (info: ScanInfo | null) => void;
     bumpDeltasVersion: () => void;
@@ -132,6 +134,7 @@ export const useScanStore = create<ScanState>()(
         selectionAnchorPath: null,
         scanInfo: null,
         deltasVersion: 0,
+        scanVersion: 0,
 
         setScanInfo: (scanInfo) =>
             set((state) => {
@@ -146,6 +149,7 @@ export const useScanStore = create<ScanState>()(
         patchNode: (path, info) =>
             set((state) => {
                 if (!state.scanTree) return;
+                state.scanVersion += 1;
                 const chain = findPathChain(state.scanTree, path);
                 if (!chain?.length) return;
                 const node = chain[chain.length - 1];
@@ -159,6 +163,7 @@ export const useScanStore = create<ScanState>()(
         invalidatePath: (path) =>
             set((state) => {
                 if (!state.scanTree) return;
+                state.scanVersion += 1;
                 const chain = findPathChain(state.scanTree, path);
                 if (!chain?.length) return;
                 const node = chain[chain.length - 1];
@@ -167,6 +172,7 @@ export const useScanStore = create<ScanState>()(
 
         setScanTree: (tree) =>
             set((state) => {
+                state.scanVersion += 1;
                 state.scanTree = tree;
                 state.viewMode = useSettingsStore.getState().defaultViewMode;
                 state.currentPath = [tree.name];
@@ -251,6 +257,7 @@ export const useScanStore = create<ScanState>()(
         removeNode: (pathToRemove) =>
             set((state) => {
                 if (!state.scanTree) return;
+                state.scanVersion += 1;
 
                 if (state.scanTree.path === pathToRemove) {
                     state.scanTree = null;
@@ -273,6 +280,7 @@ export const useScanStore = create<ScanState>()(
         restoreRemovedNode: (subtree) =>
             set((state) => {
                 if (!state.scanTree) return;
+                state.scanVersion += 1;
                 const pp = getParentPath(subtree.path);
                 if (!pp) return;
                 const chain = findPathChain(state.scanTree, pp);

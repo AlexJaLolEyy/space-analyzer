@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../lib/ipc";
 import { motion } from "framer-motion";
 import { Clock, FolderDown, FolderOpen, FolderSearch, HardDrive, Zap, X } from "lucide-react";
 import { useEffect, useState } from "react";

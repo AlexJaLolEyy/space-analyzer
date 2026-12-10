@@ -1,5 +1,5 @@
-import { invoke } from "@tauri-apps/api/core";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useCachedInvoke } from "../../lib/queryCache";
 import { getCategoryColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { useSizeMode } from "../../lib/nodeSize";
@@ -26,25 +26,17 @@ export function TypesPage() {
     const typesCategory = useUiStore((s) => s.typesCategory);
     const setTypesCategory = useUiStore((s) => s.setTypesCategory);
 
-    const [categories, setCategories] = useState<CategoryEntry[]>([]);
-    const [exts, setExts] = useState<ExtStat[]>([]);
-
     const root = scanTree?.path;
-    const totalSize = scanTree?.size ?? 0;
 
-    useEffect(() => {
-        if (!root) return;
-        let cancelled = false;
-        invoke<CategoryEntry[]>("get_category_breakdown", { path: root })
-            .then((v) => !cancelled && setCategories(v))
-            .catch(() => {});
-        invoke<ExtStat[]>("get_extension_stats", { n: 500 })
-            .then((v) => !cancelled && setExts(v))
-            .catch(() => {});
-        return () => {
-            cancelled = true;
-        };
-    }, [root, totalSize]);
+    const { data: categoriesData } = useCachedInvoke<CategoryEntry[]>(
+        "get_category_breakdown",
+        { path: root ?? "" },
+        { enabled: !!root }
+    );
+    const { data: extsData } = useCachedInvoke<ExtStat[]>("get_extension_stats", { n: 500 }, { enabled: !!root });
+
+    const categories = categoriesData ?? [];
+    const exts = extsData ?? [];
 
     const catTotal = categories.reduce((a, c) => a + c.size, 0);
     const selected = typesCategory;

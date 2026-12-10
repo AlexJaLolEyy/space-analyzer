@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./ipc";
 import type { DriveInfo } from "../types/drive";
 
 export const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;

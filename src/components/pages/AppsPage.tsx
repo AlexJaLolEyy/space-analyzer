@@ -1,6 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useCachedInvoke } from "../../lib/queryCache";
 import { useFormatBytes } from "../../lib/format";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
@@ -31,26 +31,16 @@ export function AppsPage() {
     const navigateToAbsolutePath = useScanStore((s) => s.navigateToAbsolutePath);
     const setPage = useUiStore((s) => s.setPage);
     const addToast = useToastStore((s) => s.addToast);
-    const [apps, setApps] = useState<InstalledApp[] | null>(null);
     const [filter, setFilter] = useState<Filter>("all");
     const [query, setQuery] = useState("");
 
     const root = scanTree?.path;
+    const { data: apps, error: appsError } = useCachedInvoke<InstalledApp[]>("detect_installed_apps", undefined, {
+        enabled: !!root,
+    });
     useEffect(() => {
-        let cancelled = false;
-        setApps(null);
-        invoke<InstalledApp[]>("detect_installed_apps")
-            .then((v) => !cancelled && setApps(v))
-            .catch((e) => {
-                if (!cancelled) {
-                    setApps([]);
-                    addToast("error", `Could not read installed apps: ${e}`);
-                }
-            });
-        return () => {
-            cancelled = true;
-        };
-    }, [root, addToast]);
+        if (appsError) addToast("error", `Could not read installed apps: ${appsError}`);
+    }, [appsError, addToast]);
 
     const rows = useMemo(() => {
         const q = query.toLowerCase();

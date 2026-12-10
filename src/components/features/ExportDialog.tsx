@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../lib/ipc";
 import { save } from "@tauri-apps/plugin-dialog";
 import { motion } from "framer-motion";
 import { CheckCircle2, Download, FileText as FileCsv, FileJson, X } from "lucide-react";

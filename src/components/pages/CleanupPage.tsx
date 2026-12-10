@@ -1,6 +1,7 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../lib/ipc";
 import { ChevronDown, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useCachedInvoke } from "../../lib/queryCache";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
 import { refreshChanged } from "../../lib/refresh";
@@ -48,24 +49,20 @@ export function CleanupPage() {
     const fmt = useFormatBytes();
     const addToast = useToastStore((s) => s.addToast);
     const scanTree = useScanStore((s) => s.scanTree);
-    const [cats, setCats] = useState<CleanupCategory[] | null>(null);
     const [confirm, setConfirm] = useState<CleanupCategory | null>(null);
     const [busy, setBusy] = useState<string | null>(null);
     const [open, setOpen] = useState<string | null>(null);
     const [picked, setPicked] = useState<Set<string>>(new Set());
 
     const root = scanTree?.path;
-    const load = useCallback(async () => {
-        try {
-            setCats(await invoke<CleanupCategory[]>("get_cleanup_categories"));
-        } catch (e) {
-            setCats([]);
-            addToast("error", `Cleanup search failed: ${e}`);
-        }
-    }, [addToast]);
+    const { data: cats, reload: reloadCats, error: catsError } = useCachedInvoke<CleanupCategory[]>(
+        "get_cleanup_categories",
+        undefined,
+        { enabled: !!root }
+    );
     useEffect(() => {
-        if (root) void load();
-    }, [root, load]);
+        if (catsError) addToast("error", `Cleanup search failed: ${catsError}`);
+    }, [catsError, addToast]);
 
     const clean = async (c: CleanupCategory) => {
         setConfirm(null);
@@ -80,7 +77,7 @@ export function CleanupPage() {
                 addToast("success", `${c.title} cleaned`);
             }
             await refreshChanged(res.dirs);
-            await load();
+            await reloadCats();
         } catch (e) {
             addToast("error", `Cleanup failed: ${e}`);
         } finally {
@@ -97,16 +94,8 @@ export function CleanupPage() {
     const trashPicked = (c: CleanupCategory) => {
         const paths = c.items.filter((i) => picked.has(i.path)).map((i) => i.path);
         scheduleDeferredDeleteMany(paths);
-        setCats((prev) =>
-            (prev ?? [])
-                .map((x) => {
-                    if (x.id !== c.id) return x;
-                    const items = x.items.filter((i) => !picked.has(i.path));
-                    return { ...x, items, count: items.length, size: items.reduce((a, i) => a + i.size, 0) };
-                })
-                .filter((x) => x.count > 0)
-        );
         setPicked(new Set());
+        void reloadCats();
     };
     const togglePick = (path: string) =>
         setPicked((s) => {

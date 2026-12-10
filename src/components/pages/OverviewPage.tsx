@@ -1,6 +1,6 @@
-import { invoke } from "@tauri-apps/api/core";
 import { ArrowRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useCachedInvoke } from "../../lib/queryCache";
 import { useScanDrive } from "../../hooks/useScanDrive";
 import { getCategoryColor } from "../../lib/colors";
 import { formatDelta, timeAgo, useFormatBytes } from "../../lib/format";
@@ -37,43 +37,29 @@ export function OverviewPage() {
     const setPage = useUiStore((s) => s.setPage);
     const duplicatesWasted = useInsightsStore((s) => s.duplicatesWasted);
 
-    const [categories, setCategories] = useState<CategoryEntry[]>([]);
-    const [changes, setChanges] = useState<ChangesSummary | null>(null);
-    const [topFiles, setTopFiles] = useState<ScanNode[]>([]);
-    const [cleanupBytes, setCleanupBytes] = useState<number | null>(null);
-
     const root = scanTree?.path;
-    const totalSize = scanTree?.size ?? 0;
 
-    useEffect(() => {
-        if (!root) return;
-        let cancelled = false;
-        invoke<CategoryEntry[]>("get_category_breakdown", { path: root })
-            .then((v) => !cancelled && setCategories(v))
-            .catch(() => {});
-        invoke<ScanNode[]>("get_top_files", { n: 5 })
-            .then((v) => !cancelled && setTopFiles(v))
-            .catch(() => {});
-        invoke<{ size: number; action: string }[]>("get_cleanup_categories")
-            .then((cats) => {
-                if (cancelled) return;
-                setCleanupBytes(cats.filter((c) => c.action !== "manual").reduce((a, c) => a + c.size, 0));
-            })
-            .catch(() => {});        return () => {
-            cancelled = true;
-        };
-    }, [root, totalSize]);
+    const { data: categoriesData } = useCachedInvoke<CategoryEntry[]>(
+        "get_category_breakdown",
+        { path: root ?? "" },
+        { enabled: !!root }
+    );
+    const { data: topFilesData } = useCachedInvoke<ScanNode[]>("get_top_files", { n: 5 }, { enabled: !!scanTree });
+    const { data: cleanupCats } = useCachedInvoke<{ size: number; action: string }[]>("get_cleanup_categories", undefined, {
+        enabled: !!root,
+    });
+    const { data: changes } = useCachedInvoke<ChangesSummary>(
+        "get_changes_summary",
+        { n: 5 },
+        { enabled: !!root, deltasVersion }
+    );
 
-    useEffect(() => {
-        if (!root) return;
-        let cancelled = false;
-        invoke<ChangesSummary>("get_changes_summary", { n: 5 })
-            .then((v) => !cancelled && setChanges(v))
-            .catch(() => {});
-        return () => {
-            cancelled = true;
-        };
-    }, [root, deltasVersion]);
+    const categories = categoriesData ?? [];
+    const topFiles = topFilesData ?? [];
+    const cleanupBytes = useMemo(() => {
+        if (!cleanupCats) return null;
+        return cleanupCats.filter((c) => c.action !== "manual").reduce((a, c) => a + c.size, 0);
+    }, [cleanupCats]);
 
     const topFolders = useMemo(() => {
         if (!scanTree) return [];

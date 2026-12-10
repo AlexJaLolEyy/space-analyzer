@@ -1,11 +1,11 @@
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "../../lib/ipc";
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from "d3-hierarchy";
 import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCategoryColor, getRankedColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
-import { matchesTypeFilter, filterActive } from "../../lib/typeFilter";
+import { filterActive, isSyntheticNode, matchesTypeFilter } from "../../lib/typeFilter";
 import { useScanStore } from "../../stores/scanStore";
 import type { ExtStat, ScanNode } from "../../types/scan";
 
@@ -16,7 +16,61 @@ interface TreemapViewProps {
 type RNode = HierarchyRectangularNode<ScanNode>;
 
 const HEADER_H = 17;
-const isSynthetic = (n: ScanNode) => n.path.includes(".space-analyzer");
+
+function TreemapTooltip({
+    hover,
+    rootTotal,
+    sizeMode,
+    fmt,
+    mouseRef,
+}: {
+    hover: RNode;
+    rootTotal: number;
+    sizeMode: ReturnType<typeof useSizeMode>;
+    fmt: ReturnType<typeof useFormatBytes>;
+    mouseRef: React.RefObject<{ x: number; y: number }>;
+}) {
+    const elRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        let raf = 0;
+        const frame = () => {
+            const el = elRef.current;
+            const p = mouseRef.current;
+            if (el && p) {
+                const x = Math.min(p.x + 14, window.innerWidth - 270);
+                const y = Math.min(p.y + 14, window.innerHeight - 130);
+                el.style.transform = `translate(${x}px, ${y}px)`;
+            }
+            raf = requestAnimationFrame(frame);
+        };
+        raf = requestAnimationFrame(frame);
+        return () => cancelAnimationFrame(raf);
+    }, [hover, mouseRef]);
+
+    return (
+        <div
+            ref={elRef}
+            className="fixed top-0 left-0 pointer-events-none frost shadow-pop p-3 rounded-lg z-50 text-sm max-w-64"
+            style={{ transform: "translate(0, 0)" }}
+        >
+            <p className="font-semibold truncate">{hover.data.name}</p>
+            <p className="text-text-muted">
+                {fmt(nodeSize(hover.data, sizeMode))}
+                {rootTotal > 0 && (
+                    <span className="ml-1.5 text-xs">
+                        ({(((hover.value ?? nodeSize(hover.data, sizeMode)) / rootTotal) * 100).toFixed(1)}%)
+                    </span>
+                )}
+            </p>
+            {hover.data.file_count > 0 && (
+                <p className="text-xs text-text-muted">{hover.data.file_count.toLocaleString()} items</p>
+            )}
+            {hover.data.is_dir && !isSyntheticNode(hover.data) && (
+                <p className="text-xs text-accent-text mt-1">Click to zoom in</p>
+            )}
+        </div>
+    );
+}
 
 export function TreemapView({ node }: TreemapViewProps) {
     const fmt = useFormatBytes();
@@ -36,7 +90,7 @@ export function TreemapView({ node }: TreemapViewProps) {
     const [data, setData] = useState<ScanNode | null>(null);
     const [size, setSize] = useState({ w: 0, h: 0 });
     const [hover, setHover] = useState<RNode | null>(null);
-    const [mouse, setMouse] = useState({ x: 0, y: 0 });
+    const mouseRef = useRef({ x: 0, y: 0 });
     const [legendOpen, setLegendOpen] = useState(true);
     const [exts, setExts] = useState<ExtStat[]>([]);
 
@@ -143,7 +197,7 @@ export function TreemapView({ node }: TreemapViewProps) {
             const hasKids = !!n.children;
             const base = d.is_dir
                 ? getRankedColor(topIndex.get(d) ?? 0)
-                : isSynthetic(d)
+                : isSyntheticNode(d)
                   ? getCategoryColor("Other")
                   : getCategoryColor(d.category);
 
@@ -160,7 +214,7 @@ export function TreemapView({ node }: TreemapViewProps) {
                 ctx.fillRect(n.x0, n.y0, w, h);
                 ctx.globalAlpha = a;
             }
-            if (isSynthetic(d)) {
+            if (isSyntheticNode(d)) {
                 ctx.fillStyle = "#000";
                 ctx.globalAlpha = a * 0.25;
                 ctx.fillRect(n.x0, n.y0, w, h);
@@ -238,12 +292,13 @@ export function TreemapView({ node }: TreemapViewProps) {
     const onMove = (e: React.MouseEvent) => {
         const n = hit(e);
         setHover((prev) => (prev === n ? prev : n));
-        setMouse({ x: e.clientX, y: e.clientY });
+        mouseRef.current.x = e.clientX;
+        mouseRef.current.y = e.clientY;
     };
 
     const onClick = (e: React.MouseEvent) => {
         const n = hit(e);
-        if (n && n.data.is_dir && !isSynthetic(n.data)) setRootPath(n.data.path);
+        if (n && n.data.is_dir && !isSyntheticNode(n.data)) setRootPath(n.data.path);
     };
 
     const atRoot = rootPath.toLowerCase() === node.path.toLowerCase();
@@ -316,29 +371,7 @@ export function TreemapView({ node }: TreemapViewProps) {
                 <canvas ref={overlayRef} className="absolute top-0 left-0 pointer-events-none" />
 
                 {hover && (
-                    <div
-                        className="fixed pointer-events-none frost shadow-pop p-3 rounded-lg z-50 text-sm max-w-64"
-                        style={{
-                            left: Math.min(mouse.x + 14, window.innerWidth - 270),
-                            top: Math.min(mouse.y + 14, window.innerHeight - 130),
-                        }}
-                    >
-                        <p className="font-semibold truncate">{hover.data.name}</p>
-                        <p className="text-text-muted">
-                            {fmt(nodeSize(hover.data, sizeMode))}
-                            {rootTotal > 0 && (
-                                <span className="ml-1.5 text-xs">
-                                    ({(((hover.value ?? nodeSize(hover.data, sizeMode)) / rootTotal) * 100).toFixed(1)}%)
-                                </span>
-                            )}
-                        </p>
-                        {hover.data.file_count > 0 && (
-                            <p className="text-xs text-text-muted">{hover.data.file_count.toLocaleString()} items</p>
-                        )}
-                        {hover.data.is_dir && !isSynthetic(hover.data) && (
-                            <p className="text-xs text-accent-text mt-1">Click to zoom in</p>
-                        )}
-                    </div>
+                    <TreemapTooltip hover={hover} rootTotal={rootTotal} sizeMode={sizeMode} fmt={fmt} mouseRef={mouseRef} />
                 )}
             </div>
         </div>

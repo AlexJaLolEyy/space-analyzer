@@ -1,4 +1,5 @@
-import { Channel, invoke } from "@tauri-apps/api/core";
+import { Channel } from "@tauri-apps/api/core";
+import { invoke } from "../lib/ipc";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useScanStore } from "../stores/scanStore";
 import { useSettingsStore } from "../stores/settingsStore";
