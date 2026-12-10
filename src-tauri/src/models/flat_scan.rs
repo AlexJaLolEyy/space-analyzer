@@ -2,6 +2,7 @@ use super::file::FileCategory;
 use super::scan::ScanNode;
 use crate::scan::{norm_path_lower, Engine, Excluded, MftMeta, RawScan, F_DIR, F_USED, NONE};
 use crate::utils::categorizer::categorize_name;
+use crate::utils::protected_path::is_protected_name;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::io::{Read, Write};
@@ -17,26 +18,6 @@ pub const F_PROT: u8 = 4;
 const TOP_LIMIT: usize = 5000;
 const NESTED_LIMIT: usize = 60;
 const OTHER_CAT: u8 = FileCategory::Other as u8;
-
-const PROTECTED_NAMES: [&str; 13] = [
-    "windows",
-    "program files",
-    "program files (x86)",
-    "programdata",
-    "system volume information",
-    "boot",
-    "recovery",
-    "$recycle.bin",
-    "pagefile.sys",
-    "hiberfil.sys",
-    "swapfile.sys",
-    "ntldr",
-    "bootmgr",
-];
-
-fn is_protected_name(name: &str) -> bool {
-    PROTECTED_NAMES.iter().any(|p| name.eq_ignore_ascii_case(p))
-}
 
 /// Compact, id-based scan tree. All columns are indexed by node id.
 pub struct ScanArena {

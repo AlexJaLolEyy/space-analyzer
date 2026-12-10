@@ -1,5 +1,25 @@
 use std::path::Path;
 
+pub const PROTECTED_NAMES: [&str; 13] = [
+    "windows",
+    "program files",
+    "program files (x86)",
+    "programdata",
+    "system volume information",
+    "boot",
+    "recovery",
+    "$recycle.bin",
+    "pagefile.sys",
+    "hiberfil.sys",
+    "swapfile.sys",
+    "ntldr",
+    "bootmgr",
+];
+
+pub fn is_protected_name(name: &str) -> bool {
+    PROTECTED_NAMES.iter().any(|p| name.eq_ignore_ascii_case(p))
+}
+
 /// Same rules as delete safety: system locations that must not be treated as user cleanup targets
 /// and must be marked protected on scan nodes.
 pub fn is_protected_path(path: &Path) -> bool {
