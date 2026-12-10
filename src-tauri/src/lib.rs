@@ -74,6 +74,7 @@ pub fn run() {
             commands::drives::list_recent_scans,
             commands::drives::list_quick_folders,
             commands::apps::detect_installed_apps,
+            commands::app_icon::get_app_icon,
             commands::scanner::start_scan,
             commands::tree_api::get_children,
             commands::tree_api::get_node_info,

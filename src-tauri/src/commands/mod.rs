@@ -1,3 +1,4 @@
+pub mod app_icon;
 pub mod apps;
 pub mod cleanup;
 pub mod drives;

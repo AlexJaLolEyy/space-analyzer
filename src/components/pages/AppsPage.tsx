@@ -2,29 +2,41 @@ import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { useFormatBytes } from "../../lib/format";
+import { NAV_ITEMS } from "../../lib/nav";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
 import { useUiStore } from "../../stores/uiStore";
 import { Badge } from "../ui/Badge";
 import { EmptyState } from "../ui/EmptyState";
+import { InstalledAppIcon } from "../ui/InstalledAppIcon";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { Skeleton } from "../ui/Skeleton";
 
 interface InstalledApp {
     name: string;
     publisher: string;
     version: string;
-    source: "steam" | "epic" | "installed";
+    source: "steam" | "epic" | "xbox" | "ubisoft" | "gog" | "installed";
+    kind: "game" | "app";
     install_location: string;
+    icon_path: string;
     size: number;
     measured: boolean;
 }
 
 type Filter = "all" | "games" | "apps";
 
-const SOURCE_LABEL: Record<InstalledApp["source"], string> = { steam: "Steam", epic: "Epic", installed: "App" };
+const SOURCE_LABEL: Record<InstalledApp["source"], string> = {
+    steam: "Steam",
+    epic: "Epic",
+    xbox: "Xbox",
+    ubisoft: "Ubisoft",
+    gog: "GOG",
+    installed: "App",
+};
 
-/** Everything installed on this PC, biggest first. Launcher games come from Steam and Epic. */
+/** Everything installed on this PC, biggest first. */
 export function AppsPage() {
     const fmt = useFormatBytes();
     const scanTree = useScanStore((s) => s.scanTree);
@@ -46,7 +58,7 @@ export function AppsPage() {
         const q = query.toLowerCase();
         return (apps ?? []).filter(
             (a) =>
-                (filter === "all" || (filter === "games") === (a.source !== "installed")) &&
+                (filter === "all" || (filter === "games") === (a.kind === "game")) &&
                 (!q || a.name.toLowerCase().includes(q) || a.publisher.toLowerCase().includes(q))
         );
     }, [apps, filter, query]);
@@ -68,11 +80,17 @@ export function AppsPage() {
         }
     };
 
+    const navIcon = NAV_ITEMS.find((n) => n.id === "apps")?.icon;
+    const loading = apps === null;
+
     return (
         <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
             <PageHeader
+                icon={navIcon}
                 title="Apps and games"
-                description={apps ? `${rows.length} installed, ${fmt(total)} in total` : "Looking for installed software…"}
+                description={
+                    !loading ? `${rows.length} installed, ${fmt(total)} in total` : "Looking for installed software…"
+                }
             />
             <div className="flex items-center gap-3 px-6 pb-3 shrink-0">
                 <SegmentedControl
@@ -100,8 +118,12 @@ export function AppsPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-6 pb-6">
-                {apps === null ? (
-                    <EmptyState title="Reading installed software…" />
+                {loading ? (
+                    <div className="surface-card overflow-hidden p-2 space-y-1">
+                        {Array.from({ length: 8 }).map((_, i) => (
+                            <Skeleton key={i} className="h-11 mx-2" />
+                        ))}
+                    </div>
                 ) : rows.length === 0 ? (
                     <EmptyState title="Nothing found" description="No installed apps match this filter." />
                 ) : (
@@ -112,8 +134,9 @@ export function AppsPage() {
                                 onClick={() => void open(a)}
                                 disabled={!a.install_location}
                                 title={a.install_location || "No install folder reported"}
-                                className="relative w-full grid grid-cols-[minmax(0,1fr)_5rem_6rem] items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2 transition-colors duration-120 disabled:cursor-default"
+                                className="relative w-full grid grid-cols-[1.75rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2 transition-colors duration-120 disabled:cursor-default"
                             >
+                                <InstalledAppIcon iconPath={a.icon_path} kind={a.kind} />
                                 <span className="min-w-0">
                                     <span className="block text-sm text-text truncate">{a.name}</span>
                                     <span className="block text-xs text-text-subtle truncate mt-0.5">
@@ -121,7 +144,9 @@ export function AppsPage() {
                                     </span>
                                 </span>
                                 <span>
-                                    <Badge tone={a.source === "installed" ? "neutral" : "accent"}>{SOURCE_LABEL[a.source]}</Badge>
+                                    <Badge tone={a.source === "installed" && a.kind === "app" ? "neutral" : "accent"}>
+                                        {SOURCE_LABEL[a.source]}
+                                    </Badge>
                                 </span>
                                 <span className="text-sm text-right tabular-nums">{a.size > 0 ? fmt(a.size) : "Unknown"}</span>
                                 <span
