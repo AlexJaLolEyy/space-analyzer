@@ -1,18 +1,22 @@
 import { File, Folder, Search, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
+import { getCategoryIcon } from "../../lib/categoryIcons";
 import { getCategoryColor } from "../../lib/colors";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
+import { NAV_ITEMS } from "../../lib/nav";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import { useUiStore } from "../../stores/uiStore";
 import type { ScanNode } from "../../types/scan";
 import { Button } from "../ui/Button";
+import { Checkbox } from "../ui/Checkbox";
 import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
+import { Skeleton } from "../ui/Skeleton";
 
 type Tab = "files" | "folders";
 
@@ -28,6 +32,8 @@ const MIN_SIZES: { label: string; bytes: number }[] = [
 ];
 const selectCls =
     "h-8 px-2 rounded-md bg-surface-2 border border-border text-sm text-text outline-none focus:border-accent";
+
+const ROW_GRID = "grid-cols-[1rem_1.75rem_minmax(0,1fr)_6rem]";
 
 function parentDir(p: string): string {
     const norm = p.replace(/[/\\]+$/, "");
@@ -53,6 +59,7 @@ export function LargestPage() {
     const { data: fileRows } = useCachedInvoke<ScanNode[]>(filesCmd, { n: 100 }, { enabled: !!scanTree });
     const { data: folderRows } = useCachedInvoke<ScanNode[]>(foldersCmd, { n: 100 }, { enabled: !!scanTree });
 
+    const loading = tab === "files" ? fileRows === undefined : folderRows === undefined;
     const current = (tab === "files" ? fileRows : folderRows) ?? [];
     const filtered = useMemo(() => {
         const q = query.toLowerCase();
@@ -65,7 +72,6 @@ export function LargestPage() {
         return mode === "disk" ? [...list].sort((a, b) => b.alloc - a.alloc) : list;
     }, [current, query, mode, category, minSize]);
 
-    // drop selections that vanished (deleted, or the tab changed)
     useEffect(() => {
         setSelected((sel) => {
             const keep = new Set(current.map((n) => n.path));
@@ -87,14 +93,34 @@ export function LargestPage() {
     };
     const maxSize = filtered.length > 0 ? Math.max(1, ...filtered.map((n) => nodeSize(n, mode))) : 1;
 
+    const allVisibleSelected = filtered.length > 0 && filtered.every((n) => selected.has(n.path));
+    const toggleAllVisible = () => {
+        if (allVisibleSelected) {
+            setSelected((sel) => {
+                const next = new Set(sel);
+                filtered.forEach((n) => next.delete(n.path));
+                return next;
+            });
+        } else {
+            setSelected((sel) => {
+                const next = new Set(sel);
+                filtered.forEach((n) => next.add(n.path));
+                return next;
+            });
+        }
+    };
+
     const navigateTo = (n: ScanNode) => {
         navigateToAbsolutePath(n.is_dir ? n.path : parentDir(n.path));
         setPage("explore");
     };
 
+    const navIcon = NAV_ITEMS.find((n) => n.id === "largest")?.icon;
+
     return (
         <div className="flex-1 flex flex-col min-h-0">
             <PageHeader
+                icon={navIcon}
                 title="Largest"
                 description={
                     tab === "files"
@@ -139,7 +165,7 @@ export function LargestPage() {
                     ))}
                 </select>
                 <span className="text-xs text-text-subtle ml-auto">
-                    {filtered.length} of {current.length}
+                    {loading ? "…" : `${filtered.length} of ${current.length}`}
                 </span>
             </div>
 
@@ -158,12 +184,34 @@ export function LargestPage() {
             )}
 
             <div className="flex-1 overflow-y-auto px-6 pb-6">
-                {filtered.length === 0 ? (
+                {loading ? (
+                    <div className="surface-card overflow-hidden p-2 space-y-0">
+                        {Array.from({ length: 8 }).map((_, i) => (
+                            <Skeleton key={i} className={`h-11 mx-2 my-1`} />
+                        ))}
+                    </div>
+                ) : filtered.length === 0 ? (
                     <EmptyState title="Nothing matches" />
                 ) : (
                     <div className="surface-card overflow-hidden">
-                        {filtered.map((n, i) => {
+                        <div
+                            className={cn(
+                                "grid items-center gap-3 px-4 py-2 text-xs text-text-muted border-b border-border",
+                                ROW_GRID
+                            )}
+                        >
+                            <Checkbox
+                                checked={allVisibleSelected}
+                                onCheckedChange={toggleAllVisible}
+                                aria-label="Select all visible rows"
+                            />
+                            <span />
+                            <span>Name</span>
+                            <span className="text-right">Size</span>
+                        </div>
+                        {filtered.map((n) => {
                             const size = nodeSize(n, mode);
+                            const color = n.is_dir ? "var(--text-muted)" : getCategoryColor(n.category);
                             return (
                                 <div
                                     key={n.path}
@@ -172,28 +220,27 @@ export function LargestPage() {
                                     onClick={() => navigateTo(n)}
                                     onKeyDown={(e) => e.key === "Enter" && navigateTo(n)}
                                     className={cn(
-                                        "relative w-full grid grid-cols-[1.25rem_2rem_minmax(0,1fr)_6rem] items-center gap-3 px-4 py-2.5 text-left cursor-pointer hover:bg-surface-2 transition-colors duration-120",
+                                        "relative w-full grid items-center gap-3 px-4 py-2.5 text-left cursor-pointer hover:bg-surface-2 transition-colors duration-120",
+                                        ROW_GRID,
                                         selected.has(n.path) && "bg-accent-soft hover:bg-accent-soft"
                                     )}
                                 >
-                                    <input
-                                        type="checkbox"
-                                        checked={selected.has(n.path)}
-                                        onClick={(e) => e.stopPropagation()}
-                                        onChange={() => toggle(n.path)}
-                                        aria-label={`Select ${n.name}`}
-                                        className="accent-[var(--accent)]"
-                                    />
-                                    <span className="text-xs text-text-subtle tabular-nums text-right">{i + 1}</span>
+                                    <span onClick={(e) => e.stopPropagation()} className="z-[1]">
+                                        <Checkbox
+                                            checked={selected.has(n.path)}
+                                            onCheckedChange={() => toggle(n.path)}
+                                            aria-label={`Select ${n.name}`}
+                                        />
+                                    </span>
+                                    <span
+                                        className="shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-text-muted"
+                                        style={{ background: `color-mix(in srgb, ${color} 14%, transparent)` }}
+                                    >
+                                        {getCategoryIcon(n.category, n.is_dir)}
+                                    </span>
                                     <span className="min-w-0">
-                                        <span className="flex items-center gap-2">
-                                            <span
-                                                className="w-2 h-2 rounded-full shrink-0"
-                                                style={{ backgroundColor: n.is_dir ? "var(--text-subtle)" : getCategoryColor(n.category) }}
-                                            />
-                                            <span className="text-sm text-text truncate" title={n.name}>
-                                                {n.name}
-                                            </span>
+                                        <span className="text-sm text-text truncate block" title={n.name}>
+                                            {n.name}
                                         </span>
                                         <span className="block text-xs text-text-subtle truncate mono mt-0.5" title={n.path}>
                                             {n.path}

@@ -1,28 +1,12 @@
-import {
-    AlignLeft,
-    Archive,
-    Code,
-    Component,
-    Disc,
-    FileKey,
-    Folder,
-    Gamepad2,
-    HardDrive,
-    Hexagon,
-    Image,
-    Music,
-    Shield,
-    ShieldAlert,
-    Trash2,
-    Video,
-} from "lucide-react";
+import { ShieldAlert, Trash2 } from "lucide-react";
 import { memo } from "react";
+import { getCategoryIcon } from "../../lib/categoryIcons";
 import { CATEGORY_LABEL, deltaClass, getCategoryColor } from "../../lib/colors";
 import { formatDelta, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { isSyntheticNode } from "../../lib/typeFilter";
 import { cn } from "../../lib/utils";
-import type { FileCategory, ScanNode } from "../../types/scan";
+import type { ScanNode } from "../../types/scan";
 
 export const LIST_ROW_HEIGHT = 44;
 
@@ -39,27 +23,6 @@ interface ListItemProps {
     isFocused?: boolean;
     rowRef?: React.RefCallback<HTMLDivElement | null>;
 }
-
-const ICON_PROPS = { size: 15, strokeWidth: 1.75 } as const;
-
-const getCategoryIcon = (category: FileCategory, isDir: boolean) => {
-    if (isDir) return <Folder {...ICON_PROPS} />;
-    switch (category) {
-        case "Video": return <Video {...ICON_PROPS} />;
-        case "Image": return <Image {...ICON_PROPS} />;
-        case "Audio": return <Music {...ICON_PROPS} />;
-        case "Document": return <AlignLeft {...ICON_PROPS} />;
-        case "Archive": return <Archive {...ICON_PROPS} />;
-        case "Code": return <Code {...ICON_PROPS} />;
-        case "System": return <Shield {...ICON_PROPS} />;
-        case "Executable": return <Hexagon {...ICON_PROPS} />;
-        case "Database": return <HardDrive {...ICON_PROPS} />;
-        case "Font": return <Component {...ICON_PROPS} />;
-        case "Game": return <Gamepad2 {...ICON_PROPS} />;
-        case "DiskImage": return <Disc {...ICON_PROPS} />;
-        default: return <FileKey {...ICON_PROPS} />;
-    }
-};
 
 const getExtBadge = (name: string): string | null => {
     const dot = name.lastIndexOf(".");
