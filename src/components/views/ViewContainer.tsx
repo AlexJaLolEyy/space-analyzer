@@ -1,8 +1,9 @@
-import { invoke } from "@tauri-apps/api/core";
 import { AnimatePresence, motion } from "framer-motion";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Profiler, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { invoke } from "../../lib/ipc";
 import { tBase } from "../../lib/motion";
-import { matchesTypeFilter } from "../../lib/typeFilter";
+import { recordRender } from "../../lib/perf";
+import { isSyntheticNode, matchesTypeFilter } from "../../lib/typeFilter";
 import { findNodeByPath, useScanStore } from "../../stores/scanStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode, SearchHit } from "../../types/scan";
@@ -42,6 +43,7 @@ export function ViewContainer() {
     const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
     const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const searchSeq = useRef(0);
+    const fetchedRef = useRef(new Set<string>());
 
     const trimmedQuery = searchQuery.trim();
 
@@ -78,16 +80,27 @@ export function ViewContainer() {
     }, [trimmedQuery, scanTree, sizeMode]);
 
     useEffect(() => {
+        fetchedRef.current.clear();
+    }, [scanTree]);
+
+    useEffect(() => {
         if (!scanTree || !currentNode?.is_dir) return;
-        if (currentNode.children.length > 0) return;
+        const path = currentNode.path;
+        const children = currentNode.children;
+        const needsRefetch =
+            children.length === 0 || (children.some(isSyntheticNode) && !fetchedRef.current.has(path));
+        if (!needsRefetch) return;
         let cancelled = false;
         void (async () => {
             try {
                 const ch = await invoke<ScanNode[]>("get_children", {
-                    path: currentNode.path,
-                    childDepth: 2,
+                    path,
+                    childDepth: 1,
                 });
-                if (!cancelled) mergeChildren(currentNode.path, ch);
+                if (!cancelled) {
+                    mergeChildren(path, ch);
+                    fetchedRef.current.add(path);
+                }
             } catch (e) {
                 console.error("get_children failed:", e);
             }
@@ -95,7 +108,7 @@ export function ViewContainer() {
         return () => {
             cancelled = true;
         };
-    }, [scanTree, currentNode?.path, currentNode?.is_dir, currentNode?.children.length, mergeChildren]);
+    }, [scanTree, currentNode?.path, currentNode?.is_dir, currentNode?.children, mergeChildren]);
 
     const chartNode = useMemo(() => {
         if (!currentNode) return null;
@@ -137,7 +150,9 @@ export function ViewContainer() {
 
     return (
         <div className="flex-1 flex flex-col w-full h-full overflow-hidden">
-            <ExploreToolbar folderPath={currentNode.path} />
+            <Profiler id="ExploreToolbar" onRender={recordRender}>
+                <ExploreToolbar folderPath={currentNode.path} />
+            </Profiler>
 
             <AnimatePresence mode="wait">
                 <motion.div
@@ -147,7 +162,11 @@ export function ViewContainer() {
                     exit={{ opacity: 0, transition: { duration: 0.12 } }}
                     className="flex-1 overflow-hidden relative surface-card m-4 flex flex-col min-h-0"
                 >
-                    {viewMode === "list" && <ListView node={filteredNode} searchMode={!!trimmedQuery} />}
+                    {viewMode === "list" && (
+                        <Profiler id="ListView" onRender={recordRender}>
+                            <ListView node={filteredNode} searchMode={!!trimmedQuery} />
+                        </Profiler>
+                    )}
                     {viewMode === "pie" && (
                         <ViewChartErrorBoundary label="Pie chart"><Suspense fallback={null}>
                             <PieChartView node={chartNode} /></Suspense>

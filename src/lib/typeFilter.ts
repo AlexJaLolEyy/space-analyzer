@@ -19,3 +19,7 @@ export function matchesTypeFilter(node: ScanNode, category: string, ext: string 
 export function filterActive(category: string, ext: string | null): boolean {
     return category !== "all" || ext !== null;
 }
+
+export function isSyntheticNode(node: ScanNode): boolean {
+    return node.path.includes(".space-analyzer");
+}
