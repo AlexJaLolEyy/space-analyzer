@@ -84,26 +84,6 @@ fn delete_one(canonical: &Path, permanent: bool) -> Result<(), AppError> {
 static DELETE_LOCK: Mutex<()> = Mutex::new(());
 
 #[tauri::command]
-pub async fn delete_item(
-    app_state: State<'_, Mutex<crate::AppState>>,
-    session: State<'_, ScanSession>,
-    path: String,
-    permanent: bool,
-) -> Result<(), AppError> {
-    let scan_root = app_state.lock().unwrap_or_else(|e| e.into_inner()).scan_root.clone();
-    let session = session.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || {
-        let _delete_guard = DELETE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let canonical = validate_delete_path(&path, scan_root.as_ref())?;
-        delete_one(&canonical, permanent)?;
-        let _ = session.with_arena_mut(|a| a.remove_path(&path));
-        Ok(())
-    })
-    .await
-    .map_err(|e| AppError::Internal { message: e.to_string() })?
-}
-
-#[tauri::command]
 pub async fn delete_items(
     app_state: State<'_, Mutex<crate::AppState>>,
     session: State<'_, ScanSession>,

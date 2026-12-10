@@ -15,7 +15,7 @@ function BarTooltip({ active, payload, fmt }: any) {
     if (!active || !payload || payload.length === 0) return null;
     const d = payload[0].payload;
     return (
-        <div className="glass p-3 rounded-xl border-border/50 text-sm max-w-50 shadow-lg">
+        <div className="frost shadow-pop p-3 rounded-lg border-border/50 text-sm max-w-50">
             <p className="font-semibold truncate" title={d.name}>{d.name}</p>
             <p className="text-muted-foreground">{fmt(d.value)}</p>
             {d.file_count > 0 && (

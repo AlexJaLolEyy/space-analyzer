@@ -28,18 +28,6 @@ export function formatDelta(delta: number, fmt: (b: number, d?: number) => strin
     return `${delta < 0 ? "−" : "+"}${fmt(Math.abs(delta), 1)}`;
 }
 
-export function formatRelativeDate(timestamp: number | null): string {
-    if (!timestamp) return "Unknown";
-    const now = Date.now();
-    const diffMs = now - (timestamp * 1000); // timestamps are seconds
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    if (diffDays < 1) return "Today";
-    if (diffDays === 1) return "Yesterday";
-    if (diffDays < 30) return `${diffDays}d ago`;
-    if (diffDays < 365) return `${Math.floor(diffDays / 30)}mo ago`;
-    return `${Math.floor(diffDays / 365)}y ago`;
-}
-
 /** "just now", "5 min ago", "3 h ago", "2 d ago" for an epoch-millisecond timestamp. */
 export function timeAgo(epochMs: number): string {
     const s = Math.max(0, Math.floor((Date.now() - epochMs) / 1000));

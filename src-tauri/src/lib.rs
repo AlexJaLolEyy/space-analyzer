@@ -83,9 +83,7 @@ pub fn run() {
             commands::tree_api::get_top_folders,
             commands::tree_api::get_extension_stats,
             commands::tree_api::get_treemap,
-            commands::tree_api::get_biggest_changes,
             commands::tree_api::get_changes_summary,
-            commands::tree_api::get_dashboard_stats,
             commands::tree_api::get_export_subtree,
             commands::tree_api::export_scan,
             commands::cleanup::get_cleanup_categories,
@@ -104,7 +102,6 @@ pub fn run() {
             commands::shell::set_explorer_integration,
             commands::shell::take_launch_path,
             commands::shell::show_properties,
-            commands::file_ops::delete_item,
             commands::file_ops::delete_items,
             commands::duplicates::find_duplicates,
             commands::duplicates::cancel_duplicate_scan
