@@ -16,7 +16,10 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 
 type Tab = "files" | "folders";
 
-const CATEGORIES = ["Video", "Image", "Audio", "Archive", "Document", "Code", "Executable", "System", "Database", "Font", "Other"];
+const CATEGORIES = [
+    "Video", "Image", "Audio", "Archive", "Document", "Code", "Executable", "System", "Database", "Font", "Game",
+    "DiskImage", "Other",
+];
 const MIN_SIZES: { label: string; bytes: number }[] = [
     { label: "Any size", bytes: 0 },
     { label: "> 10 MB", bytes: 10 * 1024 ** 2 },

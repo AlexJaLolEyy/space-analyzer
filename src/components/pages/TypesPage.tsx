@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
-import { getCategoryColor } from "../../lib/colors";
+import { CATEGORY_LABEL, categoryBarBackground, getCategoryColor, sortCategoriesOtherLast } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { useSizeMode } from "../../lib/nodeSize";
 import { cn } from "../../lib/utils";
@@ -35,7 +35,7 @@ export function TypesPage() {
     );
     const { data: extsData } = useCachedInvoke<ExtStat[]>("get_extension_stats", { n: 500 }, { enabled: !!root });
 
-    const categories = categoriesData ?? [];
+    const categories = useMemo(() => sortCategoriesOtherLast(categoriesData ?? []), [categoriesData]);
     const exts = extsData ?? [];
 
     const catTotal = categories.reduce((a, c) => a + c.size, 0);
@@ -85,7 +85,7 @@ export function TypesPage() {
                             <span className="flex items-center justify-between gap-3 text-sm">
                                 <span className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full" style={{ background: getCategoryColor(c.category as FileCategory) }} />
-                                    {c.category}
+                                    {CATEGORY_LABEL[c.category as FileCategory] ?? c.category}
                                 </span>
                                 <span className="tabular-nums">{fmt(c.size)}</span>
                             </span>
@@ -94,7 +94,7 @@ export function TypesPage() {
                                     className="block h-full rounded-full"
                                     style={{
                                         width: `${catTotal > 0 ? (c.size / catTotal) * 100 : 0}%`,
-                                        background: getCategoryColor(c.category as FileCategory),
+                                        background: categoryBarBackground(c.category as FileCategory),
                                     }}
                                 />
                             </span>

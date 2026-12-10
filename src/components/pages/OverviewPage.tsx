@@ -1,8 +1,16 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { useMemo } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { useScanDrive } from "../../hooks/useScanDrive";
-import { getCategoryColor } from "../../lib/colors";
+import {
+    CATEGORY_LABEL,
+    categoryBarBackground,
+    deltaClass,
+    getCategoryColor,
+    sortCategoriesOtherLast,
+    usageTextClass,
+} from "../../lib/colors";
+import { cn } from "../../lib/utils";
 import { formatDelta, timeAgo, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useInsightsStore } from "../../stores/insightsStore";
@@ -10,6 +18,7 @@ import { useScanStore } from "../../stores/scanStore";
 import { useUiStore } from "../../stores/uiStore";
 import type { ChangesSummary, FileCategory, ScanNode } from "../../types/scan";
 import { Button } from "../ui/Button";
+import { Tooltip } from "../ui/Tooltip";
 import { Card } from "../ui/Card";
 import { PageHeader } from "../ui/PageHeader";
 import { Stat } from "../ui/Stat";
@@ -54,7 +63,10 @@ export function OverviewPage() {
         { enabled: !!root, deltasVersion }
     );
 
-    const categories = categoriesData ?? [];
+    const categories = useMemo(
+        () => sortCategoriesOtherLast(categoriesData ?? []),
+        [categoriesData]
+    );
     const topFiles = topFilesData ?? [];
     const cleanupBytes = useMemo(() => {
         if (!cleanupCats) return null;
@@ -83,6 +95,7 @@ export function OverviewPage() {
     // scale category sizes so on-disk mode and rounding never overflow the bar
     const catScale = catTotal > 0 ? scanned / catTotal : 1;
     const pctOf = (n: number) => (barTotal > 0 ? (n / barTotal) * 100 : 0);
+    const freePct = capacity > 0 ? (free / capacity) * 100 : 0;
 
     const openFolder = (path: string) => {
         navigateToAbsolutePath(path);
@@ -96,7 +109,7 @@ export function OverviewPage() {
     const reclaimable = (cleanupBytes ?? 0) + (duplicatesWasted ?? 0);
 
     return (
-        <div className="flex-1 flex flex-col min-h-0 overflow-y-auto">
+        <div className="flex-1 flex flex-col min-h-0 overflow-y-auto max-w-6xl w-full mx-auto">
             <PageHeader
                 title="Overview"
                 description={drive?.name || drive?.mount_point || scanTree.name}
@@ -106,7 +119,7 @@ export function OverviewPage() {
                     </Button>
                 }
             />
-            <div className="px-6 pb-8 flex flex-col gap-4 max-w-6xl w-full">
+            <div className="px-6 pb-8 flex flex-col gap-4 w-full">
                 <Card className="gap-5">
                     <div className="flex flex-wrap gap-x-10 gap-y-3">
                         <Stat
@@ -117,7 +130,18 @@ export function OverviewPage() {
                         />
                         <Stat size="lg" label="Files" value={scanTree.file_count.toLocaleString()} />
                         <Stat size="lg" label="Folders in root" value={folderCount.toLocaleString()} />
-                        {capacity > 0 && <Stat size="lg" label="Free" value={fmt(free)} />}
+                        {capacity > 0 && (
+                            <Stat
+                                size="lg"
+                                label="Free"
+                                value={fmt(free)}
+                                hint={
+                                    <span className={cn("font-medium tabular-nums", usageTextClass(100 - freePct))}>
+                                        {freePct.toFixed(0)}% free
+                                    </span>
+                                }
+                            />
+                        )}
                     </div>
 
                     <div className="flex flex-col gap-2">
@@ -125,8 +149,11 @@ export function OverviewPage() {
                             {categories.map((c) => (
                                 <div
                                     key={c.category}
-                                    title={`${c.category}: ${fmt(c.size * catScale)}`}
-                                    style={{ width: `${pctOf(c.size * catScale)}%`, background: getCategoryColor(c.category as FileCategory) }}
+                                    title={`${CATEGORY_LABEL[c.category as FileCategory] ?? c.category}: ${fmt(c.size * catScale)}`}
+                                    style={{
+                                        width: `${pctOf(c.size * catScale)}%`,
+                                        background: categoryBarBackground(c.category as FileCategory),
+                                    }}
                                 />
                             ))}
                             {notScanned > 0 && (
@@ -140,7 +167,8 @@ export function OverviewPage() {
                             {categories.slice(0, 6).map((c) => (
                                 <span key={c.category} className="flex items-center gap-1.5">
                                     <span className="w-2 h-2 rounded-full" style={{ background: getCategoryColor(c.category as FileCategory) }} />
-                                    {c.category} <span className="text-text tabular-nums">{fmt(c.size * catScale)}</span>
+                                    {CATEGORY_LABEL[c.category as FileCategory] ?? c.category}{" "}
+                                    <span className="text-text tabular-nums">{fmt(c.size * catScale)}</span>
                                 </span>
                             ))}
                             {notScanned > 0 && (
@@ -203,7 +231,7 @@ export function OverviewPage() {
                                 >
                                     <span className="flex items-center gap-2 text-text">
                                         <span className="w-2 h-2 rounded-full" style={{ background: getCategoryColor(c.category as FileCategory) }} />
-                                        {c.category}
+                                        {CATEGORY_LABEL[c.category as FileCategory] ?? c.category}
                                     </span>
                                     <span className="tabular-nums text-text">
                                         {fmt(c.size * catScale)}
@@ -225,7 +253,12 @@ export function OverviewPage() {
                     >
                         {changes?.since ? (
                             <div className="flex flex-col gap-2">
-                                <p className="text-xl font-semibold text-text tabular-nums">
+                                <p
+                                    className={cn(
+                                        "text-xl font-semibold tabular-nums",
+                                        changes.total_delta === 0 ? "text-text" : deltaClass(changes.total_delta)
+                                    )}
+                                >
                                     {changes.total_delta === 0 ? "No change" : formatDelta(changes.total_delta, fmt)}
                                 </p>
                                 <div className="flex flex-col gap-0.5">
@@ -238,7 +271,9 @@ export function OverviewPage() {
                                             <span className="truncate text-text" title={n.path}>
                                                 {n.name}
                                             </span>
-                                            <span className="shrink-0 tabular-nums text-text">{formatDelta(n.delta ?? 0, fmt)}</span>
+                                            <span className={cn("shrink-0 tabular-nums", deltaClass(n.delta ?? 0))}>
+                                                {formatDelta(n.delta ?? 0, fmt)}
+                                            </span>
                                         </button>
                                     ))}
                                 </div>
@@ -287,13 +322,24 @@ export function OverviewPage() {
                             <Stat label="Cleanup suggestions" value={cleanupBytes === null ? "…" : fmt(cleanupBytes)} />
                             <Stat
                                 label="Duplicates"
-                                value={duplicatesWasted === null ? "Not searched" : fmt(duplicatesWasted)}
-                                hint={
+                                value={
                                     duplicatesWasted === null ? (
-                                        <button className="underline underline-offset-2 hover:text-text" onClick={() => setPage("duplicates")}>
-                                            Search for duplicates
-                                        </button>
-                                    ) : undefined
+                                        <span className="flex items-center gap-2 text-xl font-semibold">
+                                            Not searched
+                                            <Tooltip label="Search for duplicates">
+                                                <Button
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    aria-label="Search for duplicates"
+                                                    onClick={() => setPage("duplicates")}
+                                                >
+                                                    <Search size={14} />
+                                                </Button>
+                                            </Tooltip>
+                                        </span>
+                                    ) : (
+                                        fmt(duplicatesWasted)
+                                    )
                                 }
                             />
                         </div>

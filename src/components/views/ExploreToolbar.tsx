@@ -1,5 +1,5 @@
 import { BarChartHorizontal, ChevronLeft, ChevronRight, Grid2X2, Home, LayoutList, PieChart, RefreshCw, Search, X } from "lucide-react";
-import { getCategoryColor } from "../../lib/colors";
+import { CATEGORY_LABEL, getCategoryColor } from "../../lib/colors";
 import { smartRefresh } from "../../lib/refresh";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
@@ -14,19 +14,12 @@ const VIEW_OPTIONS = [
     { value: "treemap" as const, label: <><Grid2X2 size={14} /> Map</>, title: "Treemap view (4)" },
 ];
 
-const CATEGORY_CHIPS: { id: FileCategory; label: string }[] = [
-    { id: "Video", label: "Videos" },
-    { id: "Image", label: "Images" },
-    { id: "Audio", label: "Audio" },
-    { id: "Archive", label: "Archives" },
-    { id: "Document", label: "Documents" },
-    { id: "Code", label: "Code" },
-    { id: "Executable", label: "Executables" },
-    { id: "System", label: "System" },
-    { id: "Database", label: "Databases" },
-    { id: "Font", label: "Fonts" },
-    { id: "Other", label: "Other" },
-];
+const CATEGORY_CHIPS: { id: FileCategory; label: string }[] = (
+    [
+        "Video", "Image", "Audio", "Archive", "Document", "Code", "Executable", "System", "Database", "Font", "Game",
+        "DiskImage", "Other",
+    ] as FileCategory[]
+).map((id) => ({ id, label: CATEGORY_LABEL[id] }));
 
 interface ExploreToolbarProps {
     /** Absolute path of the folder being shown, used by the refresh button. */
