@@ -18,7 +18,7 @@ function PieTooltip({ active, payload, total, fmt }: any) {
     const d = payload[0].payload;
     const pct = d.value > 0 && d.value / total < 0.01 ? "<1" : ((d.value / total) * 100).toFixed(1);
     return (
-        <div className="glass p-3 rounded-xl border-border/50 text-sm max-w-50 shadow-lg">
+        <div className="frost shadow-pop p-3 rounded-lg border-border/50 text-sm max-w-50">
             <p className="font-semibold truncate" title={d.name}>{d.name}</p>
             <p className="text-muted-foreground">{fmt(d.value)}</p>
             <p className="text-primary font-medium">{pct}%</p>
@@ -114,11 +114,9 @@ export function PieChartView({ node }: PieChartViewProps) {
                                     key={`cell-${index}`}
                                     fill={getColor(entry, index)}
                                     stroke="transparent"
-                                    className="transition-all duration-300 outline-none"
+                                    className="transition-[filter] duration-150 outline-none"
                                     style={{
                                         filter: activeIndex === index ? "brightness(1.08)" : "none",
-                                        transform: activeIndex === index ? "scale(1.02)" : "scale(1)",
-                                        transformOrigin: "center"
                                     }}
                                 />
                             ))}

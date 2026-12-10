@@ -17,9 +17,10 @@ import {
     Zap,
     type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useScanDrive } from "../../hooks/useScanDrive";
-import { useFormatBytes, timeAgo } from "../../lib/format";
+import { useFormatBytes } from "../../lib/format";
+import { TimeAgo } from "../ui/TimeAgo";
 import { refreshChanged, smartRefresh } from "../../lib/refresh";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
@@ -71,11 +72,6 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
     const [customOpen, setCustomOpen] = useState(false);
     const [customPath, setCustomPath] = useState("");
     const [refreshing, setRefreshing] = useState(false);
-    const [, tick] = useState(0);
-    useEffect(() => {
-        const id = window.setInterval(() => tick((n) => n + 1), 30_000);
-        return () => window.clearInterval(id);
-    }, []);
 
     if (!scanTree) return null;
 
@@ -159,7 +155,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             {scanInfo && (
                                 <>
                                     <br />
-                                    {scanInfo.engine} · scanned {timeAgo(scanInfo.scannedAt)}
+                                    {scanInfo.engine} · scanned <TimeAgo ts={scanInfo.scannedAt} />
                                 </>
                             )}
                         </div>
