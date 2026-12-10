@@ -309,7 +309,7 @@ pub async fn clean_category(session: State<'_, ScanSession>, id: String) -> Resu
         }
         let mut removed = 0;
         let mut failed = 0;
-        let mut dirs: Vec<String> = Vec::new();
+        let mut dirs: std::collections::HashSet<String> = std::collections::HashSet::new();
         for (p, _) in &list {
             let path = PathBuf::from(p);
             let Some(parent) = path.parent() else {
@@ -318,14 +318,12 @@ pub async fn clean_category(session: State<'_, ScanSession>, id: String) -> Resu
             };
             if remove_entry(&path) {
                 removed += 1;
-                let d = parent.to_string_lossy().to_string();
-                if !dirs.contains(&d) {
-                    dirs.push(d);
-                }
+                dirs.insert(parent.to_string_lossy().into_owned());
             } else {
                 failed += 1;
             }
         }
+        let dirs: Vec<String> = dirs.into_iter().collect();
         CleanResult { removed, failed, dirs }
     })
     .await

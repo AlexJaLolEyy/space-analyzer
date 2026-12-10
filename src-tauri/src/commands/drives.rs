@@ -7,10 +7,14 @@ pub fn list_drives() -> Vec<DriveInfo> {
     let mut drives = Vec::new();
 
     for disk in disks.list() {
-        let drive_type = match disk.kind() {
-            sysinfo::DiskKind::HDD => DriveType::HDD,
-            sysinfo::DiskKind::SSD => DriveType::SSD,
-            _ => DriveType::Unknown,
+        let drive_type = if disk.is_removable() {
+            DriveType::Removable
+        } else {
+            match disk.kind() {
+                sysinfo::DiskKind::HDD => DriveType::HDD,
+                sysinfo::DiskKind::SSD => DriveType::SSD,
+                _ => DriveType::Unknown,
+            }
         };
 
         drives.push(DriveInfo {

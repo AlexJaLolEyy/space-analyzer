@@ -21,12 +21,6 @@ impl ScanSession {
         *g = Some(arena);
     }
 
-    #[allow(dead_code)]
-    pub fn clear(&self) {
-        let mut g = self.0.write().unwrap_or_else(|e| e.into_inner());
-        *g = None;
-    }
-
     pub fn with_arena<R>(&self, f: impl FnOnce(&ScanArena) -> Result<R, String>) -> Result<R, AppError> {
         let g = self.0.read().unwrap_or_else(|e| e.into_inner());
         let arena = g

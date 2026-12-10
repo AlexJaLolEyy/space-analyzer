@@ -19,7 +19,6 @@ pub fn categorize_name(name: &str) -> FileCategory {
     }
 }
 
-#[allow(dead_code)]
 pub fn categorize_file(extension: &str) -> FileCategory {
     categorize_lower(&extension.to_lowercase())
 }
