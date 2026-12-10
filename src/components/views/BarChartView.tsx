@@ -1,11 +1,13 @@
 import { useCallback, useMemo, useRef } from "react";
 import { Bar, BarChart, Cell, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { getItemColor } from "../../lib/colors";
+import { getItemColor, getRestColor } from "../../lib/colors";
+import { isSyntheticNode } from "../../lib/typeFilter";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useScanStore } from "../../stores/scanStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode } from "../../types/scan";
+import { EmptyState } from "../ui/EmptyState";
 
 type BarRow = ScanNode & { value: number };
 
@@ -20,6 +22,7 @@ export function BarChartView({ node }: BarChartViewProps) {
     const mode = useSizeMode();
     const currentPath = useScanStore((s) => s.currentPath);
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
+    const setViewMode = useScanStore((s) => s.setViewMode);
 
     const tooltipRef = useRef<HTMLDivElement>(null);
     const nameRef = useRef<HTMLParagraphElement>(null);
@@ -32,7 +35,24 @@ export function BarChartView({ node }: BarChartViewProps) {
             .map((c) => ({ ...c, value: nodeSize(c, mode) }))
             .filter((c) => c.value > 0)
             .sort((a, b) => b.value - a.value);
-        return sorted.slice(0, 20) as BarRow[];
+        const top = sorted.slice(0, 20) as BarRow[];
+        const rest = sorted.slice(20);
+        if (rest.length > 0) {
+            const restSize = rest.reduce((a, c) => a + c.value, 0);
+            top.push({
+                name: `${rest.length} more items`,
+                path: "__more__",
+                size: restSize,
+                alloc: restSize,
+                value: restSize,
+                is_dir: false,
+                children: [],
+                file_count: rest.length,
+                category: "Other",
+                last_modified: null,
+            });
+        }
+        return top;
     }, [node.children, mode]);
     const dataRef = useRef(data);
     dataRef.current = data;
@@ -41,7 +61,12 @@ export function BarChartView({ node }: BarChartViewProps) {
     const getColor = (entry: ScanNode, index: number) => getItemColor(entry, index, chartColors);
 
     const handleClick = (target: ScanNode) => {
-        if (target?.is_dir) setCurrentPath([...currentPath, target.name]);
+        if (!target) return;
+        if (target.path === "__more__" || isSyntheticNode(target)) {
+            setViewMode("list");
+            return;
+        }
+        if (target.is_dir) setCurrentPath([...currentPath, target.name]);
     };
 
     const updateTooltip = useCallback((index: number, clientX: number, clientY: number) => {
@@ -83,6 +108,11 @@ export function BarChartView({ node }: BarChartViewProps) {
     const formatYAxis = (tickItem: string) =>
         tickItem.length > 16 ? `${tickItem.substring(0, 16)}…` : tickItem;
 
+    const total = nodeSize(node, mode);
+    if (node.children.length === 0 || total <= 0) {
+        return <EmptyState title="This folder is empty" />;
+    }
+
     return (
         <div className="flex-1 w-full h-full p-6 pt-8 pr-12 relative">
             <ResponsiveContainer width="100%" height="100%">
@@ -109,7 +139,7 @@ export function BarChartView({ node }: BarChartViewProps) {
                         {data.map((entry, index) => (
                             <Cell
                                 key={`cell-${entry.path}-${index}`}
-                                fill={getColor(entry, index)}
+                                fill={entry.path === "__more__" ? getRestColor() : getColor(entry, index)}
                                 style={{ cursor: entry.is_dir ? "pointer" : "default" }}
                             />
                         ))}
