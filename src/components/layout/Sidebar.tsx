@@ -1,51 +1,17 @@
-import {
-    ArrowUpDown,
-    Copy,
-    Download,
-    FolderOpen,
-    FolderSearch,
-    LayoutGrid,
-    Shapes,
-    HardDrive,
-    LayoutDashboard,
-    PanelLeftClose,
-    PanelLeftOpen,
-    Plus,
-    RefreshCw,
-    Settings,
-    Sparkles,
-    Zap,
-    type LucideIcon,
-} from "lucide-react";
+import { Download, FolderOpen, FolderSearch, HardDrive, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Settings, Zap, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useScanDrive } from "../../hooks/useScanDrive";
 import { useFormatBytes } from "../../lib/format";
 import { TimeAgo } from "../ui/TimeAgo";
 import { refreshChanged, smartRefresh } from "../../lib/refresh";
 import { usageFill } from "../../lib/colors";
+import { NAV_ITEMS } from "../../lib/nav";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
-import { useUiStore, type Page } from "../../stores/uiStore";
+import { useUiStore } from "../../stores/uiStore";
 import { Button } from "../ui/Button";
 import { Popover } from "../ui/Popover";
 import { Tooltip } from "../ui/Tooltip";
-
-export interface NavItem {
-    id: Page;
-    label: string;
-    icon: LucideIcon;
-}
-
-/** Order here defines the Ctrl+1…n shortcuts. */
-export const NAV_ITEMS: NavItem[] = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "explore", label: "Explore", icon: FolderSearch },
-    { id: "types", label: "File types", icon: Shapes },
-    { id: "largest", label: "Largest", icon: ArrowUpDown },
-    { id: "duplicates", label: "Duplicates", icon: Copy },
-    { id: "apps", label: "Apps and games", icon: LayoutGrid },
-    { id: "cleanup", label: "Cleanup", icon: Sparkles },
-];
 
 interface SidebarProps {
     onBrowse: () => void;

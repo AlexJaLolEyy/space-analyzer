@@ -11,7 +11,8 @@ import { AppsPage } from "./components/pages/AppsPage";
 import { TypesPage } from "./components/pages/TypesPage";
 import { FirstRun } from "./components/onboarding/FirstRun";
 import { ExportDialog } from "./components/features/ExportDialog";
-import { NAV_ITEMS, Sidebar } from "./components/layout/Sidebar";
+import { Sidebar } from "./components/layout/Sidebar";
+import { NAV_ITEMS } from "./lib/nav";
 import { CleanupPage } from "./components/pages/CleanupPage";
 import { DuplicatesPage } from "./components/pages/DuplicatesPage";
 import { LargestPage } from "./components/pages/LargestPage";
@@ -291,7 +292,17 @@ export function MainWorkspace() {
             }
         };
         window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
+        const onMouseUp = (e: MouseEvent) => {
+            if (e.button === 3 && scanTree && page === "explore" && currentPath.length > 1) {
+                useScanStore.getState().setCurrentPath(currentPath.slice(0, -1));
+            }
+        };
+        window.addEventListener("mouseup", onMouseUp);
+
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            window.removeEventListener("mouseup", onMouseUp);
+        };
     }, [scanTree, currentPath, page, isScanning, commandPaletteOpen, setShowSettings, setPage, setShowExport, toggleSidebar]);
 
     if (error) {

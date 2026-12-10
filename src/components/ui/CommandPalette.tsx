@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useScanStore } from "../../stores/scanStore";
 import { useUiStore } from "../../stores/uiStore";
-import { NAV_ITEMS } from "../layout/Sidebar";
+import { NAV_ITEMS } from "../../lib/nav";
 import { useTheme } from "../theme/ThemeProvider";
 
 export interface CommandPaletteProps {
