@@ -3,17 +3,25 @@ import { lazy, Profiler, Suspense, useEffect, useMemo, useRef, useState } from "
 import { invoke } from "../../lib/ipc";
 import { tBase } from "../../lib/motion";
 import { recordRender } from "../../lib/perf";
-import { isSyntheticNode, matchesTypeFilter } from "../../lib/typeFilter";
+import { filterActive, isSyntheticNode } from "../../lib/typeFilter";
 import { findNodeByPath, useScanStore } from "../../stores/scanStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode, SearchHit } from "../../types/scan";
 import { EmptyState } from "../ui/EmptyState";
+import { Skeleton } from "../ui/Skeleton";
 import { ViewChartErrorBoundary } from "../ui/ViewChartErrorBoundary";
 import { ExploreToolbar } from "./ExploreToolbar";
 import { ListView } from "./ListView";
 const PieChartView = lazy(() => import("./PieChartView").then((m) => ({ default: m.PieChartView })));
 const BarChartView = lazy(() => import("./BarChartView").then((m) => ({ default: m.BarChartView })));
 const TreemapView = lazy(() => import("./TreemapView").then((m) => ({ default: m.TreemapView })));
+
+interface FilteredChild {
+    path: string;
+    size: number;
+    alloc: number;
+    count: number;
+}
 
 function hitToScanNode(h: SearchHit): ScanNode {
     return {
@@ -30,8 +38,24 @@ function hitToScanNode(h: SearchHit): ScanNode {
     };
 }
 
+function normPath(p: string) {
+    return p.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
+}
+
+function applyFolderFilter(node: ScanNode, map: Map<string, FilteredChild>): ScanNode {
+    const children = node.children
+        .map((c) => {
+            const m = map.get(normPath(c.path));
+            if (!m) return null;
+            return { ...c, size: m.size, alloc: m.alloc, file_count: m.count };
+        })
+        .filter((c): c is ScanNode => c !== null);
+    return { ...node, children };
+}
+
 export function ViewContainer() {
     const scanTree = useScanStore((s) => s.scanTree);
+    const scanVersion = useScanStore((s) => s.scanVersion);
     const currentNode = useScanStore((s) => findNodeByPath(s.scanTree, s.currentPath) ?? s.scanTree);
     const mergeChildren = useScanStore((s) => s.mergeChildren);
     const viewMode = useScanStore((s) => s.viewMode);
@@ -44,8 +68,10 @@ export function ViewContainer() {
     const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const searchSeq = useRef(0);
     const fetchedRef = useRef(new Set<string>());
+    const [filteredMap, setFilteredMap] = useState<Map<string, FilteredChild> | null>(null);
 
     const trimmedQuery = searchQuery.trim();
+    const filtering = filterActive(categoryFilter, extFilter);
 
     useEffect(() => {
         if (!scanTree) {
@@ -81,6 +107,7 @@ export function ViewContainer() {
 
     useEffect(() => {
         fetchedRef.current.clear();
+        setFilteredMap(null);
     }, [scanTree]);
 
     useEffect(() => {
@@ -110,12 +137,36 @@ export function ViewContainer() {
         };
     }, [scanTree, currentNode?.path, currentNode?.is_dir, currentNode?.children, mergeChildren]);
 
+    useEffect(() => {
+        if (!currentNode?.is_dir || !filtering || trimmedQuery) {
+            setFilteredMap(null);
+            return;
+        }
+        let cancelled = false;
+        void (async () => {
+            try {
+                const rows = await invoke<FilteredChild[]>("get_filtered_children", {
+                    path: currentNode.path,
+                    category: categoryFilter === "all" ? null : categoryFilter,
+                    ext: extFilter,
+                });
+                if (cancelled) return;
+                setFilteredMap(new Map(rows.map((r) => [normPath(r.path), r])));
+            } catch (e) {
+                console.error("get_filtered_children failed:", e);
+            }
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [currentNode?.path, categoryFilter, extFilter, scanVersion, filtering, trimmedQuery, currentNode?.is_dir]);
+
     const chartNode = useMemo(() => {
         if (!currentNode) return null;
-        if (categoryFilter === "all" && extFilter === null) return currentNode;
-        const children = currentNode.children.filter((c) => matchesTypeFilter(c, categoryFilter, extFilter));
-        return { ...currentNode, children };
-    }, [currentNode, categoryFilter, extFilter]);
+        if (trimmedQuery) return currentNode;
+        if (!filtering || !filteredMap) return currentNode;
+        return applyFolderFilter(currentNode, filteredMap);
+    }, [currentNode, filtering, trimmedQuery, filteredMap]);
 
     const listVirtualNode = useMemo((): ScanNode | null => {
         if (!currentNode || !scanTree) return null;
@@ -134,15 +185,13 @@ export function ViewContainer() {
                 protected: false,
             };
         }
-        const children =
-            categoryFilter === "all" && extFilter === null
-                ? currentNode.children
-                : currentNode.children.filter((c) => matchesTypeFilter(c, categoryFilter, extFilter));
-        return { ...currentNode, children };
-    }, [currentNode, scanTree, trimmedQuery, searchHits, categoryFilter, extFilter]);
-
+        if (!filtering) return currentNode;
+        if (!filteredMap) return currentNode;
+        return applyFolderFilter(currentNode, filteredMap);
+    }, [currentNode, scanTree, trimmedQuery, searchHits, filtering, filteredMap]);
 
     const filteredNode = listVirtualNode;
+    const chartSuspense = <Skeleton className="m-4 flex-1 min-h-[200px]" />;
 
     if (!scanTree || !currentNode || !filteredNode || !chartNode) {
         return <EmptyState title="No data to display" description="Run a scan first." />;
@@ -159,41 +208,48 @@ export function ViewContainer() {
                     key={viewMode}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1, transition: tBase }}
-                    exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                    exit={{ opacity: 0, transition: { duration: 0.14 } }}
                     className="flex-1 overflow-hidden relative surface-card m-4 flex flex-col min-h-0"
                 >
-                    {viewMode === "list" && (
-                        <Profiler id="explore-list" onRender={recordRender}>
-                            <ListView node={filteredNode} searchMode={!!trimmedQuery} />
-                        </Profiler>
-                    )}
-                    {viewMode === "pie" && (
-                        <Profiler id="explore-pie" onRender={recordRender}>
-                            <ViewChartErrorBoundary label="Pie chart">
-                                <Suspense fallback={null}>
-                                    <PieChartView node={chartNode} />
-                                </Suspense>
-                            </ViewChartErrorBoundary>
-                        </Profiler>
-                    )}
-                    {viewMode === "bar" && (
-                        <Profiler id="explore-bar" onRender={recordRender}>
-                            <ViewChartErrorBoundary label="Bar chart">
-                                <Suspense fallback={null}>
-                                    <BarChartView node={chartNode} />
-                                </Suspense>
-                            </ViewChartErrorBoundary>
-                        </Profiler>
-                    )}
-                    {viewMode === "treemap" && (
-                        <Profiler id="explore-treemap" onRender={recordRender}>
-                            <ViewChartErrorBoundary label="Treemap">
-                                <Suspense fallback={null}>
-                                    <TreemapView node={currentNode} />
-                                </Suspense>
-                            </ViewChartErrorBoundary>
-                        </Profiler>
-                    )}
+                    <motion.div
+                        key={currentNode.path}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1, transition: { duration: 0.2 } }}
+                        className="flex-1 flex flex-col min-h-0 overflow-hidden"
+                    >
+                        {viewMode === "list" && (
+                            <Profiler id="explore-list" onRender={recordRender}>
+                                <ListView node={filteredNode} searchMode={!!trimmedQuery} />
+                            </Profiler>
+                        )}
+                        {viewMode === "pie" && (
+                            <Profiler id="explore-pie" onRender={recordRender}>
+                                <ViewChartErrorBoundary label="Pie chart">
+                                    <Suspense fallback={chartSuspense}>
+                                        <PieChartView node={chartNode} />
+                                    </Suspense>
+                                </ViewChartErrorBoundary>
+                            </Profiler>
+                        )}
+                        {viewMode === "bar" && (
+                            <Profiler id="explore-bar" onRender={recordRender}>
+                                <ViewChartErrorBoundary label="Bar chart">
+                                    <Suspense fallback={chartSuspense}>
+                                        <BarChartView node={chartNode} />
+                                    </Suspense>
+                                </ViewChartErrorBoundary>
+                            </Profiler>
+                        )}
+                        {viewMode === "treemap" && (
+                            <Profiler id="explore-treemap" onRender={recordRender}>
+                                <ViewChartErrorBoundary label="Treemap">
+                                    <Suspense fallback={chartSuspense}>
+                                        <TreemapView node={currentNode} />
+                                    </Suspense>
+                                </ViewChartErrorBoundary>
+                            </Profiler>
+                        )}
+                    </motion.div>
                 </motion.div>
             </AnimatePresence>
         </div>

@@ -83,6 +83,8 @@ pub fn run() {
             commands::tree_api::get_top_folders,
             commands::tree_api::get_extension_stats,
             commands::tree_api::get_treemap,
+            commands::tree_api::get_filtered_children,
+            commands::tree_api::get_ext_drilldown,
             commands::tree_api::get_changes_summary,
             commands::tree_api::get_export_subtree,
             commands::tree_api::export_scan,

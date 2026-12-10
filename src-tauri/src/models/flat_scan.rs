@@ -645,16 +645,109 @@ impl ScanArena {
         }
     }
 
+    pub fn ext_lower(name: &str) -> String {
+        match name.rfind('.') {
+            None => String::new(),
+            Some(i) => name[i + 1..].to_ascii_lowercase(),
+        }
+    }
+
+    pub fn file_matches_type_filter(&self, id: u32, category: Option<&str>, ext: Option<&str>) -> bool {
+        if !self.is_used(id) || self.is_dir(id) {
+            return false;
+        }
+        if let Some(cat) = category {
+            if self.category(id).name() != cat {
+                return false;
+            }
+        }
+        if let Some(ex) = ext {
+            let got = Self::ext_lower(self.name(id));
+            if ex.is_empty() {
+                if !got.is_empty() {
+                    return false;
+                }
+            } else if got != ex {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Matching-file totals below `id` (iterative DFS, no per-node allocation).
+    pub fn filtered_sum(&self, id: u32, category: Option<&str>, ext: Option<&str>) -> (u64, u64, u32) {
+        let mut stack = vec![id];
+        let mut size = 0u64;
+        let mut alloc = 0u64;
+        let mut count = 0u32;
+        while let Some(n) = stack.pop() {
+            if !self.is_used(n) {
+                continue;
+            }
+            if self.is_dir(n) {
+                for c in self.live_children(n) {
+                    stack.push(c);
+                }
+            } else if self.file_matches_type_filter(n, category, ext) {
+                size += self.size(n);
+                alloc += self.alloc_size(n);
+                count += 1;
+            }
+        }
+        (size, alloc, count)
+    }
+
     /// Pruned nested tree for the treemap. Breadth-first so the budget goes to the biggest
     /// blocks at every level; children below `min_size` (or past the budget) are grouped into
     /// one "(N others)" node per folder. `use_alloc` ranks and prunes by size on disk.
     pub fn treemap(&self, id: u32, max_depth: u32, min_size: u64, max_nodes: usize, use_alloc: bool) -> ScanNode {
+        self.treemap_inner(id, max_depth, min_size, max_nodes, use_alloc, None, None)
+    }
+
+    pub fn treemap_filtered(
+        &self,
+        id: u32,
+        max_depth: u32,
+        min_size: u64,
+        max_nodes: usize,
+        use_alloc: bool,
+        category: Option<&str>,
+        ext: Option<&str>,
+    ) -> ScanNode {
+        self.treemap_inner(id, max_depth, min_size, max_nodes, use_alloc, category, ext)
+    }
+
+    fn treemap_inner(
+        &self,
+        id: u32,
+        max_depth: u32,
+        min_size: u64,
+        max_nodes: usize,
+        use_alloc: bool,
+        category: Option<&str>,
+        ext: Option<&str>,
+    ) -> ScanNode {
+        let filtered = category.is_some() || ext.is_some();
         struct Tmp {
             id: u32,
             kids: Vec<usize>,
             others: (u32, u64, u64, u64),
         }
-        let metric = |c: u32| if use_alloc { self.alloc_size(c) } else { self.size(c) };
+        let metric = |a: &ScanArena, c: u32| if use_alloc { a.alloc_size(c) } else { a.size(c) };
+        let child_metric = |a: &ScanArena, c: u32| -> u64 {
+            if filtered {
+                if a.is_dir(c) {
+                    let (s, al, _) = a.filtered_sum(c, category, ext);
+                    if use_alloc { al } else { s }
+                } else if a.file_matches_type_filter(c, category, ext) {
+                    metric(a, c)
+                } else {
+                    0
+                }
+            } else {
+                metric(a, c)
+            }
+        };
         let mut tmp = vec![Tmp { id, kids: Vec::new(), others: (0, 0, 0, 0) }];
         let mut queue = std::collections::VecDeque::from([(0usize, 0u32)]);
         while let Some((ti, depth)) = queue.pop_front() {
@@ -663,15 +756,25 @@ impl ScanArena {
                 continue;
             }
             for c in self.live_children(nid) {
-                if tmp.len() < max_nodes && metric(c) >= min_size && metric(c) > 0 {
+                let m = child_metric(self, c);
+                if filtered && m == 0 {
+                    continue;
+                }
+                if tmp.len() < max_nodes && m >= min_size && m > 0 {
                     let k = tmp.len();
                     tmp.push(Tmp { id: c, kids: Vec::new(), others: (0, 0, 0, 0) });
                     tmp[ti].kids.push(k);
                     queue.push_back((k, depth + 1));
-                } else {
+                } else if !filtered {
                     let o = &mut tmp[ti].others;
                     o.0 += 1;
                     o.1 += self.size(c);
+                    o.2 += self.alloc_size(c);
+                    o.3 += self.file_count(c);
+                } else if m > 0 {
+                    let o = &mut tmp[ti].others;
+                    o.0 += 1;
+                    o.1 += if use_alloc { self.alloc_size(c) } else { self.size(c) };
                     o.2 += self.alloc_size(c);
                     o.3 += self.file_count(c);
                 }

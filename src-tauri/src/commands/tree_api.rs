@@ -173,17 +173,143 @@ pub async fn get_treemap(
     min_fraction: Option<f64>,
     max_nodes: Option<u32>,
     on_disk: Option<bool>,
+    category: Option<String>,
+    ext: Option<String>,
 ) -> Result<ScanNode, AppError> {
     let depth = depth.unwrap_or(3).clamp(1, 8);
     let frac = min_fraction.unwrap_or(0.0005).clamp(0.0, 0.5);
     let max_nodes = max_nodes.unwrap_or(4000).clamp(50, 50_000) as usize;
     let use_alloc = on_disk.unwrap_or(false);
+    let cat = category.filter(|c| !c.is_empty() && c != "all");
+    let ex = ext;
     session
         .read(move |a| {
             let id = a.resolve_path(&path)?;
             let total = if use_alloc { a.alloc_size(id) } else { a.size(id) };
             let min = (total as f64 * frac) as u64;
-            Ok(a.treemap(id, depth, min, max_nodes, use_alloc))
+            let cat_ref = cat.as_deref();
+            let ext_ref = ex.as_deref();
+            Ok(if cat_ref.is_none() && ext_ref.is_none() {
+                a.treemap(id, depth, min, max_nodes, use_alloc)
+            } else {
+                a.treemap_filtered(id, depth, min, max_nodes, use_alloc, cat_ref, ext_ref)
+            })
+        })
+        .await
+}
+
+#[derive(Serialize)]
+pub struct FilteredChild {
+    pub path: String,
+    pub size: u64,
+    pub alloc: u64,
+    pub count: u32,
+}
+
+#[command]
+pub async fn get_filtered_children(
+    session: State<'_, ScanSession>,
+    path: String,
+    category: Option<String>,
+    ext: Option<String>,
+) -> Result<Vec<FilteredChild>, AppError> {
+    let cat = category.filter(|c| !c.is_empty() && c != "all");
+    session.read(move |a| {
+        let id = a.resolve_path(&path)?;
+        let cat_ref = cat.as_deref();
+        let ext_ref = ext.as_deref();
+        let out: Vec<FilteredChild> = a
+            .live_children(id)
+            .collect::<Vec<_>>()
+            .into_par_iter()
+            .filter_map(|c| {
+                let (size, alloc, count) = if a.is_dir(c) {
+                    a.filtered_sum(c, cat_ref, ext_ref)
+                } else if a.file_matches_type_filter(c, cat_ref, ext_ref) {
+                    (a.size(c), a.alloc_size(c), 1)
+                } else {
+                    return None;
+                };
+                if count == 0 && size == 0 {
+                    return None;
+                }
+                Some(FilteredChild {
+                    path: a.full_path(c),
+                    size,
+                    alloc,
+                    count,
+                })
+            })
+            .collect();
+        Ok(out)
+    })
+    .await
+}
+
+#[derive(Serialize)]
+pub struct ExtFolder {
+    pub path: String,
+    pub count: u32,
+    pub size: u64,
+    pub alloc: u64,
+}
+
+#[derive(Serialize)]
+pub struct ExtDrill {
+    pub folders: Vec<ExtFolder>,
+    pub files: Vec<ScanNode>,
+    pub total_folders: u32,
+}
+
+#[command]
+pub async fn get_ext_drilldown(
+    session: State<'_, ScanSession>,
+    ext: String,
+    n: Option<u32>,
+) -> Result<ExtDrill, AppError> {
+    let take = n.unwrap_or(200).clamp(1, 500) as usize;
+    let want = ext.to_lowercase();
+    session
+        .read(move |a| {
+            let mut folder_map: HashMap<u32, (u32, u64, u64)> = HashMap::new();
+            let mut files: Vec<u32> = Vec::new();
+            for id in 0..a.len() as u32 {
+                if !a.is_used(id) || a.is_dir(id) {
+                    continue;
+                }
+                let got = ScanArena::ext_lower(a.name(id));
+                if got != want {
+                    continue;
+                }
+                files.push(id);
+                let pid = a.parent_of(id);
+                let e = folder_map.entry(pid).or_insert((0, 0, 0));
+                e.0 += 1;
+                e.1 += a.size(id);
+                e.2 += a.alloc_size(id);
+            }
+            let total_folders = folder_map.len() as u32;
+            let mut folders: Vec<ExtFolder> = folder_map
+                .into_iter()
+                .map(|(pid, (count, size, alloc))| ExtFolder {
+                    path: a.full_path(pid),
+                    count,
+                    size,
+                    alloc,
+                })
+                .collect();
+            folders.sort_by(|x, y| y.size.cmp(&x.size));
+            folders.truncate(take);
+            if files.len() > 50 {
+                files.select_nth_unstable_by(49, |&x, &y| a.size(y).cmp(&a.size(x)));
+                files.truncate(50);
+            }
+            files.sort_unstable_by(|&x, &y| a.size(y).cmp(&a.size(x)));
+            Ok(ExtDrill {
+                folders,
+                files: files.into_iter().map(|id| a.node_to_scan(id, 0)).collect(),
+                total_folders,
+            })
         })
         .await
 }
