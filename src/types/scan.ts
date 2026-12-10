@@ -83,3 +83,16 @@ export interface ExtStat {
     alloc: number;
     category: FileCategory;
 }
+
+export interface ExtFolder {
+    path: string;
+    count: number;
+    size: number;
+    alloc: number;
+}
+
+export interface ExtDrill {
+    folders: ExtFolder[];
+    files: ScanNode[];
+    total_folders: number;
+}
