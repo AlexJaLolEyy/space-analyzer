@@ -12,9 +12,12 @@
   "app": {
     "windows": [
       {
-        "title": "space-analyzer",
-        "width": 1000,
-        "height": 800,
+        "title": "Space Analyzer",
+        "width": 1200,
+        "height": 760,
+        "minWidth": 940,
+        "minHeight": 600,
+        "center": true,
         "decorations": false,
         "transparent": true
       }
