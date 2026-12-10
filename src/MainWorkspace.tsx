@@ -363,7 +363,7 @@ export function MainWorkspace() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.22 }}
+                        transition={{ duration: 0.26 }}
                         className="flex-1 flex w-full h-full min-h-0"
                     >
                         <Profiler id="Sidebar" onRender={recordRender}>

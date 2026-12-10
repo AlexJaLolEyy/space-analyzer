@@ -76,8 +76,8 @@
   --radius-chip: 6px;
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --dur-fast: 120ms;
-  --dur-base: 180ms;
-  --dur-page: 220ms;
+  --dur-base: 200ms;
+  --dur-page: 260ms;
 
   /* ─── Typography ──────────────────────────────────────────────── */
   --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;

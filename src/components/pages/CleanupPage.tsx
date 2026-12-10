@@ -4,15 +4,18 @@ import { useEffect, useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
+import { NAV_ITEMS } from "../../lib/nav";
 import { refreshChanged } from "../../lib/refresh";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { Checkbox } from "../ui/Checkbox";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
+import { Skeleton } from "../ui/Skeleton";
 
 interface CleanupItem {
     path: string;
@@ -105,12 +108,19 @@ export function CleanupPage() {
         });
 
     const total = (cats ?? []).filter((c) => c.action !== "manual").reduce((a, c) => a + c.size, 0);
+    const loading = cats === null;
+    const navIcon = NAV_ITEMS.find((n) => n.id === "cleanup")?.icon;
 
     return (
         <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
             <PageHeader
+                icon={navIcon}
                 title="Cleanup"
-                description={cats ? `${fmt(total)} could be reclaimed from known Windows locations in this scan.` : "Looking for known junk in this scan…"}
+                description={
+                    !loading
+                        ? `${fmt(total)} could be reclaimed from known Windows locations in this scan.`
+                        : "Looking for known junk in this scan…"
+                }
                 actions={
                     safeOnes.length > 0 && (
                         <Button variant="primary" disabled={busy !== null} onClick={() => void cleanAllSafe()}>
@@ -120,8 +130,12 @@ export function CleanupPage() {
                 }
             />
             <div className="flex-1 overflow-y-auto px-6 pb-6 flex flex-col gap-3">
-                {cats === null ? (
-                    <EmptyState title="Searching…" />
+                {loading ? (
+                    <>
+                        <Skeleton className="h-24" />
+                        <Skeleton className="h-24" />
+                        <Skeleton className="h-24" />
+                    </>
                 ) : cats.length === 0 ? (
                     <EmptyState
                         icon={<Sparkles size={32} />}
@@ -131,42 +145,44 @@ export function CleanupPage() {
                 ) : (
                     cats.map((c) => (
                         <div key={c.id} className="surface-card overflow-hidden">
-                            <div className="flex items-center gap-4 px-4 py-3">
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2">
-                                        <h3 className="text-sm font-medium truncate">{c.title}</h3>
+                            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 items-center px-4 py-3">
+                                <div className="min-w-0">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <h3 className="text-sm font-medium">{c.title}</h3>
                                         <Badge tone={SAFETY[c.safety].tone}>{SAFETY[c.safety].label}</Badge>
                                     </div>
-                                    <p className="text-xs text-text-muted mt-0.5">{c.description}</p>
-                                    {c.note && <p className="text-xs text-text-subtle mt-0.5">{c.note}</p>}
+                                    <p className="text-xs text-text-muted mt-0.5 text-pretty">{c.description}</p>
+                                    {c.note && <p className="text-xs text-text-subtle mt-0.5 text-pretty">{c.note}</p>}
                                 </div>
-                                <span className="text-sm tabular-nums shrink-0">{fmt(c.size)}</span>
-                                {c.action === "clean" && (
-                                    <Button
-                                        size="sm"
-                                        variant="secondary"
-                                        disabled={busy !== null}
-                                        onClick={() => (c.safety === "safe" ? void clean(c) : setConfirm(c))}
-                                    >
-                                        {busy === c.id ? "Cleaning…" : "Clean"}
-                                    </Button>
-                                )}
-                                {c.action === "list" && (
-                                    <Button size="sm" variant="secondary" onClick={() => setOpen(open === c.id ? null : c.id)}>
-                                        Review <ChevronDown size={13} className={cn("transition-transform duration-120", open === c.id && "rotate-180")} />
-                                    </Button>
-                                )}
+                                <div className="flex items-center gap-3 shrink-0">
+                                    <span className="text-sm tabular-nums">{fmt(c.size)}</span>
+                                    {c.action === "clean" && (
+                                        <Button
+                                            size="sm"
+                                            variant="secondary"
+                                            disabled={busy !== null}
+                                            onClick={() => (c.safety === "safe" ? void clean(c) : setConfirm(c))}
+                                        >
+                                            {busy === c.id ? "Cleaning…" : "Clean"}
+                                        </Button>
+                                    )}
+                                    {c.action === "list" && (
+                                        <Button size="sm" variant="secondary" onClick={() => setOpen(open === c.id ? null : c.id)}>
+                                            Review{" "}
+                                            <ChevronDown size={13} className={cn("transition-transform duration-120", open === c.id && "rotate-180")} />
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                             {c.action === "list" && open === c.id && (
                                 <div className="border-t border-border">
                                     <div className="max-h-64 overflow-y-auto">
                                         {c.items.map((i) => (
                                             <label key={i.path} className="flex items-center gap-3 px-4 h-9 text-sm hover:bg-surface-2 cursor-pointer">
-                                                <input
-                                                    type="checkbox"
+                                                <Checkbox
                                                     checked={picked.has(i.path)}
-                                                    onChange={() => togglePick(i.path)}
-                                                    className="accent-[var(--accent)]"
+                                                    onCheckedChange={() => togglePick(i.path)}
+                                                    aria-label={`Select ${i.name}`}
                                                 />
                                                 <span className="truncate flex-1" title={i.path}>
                                                     {i.name}

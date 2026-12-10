@@ -10,6 +10,7 @@ import {
     sortCategoriesOtherLast,
     usageTextClass,
 } from "../../lib/colors";
+import { NAV_ITEMS } from "../../lib/nav";
 import { cn } from "../../lib/utils";
 import { formatDelta, timeAgo, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
@@ -21,6 +22,7 @@ import { Button } from "../ui/Button";
 import { Tooltip } from "../ui/Tooltip";
 import { Card } from "../ui/Card";
 import { PageHeader } from "../ui/PageHeader";
+import { Skeleton } from "../ui/Skeleton";
 import { Stat } from "../ui/Stat";
 
 interface CategoryEntry {
@@ -107,10 +109,12 @@ export function OverviewPage() {
     };
 
     const reclaimable = (cleanupBytes ?? 0) + (duplicatesWasted ?? 0);
+    const navIcon = NAV_ITEMS.find((n) => n.id === "overview")?.icon;
 
     return (
         <div className="flex-1 flex flex-col min-h-0 overflow-y-auto max-w-6xl w-full mx-auto">
             <PageHeader
+                icon={navIcon}
                 title="Overview"
                 description={drive?.name || drive?.mount_point || scanTree.name}
                 actions={
@@ -145,6 +149,13 @@ export function OverviewPage() {
                     </div>
 
                     <div className="flex flex-col gap-2">
+                        {categoriesData === null ? (
+                            <>
+                                <Skeleton className="h-3 w-full rounded-full" />
+                                <Skeleton className="h-4 w-2/3 max-w-md" />
+                            </>
+                        ) : (
+                        <>
                         <div className="flex h-3 w-full rounded-full overflow-hidden bg-surface-2 gap-px" role="img" aria-label="Space by category">
                             {categories.map((c) => (
                                 <div
@@ -184,6 +195,8 @@ export function OverviewPage() {
                                 </span>
                             )}
                         </div>
+                        </>
+                        )}
                     </div>
                 </Card>
 

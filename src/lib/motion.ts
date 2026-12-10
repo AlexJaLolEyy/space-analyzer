@@ -7,9 +7,11 @@ export const DURATION = {
     /** hover and press */
     fast: 0.12,
     /** elements appearing */
-    base: 0.18,
+    base: 0.2,
     /** page changes */
-    page: 0.22,
+    page: 0.26,
+    /** page exit */
+    pageExit: 0.14,
 } as const;
 
 export const tFast: Transition = { duration: DURATION.fast, ease: EASE };
@@ -20,7 +22,7 @@ export const tPage: Transition = { duration: DURATION.page, ease: EASE };
 export const pageVariants: Variants = {
     initial: { opacity: 0, y: 6 },
     animate: { opacity: 1, y: 0, transition: tPage },
-    exit: { opacity: 0, y: -4, transition: { duration: DURATION.fast, ease: EASE } },
+    exit: { opacity: 0, y: -4, transition: { duration: DURATION.pageExit, ease: EASE } },
 };
 
 /** Fade used for popovers, menus and modals. */
