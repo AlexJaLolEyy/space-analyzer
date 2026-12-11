@@ -3,20 +3,15 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
 import { FolderSearch } from "lucide-react";
-import { Profiler, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Profiler, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { NavTimer } from "./components/dev/NavTimer";
 import { PerfOverlay } from "./components/dev/PerfOverlay";
 import { DriveSelector } from "./components/drive/DriveSelector";
-import { AppsPage } from "./components/pages/AppsPage";
-import { TypesPage } from "./components/pages/TypesPage";
 import { FirstRun } from "./components/onboarding/FirstRun";
 import { ExportDialog } from "./components/features/ExportDialog";
 import { Sidebar } from "./components/layout/Sidebar";
 import { NAV_ITEMS } from "./lib/nav";
-import { CleanupPage } from "./components/pages/CleanupPage";
-import { DuplicatesPage } from "./components/pages/DuplicatesPage";
-import { LargestPage } from "./components/pages/LargestPage";
-import { OverviewPage } from "./components/pages/OverviewPage";
+import { Skeleton } from "./components/ui/Skeleton";
 import { ScanProgress } from "./components/scan/ScanProgress";
 import { Button } from "./components/ui/Button";
 import { CommandPalette } from "./components/ui/CommandPalette";
@@ -35,6 +30,23 @@ import { useUiStore } from "./stores/uiStore";
 import type { DriveInfo } from "./types/drive";
 
 const VIEW_KEYS = ["list", "pie", "bar", "treemap"] as const;
+
+const OverviewPage = lazy(() => import("./components/pages/OverviewPage").then((m) => ({ default: m.OverviewPage })));
+const TypesPage = lazy(() => import("./components/pages/TypesPage").then((m) => ({ default: m.TypesPage })));
+const LargestPage = lazy(() => import("./components/pages/LargestPage").then((m) => ({ default: m.LargestPage })));
+const DuplicatesPage = lazy(() =>
+    import("./components/pages/DuplicatesPage").then((m) => ({ default: m.DuplicatesPage }))
+);
+const AppsPage = lazy(() => import("./components/pages/AppsPage").then((m) => ({ default: m.AppsPage })));
+const CleanupPage = lazy(() => import("./components/pages/CleanupPage").then((m) => ({ default: m.CleanupPage })));
+
+function PageSuspenseFallback() {
+    return (
+        <div className="flex-1 p-8">
+            <Skeleton className="h-48 w-full max-w-4xl mx-auto" />
+        </div>
+    );
+}
 
 export function MainWorkspace() {
     const { startScan, quickOpen, cancelScan, clearError, isScanning, progress, error } = useScan();
@@ -380,37 +392,39 @@ export function MainWorkspace() {
                                     className="flex-1 flex flex-col min-h-0"
                                 >
                                     <NavTimer page={page} />
-                                    {page === "overview" && (
-                                        <Profiler id="overview" onRender={recordRender}>
-                                            <OverviewPage />
-                                        </Profiler>
-                                    )}
-                                    {page === "explore" && <ViewContainer />}
-                                    {page === "types" && (
-                                        <Profiler id="types" onRender={recordRender}>
-                                            <TypesPage />
-                                        </Profiler>
-                                    )}
-                                    {page === "largest" && (
-                                        <Profiler id="largest" onRender={recordRender}>
-                                            <LargestPage />
-                                        </Profiler>
-                                    )}
-                                    {page === "duplicates" && (
-                                        <Profiler id="duplicates" onRender={recordRender}>
-                                            <DuplicatesPage />
-                                        </Profiler>
-                                    )}
-                                    {page === "apps" && (
-                                        <Profiler id="apps" onRender={recordRender}>
-                                            <AppsPage />
-                                        </Profiler>
-                                    )}
-                                    {page === "cleanup" && (
-                                        <Profiler id="cleanup" onRender={recordRender}>
-                                            <CleanupPage />
-                                        </Profiler>
-                                    )}
+                                    <Suspense fallback={<PageSuspenseFallback />}>
+                                        {page === "overview" && (
+                                            <Profiler id="overview" onRender={recordRender}>
+                                                <OverviewPage />
+                                            </Profiler>
+                                        )}
+                                        {page === "explore" && <ViewContainer />}
+                                        {page === "types" && (
+                                            <Profiler id="types" onRender={recordRender}>
+                                                <TypesPage />
+                                            </Profiler>
+                                        )}
+                                        {page === "largest" && (
+                                            <Profiler id="largest" onRender={recordRender}>
+                                                <LargestPage />
+                                            </Profiler>
+                                        )}
+                                        {page === "duplicates" && (
+                                            <Profiler id="duplicates" onRender={recordRender}>
+                                                <DuplicatesPage />
+                                            </Profiler>
+                                        )}
+                                        {page === "apps" && (
+                                            <Profiler id="apps" onRender={recordRender}>
+                                                <AppsPage />
+                                            </Profiler>
+                                        )}
+                                        {page === "cleanup" && (
+                                            <Profiler id="cleanup" onRender={recordRender}>
+                                                <CleanupPage />
+                                            </Profiler>
+                                        )}
+                                    </Suspense>
                                 </motion.div>
                             </AnimatePresence>
                         </div>

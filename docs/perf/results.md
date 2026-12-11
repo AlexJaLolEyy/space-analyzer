@@ -32,6 +32,28 @@ dist/assets/index-Yd9TFCsg.js             595.21 kB │ gzip: 181.84 kB
 
 TODO(user): Run `bun tauri dev`, toggle overlay with Ctrl+Shift+P, navigate all pages, scroll Explore list, paste Navigation/Renders/FPS summary here.
 
-## After (v2.2)
+## After (v2.2 @ pending commit)
 
-*(filled in at end of upgrade pass)*
+| Metric | Before | After | Delta |
+|--------|--------|-------|-------|
+| Typecheck | 5.78 s | ~0.62 s | faster |
+| Frontend build | 5.15 s | ~1.2 s | faster |
+| Main JS chunk | 595 kB | 607 kB | +12 kB (more chunks split out) |
+| Total JS assets | 976 KiB | ~1.12 MiB | split across lazy page chunks |
+| CSS | 51.8 KiB | 51.5 KiB | ~same |
+| Release build | 260.8 s | 282.1 s | +8% (full Tauri 2.13 rebuild) |
+| `space-analyzer.exe` | 14.7 MiB | 14.7 MiB | same |
+
+Lazy route chunks now include separate bundles for Overview, Types, Largest, Duplicates, Apps, and Cleanup (see latest `bun run build` output).
+
+### UI / PerfOverlay
+
+TODO(user): Re-run overlay after upgrade; paste Navigation/Renders/FPS summary.
+
+### Release profile experiment
+
+`codegen-units = 1` / `lto = fat` not applied (left at thin LTO / 4 units).
+
+### React Compiler
+
+Not enabled in repo; evaluate separately if desired.

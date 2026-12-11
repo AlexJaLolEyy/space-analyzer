@@ -83,7 +83,14 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                         </span>
                         <span className="text-xs text-text-muted">{building ? "Finishing up…" : progress ? "Reading…" : "Starting…"}</span>
                     </div>
-                    <div className="relative h-1.5 rounded-full bg-surface-3 overflow-hidden">
+                    <div
+                        className="relative h-1.5 rounded-full bg-surface-3 overflow-hidden"
+                        role="progressbar"
+                        aria-label="Scan progress"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={known || building ? (building ? 100 : Math.floor(pct)) : undefined}
+                    >
                         {known || building ? (
                             <div
                                 className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"

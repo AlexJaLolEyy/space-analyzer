@@ -43,7 +43,7 @@ export function Tooltip({ label, shortcut, children, side = "top", className }: 
         place();
         const show = window.setTimeout(() => setVisible(true), SHOW_MS);
         const onScroll = () => place();
-        window.addEventListener("scroll", onScroll, true);
+        window.addEventListener("scroll", onScroll, { passive: true, capture: true });
         window.addEventListener("resize", place);
         return () => {
             window.clearTimeout(show);

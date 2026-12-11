@@ -309,7 +309,8 @@ fn hash_buckets(
             }
         }
         stop2.store(true, Ordering::Relaxed);
-        if let Some(m) = mon2.take() {
+        let monitor = mon2.take();
+        if let Some(m) = monitor {
             let _ = m.join();
         }
     }

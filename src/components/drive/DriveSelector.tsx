@@ -69,8 +69,15 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
 
     useEffect(() => {
         if (!isTauri) return;
-        invoke<RecentScan[]>("list_recent_scans").then(setRecent).catch(() => {});
-        invoke<QuickFolder[]>("list_quick_folders").then(setFolders).catch(() => {});
+        void Promise.all([
+            invoke<RecentScan[]>("list_recent_scans"),
+            invoke<QuickFolder[]>("list_quick_folders"),
+        ])
+            .then(([recentScans, quick]) => {
+                setRecent(recentScans);
+                setFolders(quick);
+            })
+            .catch(() => {});
     }, []);
 
     const restartTurbo = async () => {

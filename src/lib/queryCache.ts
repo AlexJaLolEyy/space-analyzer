@@ -28,7 +28,10 @@ export function useCachedInvoke<T>(
 ) {
     const scanVersion = useScanStore((s) => s.scanVersion);
     const enabled = opts?.enabled ?? true;
+    const argsKey = JSON.stringify(args ?? {});
     const key = cacheKey(cmd, args, scanVersion, opts?.deltasVersion);
+    const argsRef = useRef(args);
+    argsRef.current = args;
 
     const [data, setData] = useState<T | null>(() => {
         const hit = cache.get(key);
@@ -43,7 +46,7 @@ export function useCachedInvoke<T>(
         setLoading(true);
         setError(null);
         try {
-            const result = await invoke<T>(cmd, args);
+            const result = await invoke<T>(cmd, argsRef.current);
             if (mySeq !== seq.current) return result;
             cache.set(key, { data: result });
             setData(result);
@@ -54,7 +57,7 @@ export function useCachedInvoke<T>(
         } finally {
             if (mySeq === seq.current) setLoading(false);
         }
-    }, [cmd, args, key]);
+    }, [cmd, key]);
 
     useEffect(() => {
         if (!enabled) {
@@ -72,7 +75,7 @@ export function useCachedInvoke<T>(
         let cancelled = false;
         setLoading(true);
         const mySeq = ++seq.current;
-        void invoke<T>(cmd, args)
+        void invoke<T>(cmd, argsRef.current)
             .then((result) => {
                 if (cancelled || mySeq !== seq.current) return;
                 cache.set(key, { data: result });
@@ -89,7 +92,7 @@ export function useCachedInvoke<T>(
         return () => {
             cancelled = true;
         };
-    }, [cmd, args, key, enabled]);
+    }, [cmd, argsKey, key, enabled]);
 
     return { data, loading, error, reload };
 }
