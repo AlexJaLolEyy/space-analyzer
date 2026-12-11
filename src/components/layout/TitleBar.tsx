@@ -1,5 +1,5 @@
 import { Window } from "@tauri-apps/api/window";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "motion/react";
 import { Copy, Minus, Settings, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppIcon } from "../brand/AppIcon";

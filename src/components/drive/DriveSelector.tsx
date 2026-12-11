@@ -1,5 +1,5 @@
 import { invoke } from "../../lib/ipc";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import {
     Clock,
     Cloud,

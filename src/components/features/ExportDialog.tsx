@@ -1,6 +1,6 @@
 import { invoke } from "../../lib/ipc";
 import { save } from "@tauri-apps/plugin-dialog";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { CheckCircle2, Download, FileText as FileCsv, FileJson, X } from "lucide-react";
 import { useState } from "react";
 import { useFormatBytes } from "../../lib/format";

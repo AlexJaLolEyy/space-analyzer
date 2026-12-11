@@ -5,23 +5,20 @@ use std::collections::HashMap;
 use std::path::Path;
 #[cfg(windows)]
 use std::os::windows::ffi::OsStrExt;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{LazyLock, Mutex};
 
-static CACHE: OnceLock<Mutex<HashMap<String, Option<String>>>> = OnceLock::new();
-
-fn cache() -> &'static Mutex<HashMap<String, Option<String>>> {
-    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
-}
+static CACHE: LazyLock<Mutex<HashMap<String, Option<String>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 pub fn get_cached(path: &str) -> Option<String> {
     let key = path.to_lowercase();
-    if let Ok(g) = cache().lock() {
-        if let Some(v) = g.get(&key) {
-            return v.clone();
-        }
+    if let Ok(g) = CACHE.lock()
+        && let Some(v) = g.get(&key)
+    {
+        return v.clone();
     }
     let value = load_icon(path);
-    if let Ok(mut g) = cache().lock() {
+    if let Ok(mut g) = CACHE.lock() {
         g.insert(key, value.clone());
     }
     value
@@ -72,11 +69,19 @@ fn extract_exe_icon(path: &Path) -> Option<String> {
     }
 
     let w = wide(path);
-    let mut large: HICON = 0;
-    let mut small: HICON = 0;
+    let mut large: HICON = std::ptr::null_mut();
+    let mut small: HICON = std::ptr::null_mut();
     let n = unsafe { ExtractIconExW(w.as_ptr(), 0, &mut large, &mut small, 1) };
-    let icon = if large != 0 { large } else if small != 0 { small } else if n == 0 { return None } else { 0 };
-    if icon == 0 {
+    let icon = if !large.is_null() {
+        large
+    } else if !small.is_null() {
+        small
+    } else if n == 0 {
+        return None;
+    } else {
+        std::ptr::null_mut()
+    };
+    if icon.is_null() {
         return None;
     }
 
@@ -84,8 +89,8 @@ fn extract_exe_icon(path: &Path) -> Option<String> {
         fIcon: 1,
         xHotspot: 0,
         yHotspot: 0,
-        hbmMask: 0,
-        hbmColor: 0,
+        hbmMask: std::ptr::null_mut(),
+        hbmColor: std::ptr::null_mut(),
     };
     if unsafe { GetIconInfo(icon, &mut info) } == 0 {
         unsafe { DestroyIcon(icon) };
@@ -133,7 +138,7 @@ fn extract_exe_icon(path: &Path) -> Option<String> {
     };
 
     let mut pixels = vec![0u8; width * height * 4];
-    let hdc = unsafe { GetDC(0) };
+    let hdc = unsafe { GetDC(std::ptr::null_mut()) };
     let mem = unsafe { CreateCompatibleDC(hdc) };
     let old = unsafe { SelectObject(mem, info.hbmColor) };
     let _ = unsafe { BitBlt(mem, 0, 0, width as i32, height as i32, mem, 0, 0, SRCCOPY) };
@@ -151,7 +156,7 @@ fn extract_exe_icon(path: &Path) -> Option<String> {
     unsafe {
         SelectObject(mem, old);
         DeleteDC(mem);
-        ReleaseDC(0, hdc);
+        ReleaseDC(std::ptr::null_mut(), hdc);
         DeleteObject(info.hbmColor);
         DeleteObject(info.hbmMask);
         DestroyIcon(icon);

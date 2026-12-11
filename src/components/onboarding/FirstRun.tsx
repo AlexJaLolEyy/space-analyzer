@@ -1,5 +1,5 @@
 import { invoke } from "../../lib/ipc";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { formatBytes } from "../../lib/format";
 import { popVariants, tBase } from "../../lib/motion";

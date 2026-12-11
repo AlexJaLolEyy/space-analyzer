@@ -10,10 +10,12 @@ use windows_sys::Win32::UI::Shell::{
 
 #[tauri::command]
 pub fn list_drives() -> Vec<DriveInfo> {
-    let disks = Disks::new_with_refreshed_list();
+    let disks = Disks::new_with_refreshed_list()
+        .or_else(|_| Disks::new())
+        .expect("sysinfo disks");
     let mut drives = Vec::new();
 
-    for disk in disks.list() {
+    for disk in &disks {
         let drive_type = if disk.is_removable() {
             DriveType::Removable
         } else {
@@ -54,7 +56,7 @@ pub struct QuickFolder {
 fn known_folder_path(id: &windows_sys::core::GUID) -> Option<PathBuf> {
     unsafe {
         let mut raw: *mut u16 = std::ptr::null_mut();
-        let hr = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT as u32, 0, &mut raw);
+        let hr = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT as u32, std::ptr::null_mut(), &mut raw);
         if hr != S_OK || raw.is_null() {
             return None;
         }

@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { AlertTriangle, Info, Trash2 } from "lucide-react";
 import { popVariants } from "../../lib/motion";
 import { cn } from "../../lib/utils";

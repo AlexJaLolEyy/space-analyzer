@@ -72,7 +72,7 @@ fn volume_data(file: &File) -> Result<VolumeData, String> {
     let mut ret = 0u32;
     let ok = unsafe {
         DeviceIoControl(
-            file.as_raw_handle() as isize,
+            file.as_raw_handle(),
             FSCTL_GET_NTFS_VOLUME_DATA,
             std::ptr::null(),
             0,
@@ -111,7 +111,7 @@ pub(crate) fn query_usn_journal(file: &File) -> Option<(u64, i64, i64)> {
     let mut ret = 0u32;
     let ok = unsafe {
         DeviceIoControl(
-            file.as_raw_handle() as isize,
+            file.as_raw_handle(),
             FSCTL_QUERY_USN_JOURNAL,
             std::ptr::null(),
             0,
@@ -676,7 +676,7 @@ fn read_journal(file: &File, journal_id: u64, start: i64, end: i64) -> Result<(V
         let mut ret = 0u32;
         let ok = unsafe {
             DeviceIoControl(
-                file.as_raw_handle() as isize,
+                file.as_raw_handle(),
                 FSCTL_READ_USN_JOURNAL,
                 input.as_ptr().cast(),
                 input.len() as u32,

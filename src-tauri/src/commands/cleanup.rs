@@ -85,8 +85,10 @@ fn norm_path(p: &str) -> String {
 
 fn running_browsers() -> std::collections::HashSet<&'static str> {
     let mut out = std::collections::HashSet::new();
-    let mut sys = sysinfo::System::new();
-    sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
+    let Ok(mut sys) = sysinfo::System::new() else {
+        return out;
+    };
+    let _ = sys.refresh_processes(sysinfo::ProcessesToUpdate::All, true);
     for p in sys.processes().values() {
         let name = p.name().to_string_lossy().to_lowercase();
         match name.as_str() {
@@ -115,7 +117,7 @@ fn reboot_pending() -> bool {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
     let path = wide(r"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
-    let mut h = 0isize;
+    let mut h: windows_sys::Win32::System::Registry::HKEY = std::ptr::null_mut();
     let rc = unsafe { RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.as_ptr(), 0, KEY_READ, &mut h) };
     if rc == 0 {
         unsafe { RegCloseKey(h) };
@@ -509,7 +511,13 @@ fn remove_entry(path: &Path) -> bool {
 #[cfg(windows)]
 fn empty_recycle_bin() -> bool {
     use windows_sys::Win32::UI::Shell::{SHEmptyRecycleBinW, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND};
-    let rc = unsafe { SHEmptyRecycleBinW(0, std::ptr::null(), SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND) };
+    let rc = unsafe {
+        SHEmptyRecycleBinW(
+            std::ptr::null_mut(),
+            std::ptr::null(),
+            SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND,
+        )
+    };
     // S_OK, or the "bin is already empty" result
     rc == 0 || rc == 0x8000_0001u32 as i32
 }

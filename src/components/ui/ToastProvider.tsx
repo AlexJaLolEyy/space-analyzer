@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, CheckCircle, Info, X, AlertTriangle } from "lucide-react";
 import { useToastStore } from "../../stores/toastStore";
 

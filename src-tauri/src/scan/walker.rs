@@ -111,7 +111,7 @@ fn list_dir(wide_dir: &[u16], ex: &Excluded) -> (Batch, Vec<(u32, Vec<u16>)>) {
             std::ptr::null(),
             OPEN_EXISTING,
             FILE_FLAG_BACKUP_SEMANTICS,
-            0,
+            std::ptr::null_mut(),
         )
     };
     if handle == INVALID_HANDLE_VALUE {

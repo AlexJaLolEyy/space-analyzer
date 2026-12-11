@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect } from "react"
+import { MotionConfig } from "motion/react"
+import { createContext, use, useEffect } from "react"
 import { resetColorCache } from "../../lib/colors"
 import { useSettingsStore, type Theme } from "../../stores/settingsStore"
 
@@ -51,11 +52,15 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
         resetColorCache()
     }, [baseTone, accentColor, reduceTransparency, reduceMotion])
 
-    return <ThemeProviderContext.Provider value={{ theme, setTheme }}>{children}</ThemeProviderContext.Provider>
+    return (
+        <ThemeProviderContext.Provider value={{ theme, setTheme }}>
+            <MotionConfig reducedMotion={reduceMotion ? "always" : "user"}>{children}</MotionConfig>
+        </ThemeProviderContext.Provider>
+    )
 }
 
 export const useTheme = () => {
-    const context = useContext(ThemeProviderContext)
+    const context = use(ThemeProviderContext)
     if (context === undefined) throw new Error("useTheme must be used within a ThemeProvider")
     return context
 }

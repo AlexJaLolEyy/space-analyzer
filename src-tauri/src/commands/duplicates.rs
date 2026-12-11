@@ -177,9 +177,10 @@ fn collect_buckets(session: &ScanSession, min_size: u64) -> Result<(Vec<Vec<File
 fn io_threads(root: &str) -> usize {
     use sysinfo::{DiskKind, Disks};
     let lower = root.to_lowercase();
-    let disks = Disks::new_with_refreshed_list();
+    let disks = Disks::new_with_refreshed_list()
+        .or_else(|_| Disks::new())
+        .expect("sysinfo disks");
     let hdd = disks
-        .list()
         .iter()
         .filter(|d| lower.starts_with(&d.mount_point().to_string_lossy().to_lowercase()))
         .max_by_key(|d| d.mount_point().as_os_str().len())

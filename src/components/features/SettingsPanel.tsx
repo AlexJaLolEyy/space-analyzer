@@ -1,5 +1,5 @@
 import { invoke } from "../../lib/ipc";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { CalendarClock, FolderX, Info, Palette, Plus, Plug, Ruler, ScanLine, Trash2, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatBytes } from "../../lib/format";

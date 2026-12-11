@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { lazy, Profiler, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "../../lib/ipc";
 import { tBase } from "../../lib/motion";

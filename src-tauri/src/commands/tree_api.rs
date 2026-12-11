@@ -343,7 +343,7 @@ pub async fn get_category_breakdown(
             let mut v: Vec<CategoryBreakdownEntry> = FileCategory::ALL
                 .iter()
                 .zip(a.cat_totals().iter())
-                .filter(|(_, &s)| s > 0)
+                .filter(|&(_, &s)| s > 0)
                 .map(|(c, &s)| CategoryBreakdownEntry {
                     category: c.name().to_string(),
                     size: s,

@@ -1,4 +1,4 @@
-import type { Transition, Variants } from "framer-motion";
+import type { Transition, Variants } from "motion/react";
 
 /** Shared motion values. No springs that overshoot. */
 export const EASE = [0.2, 0, 0, 1] as const;

@@ -528,7 +528,7 @@ mod reg {
     }
 
     fn open(root: Root, path: &str) -> Option<HKEY> {
-        let mut h: HKEY = 0;
+        let mut h: HKEY = std::ptr::null_mut();
         let rc = unsafe { RegOpenKeyExW(root, wide(path).as_ptr(), 0, KEY_READ, &mut h) };
         (rc == 0).then_some(h)
     }

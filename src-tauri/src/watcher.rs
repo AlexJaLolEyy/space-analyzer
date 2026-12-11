@@ -170,10 +170,10 @@ pub fn start(app: AppHandle, session: ScanSession, root: &str) -> Result<Watch, 
         while !flag.load(Ordering::Relaxed) {
             std::thread::sleep(FLUSH_EVERY);
             // a refresh or rescan replaced the arena: earlier differences are resolved
-            let gen = session.with_arena(|a| Ok(a.generation())).unwrap_or(0);
-            if gen != last_gen {
+            let r#gen = session.with_arena(|a| Ok(a.generation())).unwrap_or(0);
+            if r#gen != last_gen {
                 reported.clear();
-                last_gen = gen;
+                last_gen = r#gen;
             }
             let batch: Vec<PathBuf> = {
                 let mut g = pending.lock().unwrap_or_else(|e| e.into_inner());

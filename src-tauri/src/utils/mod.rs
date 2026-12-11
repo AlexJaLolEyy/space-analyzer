@@ -11,7 +11,7 @@ pub fn is_admin() -> bool {
         use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
         unsafe {
-            let mut token: HANDLE = 0;
+            let mut token: HANDLE = std::ptr::null_mut();
             if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) != 0 {
                 let mut elevation: TOKEN_ELEVATION = std::mem::zeroed();
                 let mut size = std::mem::size_of::<TOKEN_ELEVATION>() as u32;
@@ -62,7 +62,7 @@ pub fn relaunch_as_admin(path: Option<&str>) {
 
         unsafe {
             let result = ShellExecuteW(
-                0,
+                std::ptr::null_mut(),
                 verb_wide.as_ptr(),
                 exe_path_wide.as_ptr(),
                 params_wide.as_ptr(),
