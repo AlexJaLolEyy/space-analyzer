@@ -552,10 +552,12 @@ pub async fn clean_category(session: State<'_, ScanSession>, id: String) -> Resu
 
     tauri::async_runtime::spawn_blocking(move || {
         if cat_id == "recycle" {
+            let (_bytes, item_count) = recycle_bin_stats();
+            let n = item_count as usize;
             let ok = empty_recycle_bin();
             return CleanResult {
-                removed: if ok { list.len() } else { 0 },
-                failed: if ok { 0 } else { list.len().max(1) },
+                removed: if ok { n } else { 0 },
+                failed: if ok { 0 } else { n.max(1) },
                 dirs: Vec::new(),
             };
         }

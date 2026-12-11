@@ -11,7 +11,8 @@
 | refresh.ts childDepth 2 | **skip (conflicts)** | v2.1 refresh path spec |
 | Overview/Cleanup reclaimable sum | **skip (conflicts)** | v2.1 overview semantics |
 | protected_path drift / README | **ask user** | Doc + DRY cleanup |
-| recycle removed count / cleanup tests | **ask user** | Correctness vs scope |
+| recycle removed count | **fix** | `recycle_bin_stats` item count before empty |
+| cleanup safety tests | **ask user** | Scope |
 | useDrives dedup / Settings selectors | **defer** | Larger refactors |
 | startTransition on setPage | **defer** | Measure first with PerfOverlay |
 
