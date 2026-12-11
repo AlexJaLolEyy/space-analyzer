@@ -32,7 +32,7 @@ dist/assets/index-Yd9TFCsg.js             595.21 kB │ gzip: 181.84 kB
 
 TODO(user): Run `bun tauri dev`, toggle overlay with Ctrl+Shift+P, navigate all pages, scroll Explore list, paste Navigation/Renders/FPS summary here.
 
-## After (v2.2 @ pending commit)
+## After (v2.2 @ 707f56a)
 
 | Metric | Before | After | Delta |
 |--------|--------|-------|-------|
