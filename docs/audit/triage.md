@@ -16,4 +16,4 @@
 | useDrives dedup / Settings selectors | **defer** | Larger refactors |
 | startTransition on setPage | **defer** | Measure first with PerfOverlay |
 
-Skills installed under `.agents/skills/` (not committed). `b-web-design-guidelines.md` pending if background audit completes; interim coverage in `a-impeccable-critique.md` and `c-vercel-react-best-practices.md`.
+Skills installed under `.agents/skills/` (not committed). `b-web-design-guidelines.md` committed; high-severity non-conflicting items (window/sidebar names, toast live region, confirm dialog semantics, cleanup confirms, `color-scheme`, scan status live) addressed in follow-up commit. Remaining: ListView listbox, focus traps on Settings/Export, spec-conflicting placeholder/checkbox duplicates.

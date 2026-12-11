@@ -81,7 +81,9 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                         <span className="text-5xl font-semibold text-text tabular-nums leading-none">
                             {known ? `${Math.floor(pct)}%` : building ? "100%" : "—"}
                         </span>
-                        <span className="text-xs text-text-muted">{building ? "Finishing up…" : progress ? "Reading…" : "Starting…"}</span>
+                        <span className="text-xs text-text-muted" aria-live="polite">
+                            {building ? "Finishing up…" : progress ? "Reading…" : "Starting…"}
+                        </span>
                     </div>
                     <div
                         className="relative h-1.5 rounded-full bg-surface-3 overflow-hidden"

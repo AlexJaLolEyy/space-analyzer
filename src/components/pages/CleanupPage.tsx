@@ -53,6 +53,7 @@ export function CleanupPage() {
     const addToast = useToastStore((s) => s.addToast);
     const scanTree = useScanStore((s) => s.scanTree);
     const [confirm, setConfirm] = useState<CleanupCategory | null>(null);
+    const [confirmAllSafe, setConfirmAllSafe] = useState(false);
     const [busy, setBusy] = useState<string | null>(null);
     const [open, setOpen] = useState<string | null>(null);
     const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -91,6 +92,7 @@ export function CleanupPage() {
     const safeOnes = (cats ?? []).filter((c) => c.safety === "safe" && c.action === "clean");
     const safeTotal = safeOnes.reduce((a, c) => a + c.size, 0);
     const cleanAllSafe = async () => {
+        setConfirmAllSafe(false);
         for (const c of safeOnes) await clean(c);
     };
 
@@ -123,7 +125,7 @@ export function CleanupPage() {
                 }
                 actions={
                     safeOnes.length > 0 && (
-                        <Button variant="primary" disabled={busy !== null} onClick={() => void cleanAllSafe()}>
+                        <Button variant="primary" disabled={busy !== null} onClick={() => setConfirmAllSafe(true)}>
                             Clean all safe ({fmt(safeTotal)})
                         </Button>
                     )
@@ -161,7 +163,7 @@ export function CleanupPage() {
                                             size="sm"
                                             variant="secondary"
                                             disabled={busy !== null}
-                                            onClick={() => (c.safety === "safe" ? void clean(c) : setConfirm(c))}
+                                            onClick={() => setConfirm(c)}
                                         >
                                             {busy === c.id ? "Cleaning…" : "Clean"}
                                         </Button>
@@ -210,9 +212,19 @@ export function CleanupPage() {
                 message={confirm ? `${fmt(confirm.size)} will be removed permanently.${confirm.note ? `\n\n${confirm.note}` : ""}` : ""}
                 confirmLabel="Clean"
                 variant="warning"
-                isLoading={false}
+                isLoading={busy === confirm?.id}
                 onConfirm={() => confirm && void clean(confirm)}
                 onCancel={() => setConfirm(null)}
+            />
+            <ConfirmModal
+                isOpen={confirmAllSafe}
+                title="Clean all safe categories?"
+                message={`${fmt(safeTotal)} across ${safeOnes.length} categories will be removed permanently. This cannot be undone.`}
+                confirmLabel="Clean all"
+                variant="warning"
+                isLoading={busy !== null}
+                onConfirm={() => void cleanAllSafe()}
+                onCancel={() => setConfirmAllSafe(false)}
             />
         </div>
     );

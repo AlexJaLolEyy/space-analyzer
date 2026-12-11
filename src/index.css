@@ -12,6 +12,7 @@
 */
 
 :root {
+  color-scheme: light;
   /* ─── Surfaces: Graphite, light ("soft paper", never near-white) ── */
   --surface-0: hsl(0 0% 93%);
   --surface-1: hsl(0 0% 97%);
@@ -135,6 +136,7 @@
 
 /* ─── Dark: Graphite ───────────────────────────────────────────────── */
 .dark {
+  color-scheme: dark;
   --surface-0: hsl(0 0% 10%);
   --surface-1: hsl(0 0% 13%);
   --surface-2: hsl(0 0% 17%);

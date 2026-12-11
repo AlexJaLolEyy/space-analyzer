@@ -6,11 +6,16 @@ export function ToastProvider() {
     const { toasts, removeToast } = useToastStore();
 
     return (
-        <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+        <div
+            className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"
+            aria-live="polite"
+            aria-relevant="additions"
+        >
             <AnimatePresence>
                 {toasts.map((toast) => (
                     <motion.div
                         key={toast.id}
+                        role={toast.type === "error" ? "alert" : "status"}
                         initial={{ opacity: 0, scale: 0.9, y: 20 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -37,7 +42,9 @@ export function ToastProvider() {
                             </button>
                         )}
                         <button
+                            type="button"
                             onClick={() => removeToast(toast.id)}
+                            aria-label="Dismiss"
                             className="text-muted-foreground hover:text-foreground transition-colors p-1"
                         >
                             <X size={14} />

@@ -55,20 +55,25 @@ export function TitleBar() {
                 <div className="flex h-full items-center">
                     <ThemeToggle />
                     <button
+                        type="button"
                         onClick={() => setShowSettings(!showSettings)}
-                        title="Settings (⌘,)"
+                        aria-label="Settings"
                         className={`flex items-center justify-center w-10 h-full hover:bg-muted transition-colors ${showSettings ? "text-primary" : "text-muted-foreground hover:text-foreground"}`}
                     >
                         <Settings className="w-4 h-4" />
                     </button>
                     <button
+                        type="button"
                         onClick={handleMinimize}
+                        aria-label="Minimize"
                         className="flex items-center justify-center w-12 h-full hover:bg-muted transition-colors ml-1"
                     >
                         <Minus className="w-4 h-4" />
                     </button>
                     <button
+                        type="button"
                         onClick={handleMaximize}
+                        aria-label={isMaximized ? "Restore" : "Maximize"}
                         className="flex items-center justify-center w-12 h-full hover:bg-muted transition-colors"
                     >
                         {isMaximized ? (
@@ -78,7 +83,9 @@ export function TitleBar() {
                         )}
                     </button>
                     <button
+                        type="button"
                         onClick={handleClose}
+                        aria-label="Close"
                         className="flex items-center justify-center w-12 h-full hover:bg-destructive hover:text-destructive-foreground transition-colors"
                     >
                         <X className="w-4 h-4" />

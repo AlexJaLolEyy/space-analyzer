@@ -86,7 +86,11 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                 {collapsed ? (
                     <Tooltip label={`${name} · ${fmt(used)}`} side="right" className="w-full">
                         <button
+                            type="button"
                             onClick={() => setPage("overview")}
+                            aria-label={
+                                changedOnDisk ? `${name}, ${fmt(used)} used, changes on disk` : `${name}, ${fmt(used)} used`
+                            }
                             className="relative w-full h-10 rounded-lg flex items-center justify-center bg-surface-2 text-text-muted hover:text-text"
                         >
                             <HardDrive size={18} />
@@ -192,7 +196,9 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                     const btn = (
                         <button
                             key={item.id}
+                            type="button"
                             onClick={() => setPage(item.id)}
+                            aria-label={item.label}
                             aria-current={active ? "page" : undefined}
                             className={cn(
                                 "relative flex items-center gap-2.5 w-full rounded-md text-sm font-medium transition-colors duration-120",
@@ -256,7 +262,9 @@ function FooterButton({
 }) {
     const btn = (
         <button
+            type="button"
             onClick={onClick}
+            aria-label={label}
             className={cn(
                 "flex items-center gap-2.5 w-full rounded-md text-sm transition-colors duration-120 text-text-muted hover:bg-surface-2 hover:text-text",
                 collapsed ? "h-9 justify-center" : "h-8 px-2.5",
