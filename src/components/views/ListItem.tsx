@@ -6,16 +6,21 @@ import { formatDate, formatDelta, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { isSyntheticNode } from "../../lib/typeFilter";
 import { cn } from "../../lib/utils";
+import { useScanStore } from "../../stores/scanStore";
 import type { ScanNode } from "../../types/scan";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export const LIST_ROW_HEIGHT = 28;
 
-/** One grid template for the header and every row: Name, %, Size, Change, Modified, Actions. */
-export const LIST_COLUMNS = "minmax(0,1fr) 56px 88px 88px 96px 32px";
+const CATEGORY_LABEL: Partial<Record<ScanNode["category"], string>> = { DiskImage: "Disk image" };
+
+/** Label shown in the Type column and used to sort by it. */
+export const nodeTypeLabel = (node: ScanNode): string => (node.is_dir ? "Folder" : CATEGORY_LABEL[node.category] ?? node.category);
 
 interface ListItemProps {
     node: ScanNode;
+    /** Shared grid template from listGridTemplate, so rows line up with the header. */
+    gridTemplate: string;
     parentSize: number;
     onActivate: (node: ScanNode, e: React.MouseEvent) => void;
     onContextMenu: (node: ScanNode, e: React.MouseEvent) => void;
@@ -37,6 +42,7 @@ const getExtBadge = (name: string): string | null => {
 
 export const ListItem = memo(function ListItem({
     node,
+    gridTemplate,
     parentSize,
     onActivate,
     onContextMenu,
@@ -70,8 +76,9 @@ export const ListItem = memo(function ListItem({
             aria-selected={!!isSelected}
             onClick={(e) => onActivate(node, e)}
             onContextMenu={(e) => onContextMenu(node, e)}
+            onMouseEnter={() => useScanStore.getState().setHoveredPath(node.path)}
             data-list-row="1"
-            style={{ height: LIST_ROW_HEIGHT, gridTemplateColumns: LIST_COLUMNS }}
+            style={{ height: LIST_ROW_HEIGHT, gridTemplateColumns: gridTemplate }}
             className={cn(
                 "grid items-center gap-3 px-3 cursor-pointer transition-colors duration-120 group relative outline-none rounded-sm",
                 isSelected ? "bg-brand-soft" : "hover:bg-surface-2",
@@ -93,8 +100,18 @@ export const ListItem = memo(function ListItem({
                 </p>
             </div>
 
+            <span role="gridcell" className="relative self-stretch flex items-center justify-end">
+                <span
+                    aria-hidden
+                    className="absolute left-0 inset-y-1 rounded-sm"
+                    style={{ width: `${Math.min(100, percentage)}%`, minWidth: percentage > 0 ? 2 : 0, background: "var(--size-ramp)" }}
+                />
+                <span className="relative text-body text-text tabular-nums whitespace-nowrap pr-1">{fmt(shownSize)}</span>
+            </span>
             <span role="gridcell" className="text-meta text-text-muted tabular-nums text-right">{percentage < 0.1 ? "<0.1" : percentage.toFixed(1)}%</span>
-            <span role="gridcell" className="text-body text-text tabular-nums text-right whitespace-nowrap">{fmt(shownSize)}</span>
+            <span role="gridcell" className="text-meta text-text-muted tabular-nums text-right">
+                {isDir ? node.file_count.toLocaleString() : ""}
+            </span>
             <span
                 role="gridcell"
                 className={cn(
@@ -107,6 +124,9 @@ export const ListItem = memo(function ListItem({
             </span>
             <span role="gridcell" className="text-meta text-text-muted tabular-nums text-right">
                 {node.last_modified ? formatDate(node.last_modified * 1000) : "—"}
+            </span>
+            <span role="gridcell" className="text-meta text-text-muted truncate text-right" title={nodeTypeLabel(node)}>
+                {nodeTypeLabel(node)}
             </span>
             <div role="gridcell" className="flex justify-end">
                 <Tooltip>
@@ -123,10 +143,6 @@ export const ListItem = memo(function ListItem({
                     </TooltipTrigger>
                     <TooltipContent>{isProtected ? "System-protected file — deletion disabled" : "Move to Recycle Bin"}</TooltipContent>
                 </Tooltip>
-            </div>
-
-            <div className="absolute left-3 right-3 bottom-0 h-px bg-surface-3/70 rounded-full overflow-hidden">
-                <div className="h-full bg-brand/60" style={{ width: `${Math.min(100, percentage)}%` }} />
             </div>
         </div>
     );

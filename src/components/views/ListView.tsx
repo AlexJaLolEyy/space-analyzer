@@ -8,7 +8,8 @@ import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useRowEntrance } from "../../lib/motion";
 import { rescanPath } from "../../lib/refresh";
 import { isSyntheticNode } from "../../lib/typeFilter";
-import { useScanStore } from "../../stores/scanStore";
+import { useScanStore, type SortKey } from "../../stores/scanStore";
+import { useSettingsStore, type ListColumnKey } from "../../stores/settingsStore";
 import { filterActive } from "../../lib/typeFilter";
 import { Button } from "@/components/ui/button";
 import { useToastStore } from "../../stores/toastStore";
@@ -16,7 +17,9 @@ import type { ScanNode } from "../../types/scan";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { EmptyState } from "../ui/EmptyState";
-import { LIST_COLUMNS, LIST_ROW_HEIGHT, ListItem } from "./ListItem";
+import { ColumnResizeHandle } from "./ColumnResizeHandle";
+import { LIST_ROW_HEIGHT, ListItem, nodeTypeLabel } from "./ListItem";
+import { LIST_COLUMN_COUNT, listGridTemplate } from "./listColumns";
 
 interface ListViewProps {
     node: ScanNode;
@@ -43,6 +46,12 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
     const selectedPaths = useScanStore((s) => s.selectedPaths);
     const navigateToAbsolutePath = useScanStore((s) => s.navigateToAbsolutePath);
 
+    const savedWidths = useSettingsStore((s) => s.listColumnWidths);
+    const setListColumnWidth = useSettingsStore((s) => s.setListColumnWidth);
+    const [dragWidth, setDragWidth] = useState<{ key: ListColumnKey; width: number } | null>(null);
+    const widths = dragWidth ? { ...savedWidths, [dragWidth.key]: dragWidth.width } : savedWidths;
+    const gridTemplate = useMemo(() => listGridTemplate(widths), [widths]);
+
     const [focusedIndex, setFocusedIndex] = useState(0);
     const [menu, setMenu] = useState<{ node: ScanNode } | null>(null);
     const menuTargetRef = useRef<ScanNode | null>(null);
@@ -58,8 +67,10 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
         let sorted = [...node.children];
         sorted.sort((a, b) => {
             let comparison = 0;
-            if (sortBy === "size") {
+            if (sortBy === "size" || sortBy === "share") {
                 comparison = nodeSize(a, mode) - nodeSize(b, mode);
+            } else if (sortBy === "type") {
+                comparison = nodeTypeLabel(a).localeCompare(nodeTypeLabel(b));
             } else if (sortBy === "name") {
                 comparison = a.name.localeCompare(b.name);
             } else if (sortBy === "count") {
@@ -101,6 +112,8 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
         if (sortedChildren.length > 0) rowVirtualizer.scrollToIndex(focusedIndex, { align: "auto" });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focusedIndex]);
+
+    useEffect(() => () => useScanStore.getState().setHoveredPath(null), []);
 
     useEffect(() => {
         gridRef.current?.focus({ preventScroll: true });
@@ -148,21 +161,48 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
         [toast]
     );
 
-    const handleSortToggle = (by: "size" | "name" | "count" | "modified") => {
+    const handleSortToggle = (by: SortKey) => {
         if (sortBy === by) {
             setSort(by, sortOrder === "desc" ? "asc" : "desc");
         } else {
-            setSort(by, "desc");
+            setSort(by, by === "name" || by === "type" ? "asc" : "desc");
         }
     };
 
-    const ariaSort = (by: "size" | "name" | "count" | "modified") =>
+    const ariaSort = (by: SortKey) =>
         sortBy === by ? (sortOrder === "desc" ? "descending" : "ascending") : "none";
 
-    const getSortIcon = (by: string) => {
-        if (sortBy !== by) return <span className="opacity-0 group-hover:opacity-40 ml-1">↓</span>;
-        return <span className="ml-1 text-brand-text">{sortOrder === "desc" ? "↓" : "↑"}</span>;
+    const getSortIcon = (by: SortKey) => {
+        if (sortBy !== by) return <span aria-hidden className="opacity-0 group-hover:opacity-40 ml-1">↓</span>;
+        return <span aria-hidden className="ml-1 text-brand-text">{sortOrder === "desc" ? "↓" : "↑"}</span>;
     };
+
+    /** A sortable, resizable header cell. Name has no handle: it takes the remaining width. */
+    const header = (by: SortKey, label: string, col?: ListColumnKey) => (
+        <div role="columnheader" aria-sort={ariaSort(by)} className="relative">
+            <button
+                onClick={() => handleSortToggle(by)}
+                className={
+                    col
+                        ? "hover:text-text transition-colors flex items-center justify-end group w-full"
+                        : "hover:text-text transition-colors flex items-center group text-left"
+                }
+            >
+                {label} {getSortIcon(by)}
+            </button>
+            {col && (
+                <ColumnResizeHandle
+                    label={label}
+                    width={widths[col]}
+                    onResize={(width) => setDragWidth({ key: col, width })}
+                    onCommit={(width) => {
+                        setListColumnWidth(col, width);
+                        setDragWidth(null);
+                    }}
+                />
+            )}
+        </div>
+    );
 
     const moveFocus = (next: number, extend: boolean) => {
         const last = sortedChildren.length - 1;
@@ -246,7 +286,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
             role="grid"
             aria-label={`Contents of ${node.name}`}
             aria-rowcount={sortedChildren.length + 1}
-            aria-colcount={6}
+            aria-colcount={LIST_COLUMN_COUNT}
             aria-multiselectable
             aria-activedescendant={sortedChildren[focusedIndex] ? rowDomId(focusedIndex) : undefined}
             tabIndex={0}
@@ -256,26 +296,27 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
             <div
                 role="row"
                 aria-rowindex={1}
-                className="grid items-center gap-3 px-6 h-9 border-b border-border text-meta font-medium text-text-subtle select-none shrink-0"
-                style={{ gridTemplateColumns: LIST_COLUMNS }}
+                className="grid items-center gap-3 pl-6 pr-[30px] h-9 border-b border-border text-meta font-medium text-text-subtle select-none shrink-0"
+                style={{ gridTemplateColumns: gridTemplate }}
             >
-                <div role="columnheader" aria-sort={ariaSort("name")}>
-                    <button onClick={() => handleSortToggle("name")} className="hover:text-text transition-colors flex items-center group text-left">
-                        Name {getSortIcon("name")}
-                    </button>
-                </div>
-                <span role="columnheader" className="text-right">Share</span>
-                <div role="columnheader" aria-sort={ariaSort("size")}>
-                    <button onClick={() => handleSortToggle("size")} className="hover:text-text transition-colors flex items-center justify-end group w-full">
-                        Size {getSortIcon("size")}
-                    </button>
-                </div>
-                <span role="columnheader" className="text-right">Change</span>
-                <div role="columnheader" aria-sort={ariaSort("modified")}>
-                    <button onClick={() => handleSortToggle("modified")} className="hover:text-text transition-colors flex items-center justify-end group w-full">
-                        Modified {getSortIcon("modified")}
-                    </button>
-                </div>
+                {header("name", "Name")}
+                {header("size", "Size", "size")}
+                {header("share", "% of parent", "share")}
+                {header("count", "Items", "items")}
+                <span role="columnheader" className="relative text-right">
+                    Change
+                    <ColumnResizeHandle
+                        label="Change"
+                        width={widths.change}
+                        onResize={(width) => setDragWidth({ key: "change", width })}
+                        onCommit={(width) => {
+                            setListColumnWidth("change", width);
+                            setDragWidth(null);
+                        }}
+                    />
+                </span>
+                {header("modified", "Modified", "modified")}
+                {header("type", "Type", "type")}
                 <span role="columnheader" className="sr-only">Actions</span>
             </div>
             <ContextMenu>
@@ -283,7 +324,8 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                 <div
                         ref={listRef}
                     role="rowgroup"
-                    className="flex-1 overflow-y-auto w-full no-scrollbar px-3 py-1 outline-none"
+                    className="flex-1 overflow-y-auto w-full scrollbar-slim overscroll-contain [scrollbar-gutter:stable] px-3 py-1 outline-none"
+                    onMouseLeave={() => useScanStore.getState().setHoveredPath(null)}
                 >
                     {sortedChildren.length > 0 ? (
                         <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative", width: "100%" }}>
@@ -306,6 +348,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                                         <div className={entrance.className} style={entrance.style}>
                                         <ListItem
                                             node={child}
+                                            gridTemplate={gridTemplate}
                                             parentSize={parentSize}
                                             onActivate={handleRowActivate}
                                             onContextMenu={handleContextMenu}
