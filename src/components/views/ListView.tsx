@@ -115,6 +115,16 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
 
     useEffect(() => () => useScanStore.getState().setHoveredPath(null), []);
 
+    // A hover that starts in the treemap brings its row into view, unless the pointer is in the table.
+    const pointerInList = useRef(false);
+    const hoveredPath = useScanStore((s) => s.hoveredPath);
+    useEffect(() => {
+        if (!hoveredPath || pointerInList.current) return;
+        const i = pathToIndex.get(hoveredPath);
+        if (i !== undefined) rowVirtualizer.scrollToIndex(i, { align: "auto" });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [hoveredPath, pathToIndex]);
+
     useEffect(() => {
         gridRef.current?.focus({ preventScroll: true });
     }, [node.path]);
@@ -325,7 +335,13 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                         ref={listRef}
                     role="rowgroup"
                     className="flex-1 overflow-y-auto w-full scrollbar-slim overscroll-contain [scrollbar-gutter:stable] px-3 py-1 outline-none"
-                    onMouseLeave={() => useScanStore.getState().setHoveredPath(null)}
+                    onMouseEnter={() => {
+                        pointerInList.current = true;
+                    }}
+                    onMouseLeave={() => {
+                        pointerInList.current = false;
+                        useScanStore.getState().setHoveredPath(null);
+                    }}
                 >
                     {sortedChildren.length > 0 ? (
                         <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative", width: "100%" }}>
