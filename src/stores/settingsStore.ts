@@ -11,6 +11,18 @@ export type ViewMode = "list" | "pie" | "bar" | "treemap";
 export type SizeMode = "logical" | "disk";
 export type ChartColors = "ranked" | "category";
 
+/** Resizable columns of the file table (Name takes the remaining width). */
+export type ListColumnKey = "size" | "share" | "items" | "change" | "modified" | "type";
+export const LIST_COLUMN_DEFAULTS: Record<ListColumnKey, number> = {
+    size: 104,
+    share: 72,
+    items: 72,
+    change: 88,
+    modified: 96,
+    type: 88,
+};
+export const LIST_COLUMN_MIN = 48;
+
 interface SettingsState {
     theme: Theme;
     baseTone: BaseTone;
@@ -30,6 +42,9 @@ interface SettingsState {
     liveUpdates: boolean;
     onboardingDone: boolean;
     turboBannerDismissed: boolean;
+    /** Saved widths of the file table columns, in px. */
+    listColumnWidths: Record<ListColumnKey, number>;
+    setListColumnWidth: (key: ListColumnKey, width: number | null) => void;
     setTheme: (theme: Theme) => void;
     setBaseTone: (tone: BaseTone) => void;
     setAccentColor: (color: AccentColor) => void;
@@ -79,6 +94,14 @@ export const useSettingsStore = create<SettingsState>()(
             liveUpdates: true,
             onboardingDone: false,
             turboBannerDismissed: false,
+            listColumnWidths: { ...LIST_COLUMN_DEFAULTS },
+            setListColumnWidth: (key, width) =>
+                set((state) => ({
+                    listColumnWidths: {
+                        ...state.listColumnWidths,
+                        [key]: width === null ? LIST_COLUMN_DEFAULTS[key] : Math.max(LIST_COLUMN_MIN, Math.round(width)),
+                    },
+                })),
             setTheme: (theme) => set({ theme }),
             setBaseTone: (baseTone) => set({ baseTone }),
             setAccentColor: (accentColor) => set({ accentColor }),
@@ -99,6 +122,11 @@ export const useSettingsStore = create<SettingsState>()(
         {
             name: "space-analyzer-settings",
             version: 4,
+            // new fields (listColumnWidths) take their defaults; a stored partial map is filled in on load
+            merge: (persisted, current) => {
+                const p = (persisted ?? {}) as Partial<SettingsState>;
+                return { ...current, ...p, listColumnWidths: { ...LIST_COLUMN_DEFAULTS, ...(p.listColumnWidths ?? {}) } };
+            },
             migrate: (persisted, version) => {
                 const s = (persisted ?? {}) as Record<string, unknown>;
                 if (version < 1) {

@@ -1,5 +1,5 @@
-import { BarChartHorizontal, ChevronLeft, ChevronRight, Grid2X2, Home, Info, LayoutList, PieChart, RefreshCw, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { BarChartHorizontal, ChevronLeft, Grid2X2, Home, Info, LayoutList, PieChart, RefreshCw, Search, X } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { CATEGORY_LABEL, getCategoryColor, sortCategoriesOtherLast } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
@@ -9,6 +9,7 @@ import { useScanStore } from "../../stores/scanStore";
 import type { FileCategory } from "../../types/scan";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { BreadcrumbSegment, CollapsedSegments } from "./BreadcrumbSegment";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -50,6 +51,31 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
     );
     const types = useMemo(() => sortCategoriesOtherLast(breakdown ?? []).filter((c) => c.size > 0), [breakdown]);
 
+    const segments = currentPath.slice(1);
+    const crumbRef = useRef<HTMLDivElement>(null);
+    const [hidden, setHidden] = useState(0);
+    const [crumbWidth, setCrumbWidth] = useState(0);
+    const pathKey = currentPath.join("\u0000");
+
+    useLayoutEffect(() => {
+        const el = crumbRef.current;
+        if (!el) return;
+        const ro = new ResizeObserver(() => setCrumbWidth(el.clientWidth));
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+
+    // Recompute from scratch when the path or width changes, then collapse middle segments until it fits.
+    useLayoutEffect(() => {
+        setHidden(0);
+    }, [pathKey, crumbWidth]);
+    useLayoutEffect(() => {
+        const el = crumbRef.current;
+        if (!el) return;
+        // Fold the leftmost segments into the "…" menu; the current folder always stays visible.
+        if (el.scrollWidth > el.clientWidth && hidden < segments.length - 1) setHidden((h) => h + 1);
+    }, [hidden, pathKey, crumbWidth, segments.length]);
+
     const canGoBack = currentPath.length > 1;
     const typeLabel =
         categoryFilter === "all"
@@ -69,7 +95,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
     return (
         <div className="bg-surface border-0 border-b border-border shrink-0 flex flex-col gap-2 px-3 py-2 z-10">
             <div className="flex items-center gap-3 min-w-0">
-                <div className="flex items-center gap-1 text-body text-text-muted overflow-hidden flex-1 min-w-0">
+                <div ref={crumbRef} className="flex items-center gap-1 text-body text-text-muted overflow-hidden flex-1 min-w-0">
                     {canGoBack && (
                         <button
                             onClick={() => setCurrentPath(currentPath.slice(0, -1))}
@@ -86,23 +112,25 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                     >
                         <Home size={16} />
                     </button>
-                    {currentPath.slice(1).map((segment, i) => {
+                    {segments.map((_, i) => {
                         const targetIndex = i + 1;
-                        const isLast = targetIndex === currentPath.length - 1;
+                        if (i < hidden) {
+                            if (i > 0) return null;
+                            return (
+                                <CollapsedSegments
+                                    key="bc-collapsed"
+                                    paths={Array.from({ length: hidden }, (_, k) => currentPath.slice(0, k + 2))}
+                                    onNavigate={setCurrentPath}
+                                />
+                            );
+                        }
                         return (
-                            <span key={`bc-${i}`} className="flex items-center gap-1 min-w-0">
-                                <ChevronRight size={16} className="text-text-subtle shrink-0" />
-                                <button
-                                    onClick={() => !isLast && setCurrentPath(currentPath.slice(0, targetIndex + 1))}
-                                    className={cn(
-                                        "truncate max-w-36 rounded px-1 transition-colors duration-120",
-                                        isLast ? "text-text font-medium pointer-events-none" : "hover:text-text hover:bg-surface-2"
-                                    )}
-                                    title={segment}
-                                >
-                                    {segment}
-                                </button>
-                            </span>
+                            <BreadcrumbSegment
+                                key={`bc-${i}`}
+                                path={currentPath.slice(0, targetIndex + 1)}
+                                isLast={targetIndex === currentPath.length - 1}
+                                onNavigate={setCurrentPath}
+                            />
                         );
                     })}
                 </div>

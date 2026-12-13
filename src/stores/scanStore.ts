@@ -10,11 +10,14 @@ export interface ScanInfo {
     scannedAt: number;
 }
 
+/** Columns the file table can sort by. `share` orders like `size` but is its own header. */
+export type SortKey = "size" | "name" | "count" | "modified" | "share" | "type";
+
 interface ScanState {
     scanTree: ScanNode | null;
     currentPath: string[];
     viewMode: ViewMode;
-    sortBy: "size" | "name" | "count" | "modified";
+    sortBy: SortKey;
     sortOrder: "asc" | "desc";
     searchQuery: string;
     categoryFilter: string;
@@ -22,6 +25,8 @@ interface ScanState {
     extFilter: string | null;
     selectedDrive: { total_bytes: number; name: string } | null;
     selectedPaths: string[];
+    /** Path under the pointer in the table or treemap; both views read and write it. */
+    hoveredPath: string | null;
     selectionAnchorPath: string | null;
     scanInfo: ScanInfo | null;
     /** Bumped when background deltas finish so panels can refetch. */
@@ -35,8 +40,9 @@ interface ScanState {
     invalidatePath: (path: string) => void;
     setSelectedDrive: (drive: { total_bytes: number; name: string } | null) => void;
     setCurrentPath: (path: string[]) => void;
+    setHoveredPath: (path: string | null) => void;
     setViewMode: (mode: ViewMode) => void;
-    setSort: (by: "size" | "name" | "count" | "modified", order: "asc" | "desc") => void;
+    setSort: (by: SortKey, order: "asc" | "desc") => void;
     setSearchQuery: (query: string) => void;
     setCategoryFilter: (categoryFilter: string) => void;
     setExtFilter: (ext: string | null) => void;
@@ -131,6 +137,7 @@ export const useScanStore = create<ScanState>()(
         extFilter: null,
         selectedDrive: null,
         selectedPaths: [],
+        hoveredPath: null,
         selectionAnchorPath: null,
         scanInfo: null,
         deltasVersion: 0,
@@ -188,6 +195,11 @@ export const useScanStore = create<ScanState>()(
         setCurrentPath: (path) =>
             set((state) => {
                 state.currentPath = path;
+            }),
+
+        setHoveredPath: (path) =>
+            set((state) => {
+                if (state.hoveredPath !== path) state.hoveredPath = path;
             }),
 
         setViewMode: (mode) =>

@@ -228,7 +228,7 @@ export function TypesPage() {
                                                         key={f.path}
                                                         type="button"
                                                         onClick={() => openInExplore(f.path)}
-                                                        className="relative w-full grid grid-cols-[minmax(0,1fr)_5rem_6rem] gap-3 px-4 h-10 items-center text-body text-left hover:bg-surface-2 transition-colors duration-120"
+                                                        className="relative w-full grid grid-cols-[minmax(0,1fr)_5rem_6rem] gap-3 px-4 h-7 items-center text-body text-left hover:bg-surface-2 transition-colors duration-120"
                                                     >
                                                         <span className="mono text-meta truncate" title={f.path}>
                                                             {relPath(root, f.path)}
@@ -263,20 +263,17 @@ export function TypesPage() {
                                                 key={f.path}
                                                 type="button"
                                                 onClick={() => openInExplore(parentDir(f.path))}
-                                                className="w-full grid grid-cols-[minmax(0,1fr)_6rem] gap-3 px-3 py-1 text-left hover:bg-surface-2 transition-colors duration-120 items-center"
+                                                className="w-full grid grid-cols-[minmax(0,1fr)_6rem] gap-3 px-3 h-7 text-left hover:bg-surface-2 transition-colors duration-120 items-center"
                                             >
                                                 <span className="flex items-center gap-2 min-w-0">
-                                                    <span
-                                                        className="shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-text-muted"
-                                                        style={{ background: `color-mix(in srgb, ${color} 14%, transparent)` }}
-                                                    >
+                                                    <span className="shrink-0 size-4 flex items-center justify-center text-text-muted" style={{ color }}>
                                                         {getCategoryIcon(f.category, false)}
                                                     </span>
-                                                    <span className="min-w-0">
-                                                        <span className="text-body truncate block" title={f.name}>
+                                                    <span className="min-w-0 flex items-baseline gap-2">
+                                                        <span className="text-body truncate shrink-0 max-w-[60%]" title={f.name}>
                                                             {f.name}
                                                         </span>
-                                                        <span className="text-meta text-text-subtle mono truncate block" title={f.path}>
+                                                        <span className="text-meta text-text-subtle mono truncate min-w-0" title={f.path}>
                                                             {relPath(root, f.path)}
                                                         </span>
                                                     </span>
@@ -306,7 +303,7 @@ export function TypesPage() {
                                         key={e.ext || "(none)"}
                                         onClick={() => startDrill(e)}
                                         title="See which folders hold these files"
-                                        className="relative w-full grid grid-cols-[minmax(0,1fr)_6rem_7rem] gap-3 px-4 h-10 items-center text-body text-left hover:bg-surface-2 transition-colors duration-120"
+                                        className="relative w-full grid grid-cols-[minmax(0,1fr)_6rem_7rem] gap-3 px-4 h-7 items-center text-body text-left hover:bg-surface-2 transition-colors duration-120"
                                     >
                                         <span className="flex items-center gap-2 min-w-0">
                                             <span

@@ -140,12 +140,12 @@ export function AppsPage() {
                                 disabled={!a.install_location}
                                 title={a.install_location || "No install folder reported"}
                                 style={rowEntrance(i).style}
-                                className={cn("relative w-full grid grid-cols-[1.75rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-3 py-1 text-left hover:bg-surface-2 transition-colors duration-120 disabled:cursor-default", rowEntrance(i).className)}
+                                className={cn("relative w-full grid grid-cols-[1.25rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-3 h-7 text-left hover:bg-surface-2 transition-colors duration-120 disabled:cursor-default", rowEntrance(i).className)}
                             >
-                                <InstalledAppIcon iconPath={a.icon_path} kind={a.kind} />
-                                <span className="min-w-0">
-                                    <span className="block text-body text-text truncate">{a.name}</span>
-                                    <span className="block text-meta text-text-subtle truncate mt-1">
+                                <InstalledAppIcon iconPath={a.icon_path} kind={a.kind} className="size-5 rounded-sm" />
+                                <span className="min-w-0 flex items-baseline gap-2">
+                                    <span className="text-body text-text truncate shrink-0 max-w-[60%]">{a.name}</span>
+                                    <span className="text-meta text-text-subtle truncate min-w-0">
                                         {[a.publisher, a.version].filter(Boolean).join(" · ") || a.install_location || "No details"}
                                     </span>
                                 </span>
