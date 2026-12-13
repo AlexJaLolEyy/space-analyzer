@@ -29,6 +29,9 @@ import { useToastStore } from "./stores/toastStore";
 import { useUiStore } from "./stores/uiStore";
 import type { DriveInfo } from "./types/drive";
 
+// Dev-only design lab (Ctrl+Shift+L). Tree-shaken from production builds.
+const LabPage = import.meta.env.DEV ? lazy(() => import("./components/dev/lab/LabPage")) : null;
+
 const VIEW_KEYS = ["list", "pie", "bar", "treemap"] as const;
 
 const OverviewPage = lazy(() => import("./components/pages/OverviewPage").then((m) => ({ default: m.OverviewPage })));
@@ -68,6 +71,7 @@ export function MainWorkspace() {
     const toggleSidebar = useUiStore((s) => s.toggleSidebar);
     const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
     const [perfOpen, setPerfOpen] = useState(false);
+    const [labOpen, setLabOpen] = useState(false);
     const [dragHighlight, setDragHighlight] = useState(false);
     const addToast = useToastStore((s) => s.addToast);
 
@@ -250,6 +254,12 @@ export function MainWorkspace() {
                 }
                 if (isScanning) return; // the scan screen handles Esc itself
                 goUp();
+            }
+
+            if (import.meta.env.DEV && (e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "l") {
+                e.preventDefault();
+                setLabOpen((v) => !v);
+                return;
             }
 
             if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "p" && perfEnabled()) {
@@ -474,6 +484,11 @@ export function MainWorkspace() {
             </AnimatePresence>
 
             <PerfOverlay open={perfOpen} onClose={() => setPerfOpen(false)} />
+            {import.meta.env.DEV && LabPage && labOpen && (
+                <Suspense fallback={null}>
+                    <LabPage onClose={() => setLabOpen(false)} />
+                </Suspense>
+            )}
         </div>
     );
 }
