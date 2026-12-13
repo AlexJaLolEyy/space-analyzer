@@ -13,7 +13,7 @@ import type { ExtDrill, ExtStat, FileCategory } from "../../types/scan";
 import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface CategoryEntry {
     category: string;

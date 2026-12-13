@@ -7,10 +7,10 @@ import { smartRefresh } from "../../lib/refresh";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import type { FileCategory } from "../../types/scan";
-import { Button } from "../ui/Button";
-import { Popover } from "../ui/Popover";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { Tooltip } from "../ui/Tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const VIEW_OPTIONS = [
     { value: "list" as const, label: <><LayoutList size={14} /> List</>, title: "List view (1)" },
@@ -122,10 +122,13 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                         onChange={(e) => setSearchQuery(e.target.value)}
                         className="bg-transparent border-none outline-none text-sm w-full placeholder:text-text-subtle"
                     />
-                    <Tooltip label="Search tips: ext:mp4, >500MB, older:1y, *.log">
-                        <span className="text-text-subtle shrink-0 inline-flex" tabIndex={0}>
-                            <Info size={13} aria-hidden />
-                        </span>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <span className="text-text-subtle shrink-0 inline-flex" tabIndex={0}>
+                                <Info size={13} aria-hidden />
+                            </span>
+                        </TooltipTrigger>
+                        <TooltipContent>Search tips: ext:mp4, &gt;500MB, older:1y, *.log</TooltipContent>
                     </Tooltip>
                     {searchQuery && (
                         <button onClick={() => setSearchQuery("")} className="text-text-subtle hover:text-text" aria-label="Clear search">
@@ -134,12 +137,9 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                     )}
                 </div>
 
-                <Popover
-                    open={typeOpen}
-                    onClose={() => setTypeOpen(false)}
-                    align="start"
-                    trigger={
-                        <Button size="sm" variant="secondary" onClick={() => setTypeOpen((v) => !v)}>
+                <DropdownMenu open={typeOpen} onOpenChange={setTypeOpen}>
+                    <DropdownMenuTrigger asChild>
+                        <Button size="sm" variant="secondary">
                             {categoryFilter !== "all" && (
                                 <span
                                     className="w-1.5 h-1.5 rounded-full"
@@ -148,42 +148,28 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                             )}
                             Type: {typeLabel}
                         </Button>
-                    }
-                >
-                    <div className="w-56 max-h-72 overflow-y-auto p-1">
-                        <button
-                            className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-2"
-                            onClick={() => {
-                                setCategoryFilter("all");
-                                setTypeOpen(false);
-                            }}
-                        >
-                            All types
-                        </button>
-                        {types.length === 0 && (
-                            <p className="px-2 py-3 text-xs text-text-muted">{breakdown === null ? "Loading…" : "No matching files"}</p>
-                        )}
-                        {types.map((c) => (
-                            <button
-                                key={c.category}
-                                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-surface-2"
-                                onClick={() => {
-                                    setCategoryFilter(c.category);
-                                    setTypeOpen(false);
-                                }}
-                            >
-                                <span className="flex items-center gap-2 min-w-0">
-                                    <span
-                                        className="w-1.5 h-1.5 rounded-full shrink-0"
-                                        style={{ background: getCategoryColor(c.category as FileCategory) }}
-                                    />
-                                    <span className="truncate">{CATEGORY_LABEL[c.category as FileCategory] ?? c.category}</span>
-                                </span>
-                                <span className="text-xs text-text-muted tabular-nums shrink-0">{fmt(c.size)}</span>
-                            </button>
-                        ))}
-                    </div>
-                </Popover>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="w-56 max-h-72">
+                        <DropdownMenuRadioGroup value={categoryFilter} onValueChange={(v) => setCategoryFilter(v as typeof categoryFilter)}>
+                            <DropdownMenuRadioItem value="all">All types</DropdownMenuRadioItem>
+                            {types.length === 0 && (
+                                <p className="px-2 py-3 text-xs text-text-muted">{breakdown === null ? "Loading…" : "No matching files"}</p>
+                            )}
+                            {types.map((c) => (
+                                <DropdownMenuRadioItem key={c.category} value={c.category} className="justify-between">
+                                    <span className="flex items-center gap-2 min-w-0">
+                                        <span
+                                            className="w-1.5 h-1.5 rounded-full shrink-0"
+                                            style={{ background: getCategoryColor(c.category as FileCategory) }}
+                                        />
+                                        <span className="truncate">{CATEGORY_LABEL[c.category as FileCategory] ?? c.category}</span>
+                                    </span>
+                                    <span className="text-xs text-text-muted tabular-nums shrink-0">{fmt(c.size)}</span>
+                                </DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                </DropdownMenu>
 
                 {extFilter !== null && (
                     <button

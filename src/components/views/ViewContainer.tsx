@@ -8,7 +8,7 @@ import { findNodeByPath, useScanStore } from "../../stores/scanStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode, SearchHit } from "../../types/scan";
 import { EmptyState } from "../ui/EmptyState";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ViewChartErrorBoundary } from "../ui/ViewChartErrorBoundary";
 import { ExploreToolbar } from "./ExploreToolbar";
 import { ListView } from "./ListView";

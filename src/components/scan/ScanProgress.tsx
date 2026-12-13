@@ -5,8 +5,8 @@ import { useFormatBytes } from "../../lib/format";
 import { pageVariants } from "../../lib/motion";
 import { cn } from "../../lib/utils";
 import type { ScanProgress as ProgressType } from "../../types/scan";
-import { Badge } from "../ui/Badge";
-import { Button } from "../ui/Button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { Stat } from "../ui/Stat";
 import { ScanBackdrop } from "./ScanBackdrop";
@@ -73,7 +73,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                             {path}
                         </p>
                     </div>
-                    {engine && <Badge tone={engine === "Turbo" ? "accent" : "neutral"}>{engine}</Badge>}
+                    {engine && <Badge variant={engine === "Turbo" ? "brand" : "default"}>{engine}</Badge>}
                 </div>
 
                 <div className="flex flex-col gap-3">

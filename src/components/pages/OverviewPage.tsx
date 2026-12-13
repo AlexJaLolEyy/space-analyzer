@@ -18,11 +18,11 @@ import { useInsightsStore } from "../../stores/insightsStore";
 import { useScanStore } from "../../stores/scanStore";
 import { useUiStore } from "../../stores/uiStore";
 import type { ChangesSummary, FileCategory, ScanNode } from "../../types/scan";
-import { Button } from "../ui/Button";
-import { Tooltip } from "../ui/Tooltip";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Card } from "../ui/Card";
 import { PageHeader } from "../ui/PageHeader";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Stat } from "../ui/Stat";
 
 interface CategoryEntry {
@@ -118,7 +118,7 @@ export function OverviewPage() {
                 title="Overview"
                 description={drive?.name || drive?.mount_point || scanTree.name}
                 actions={
-                    <Button onClick={() => setPage("explore")}>
+                    <Button variant="secondary" onClick={() => setPage("explore")}>
                         Explore <ArrowRight size={14} />
                     </Button>
                 }
@@ -339,15 +339,18 @@ export function OverviewPage() {
                                     duplicatesWasted === null ? (
                                         <span className="flex items-center gap-2 text-xl font-semibold">
                                             Not searched
-                                            <Tooltip label="Search for duplicates">
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    aria-label="Search for duplicates"
-                                                    onClick={() => setPage("duplicates")}
-                                                >
-                                                    <Search size={14} />
-                                                </Button>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        aria-label="Search for duplicates"
+                                                        onClick={() => setPage("duplicates")}
+                                                    >
+                                                        <Search size={14} />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Search for duplicates</TooltipContent>
                                             </Tooltip>
                                         </span>
                                     ) : (

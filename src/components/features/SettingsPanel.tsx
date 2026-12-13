@@ -1,9 +1,7 @@
 import { invoke } from "../../lib/ipc";
-import { motion } from "motion/react";
 import { CalendarClock, FolderX, Info, Palette, Plus, Plug, Ruler, ScanLine, Trash2, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatBytes } from "../../lib/format";
-import { popVariants } from "../../lib/motion";
 import { cn } from "../../lib/utils";
 import {
     useSettingsStore,
@@ -13,9 +11,10 @@ import {
     type Theme,
 } from "../../stores/settingsStore";
 import { useToastStore } from "../../stores/toastStore";
-import { Button } from "../ui/Button";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { Switch } from "../ui/Switch";
+import { Switch } from "@/components/ui/switch";
 import { ScheduleSection } from "./ScheduleSection";
 
 interface SettingsPanelProps {
@@ -146,11 +145,6 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
     useEffect(() => {
         invoke<boolean>("get_explorer_integration").then(setExplorerOn).catch(() => {});
     }, []);
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [onClose]);
 
     const toggleExplorer = async (on: boolean) => {
         try {
@@ -172,24 +166,13 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
     const example = (u: SizeUnit) => formatBytes(1.5 * 1024 ** 3, 2, u);
 
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/40"
-            onClick={onClose}
-        >
-            <motion.div
-                variants={popVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                role="dialog"
-                aria-label="Settings"
-                className="surface-card shadow-pop w-full max-w-3xl h-[34rem] max-h-[88vh] overflow-hidden flex"
-                onClick={(e) => e.stopPropagation()}
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent
+                showCloseButton={false}
+                aria-describedby={undefined}
+                className="surface-card w-full max-w-3xl sm:max-w-3xl h-[34rem] max-h-[88vh] overflow-hidden flex gap-0 p-0 shadow-pop"
             >
+                <DialogTitle className="sr-only">Settings</DialogTitle>
                 <nav className="w-52 shrink-0 border-r border-border p-3 flex flex-col gap-0.5 bg-surface-0/50">
                     <p className="px-3 pt-1 pb-3 text-sm font-semibold">Settings</p>
                     {TABS.map((t) => {
@@ -237,10 +220,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                     <AccentPicker />
                                 </SettingRow>
                                 <SettingRow title="Reduce transparency" hint="Make sidebar, menus and the title bar opaque.">
-                                    <Switch checked={s.reduceTransparency} onChange={s.setReduceTransparency} label="Reduce transparency" />
+                                    <Switch checked={s.reduceTransparency} onCheckedChange={s.setReduceTransparency} aria-label="Reduce transparency" />
                                 </SettingRow>
                                 <SettingRow title="Reduce motion" hint="Turn off transitions and animations.">
-                                    <Switch checked={s.reduceMotion} onChange={s.setReduceMotion} label="Reduce motion" />
+                                    <Switch checked={s.reduceMotion} onCheckedChange={s.setReduceMotion} aria-label="Reduce motion" />
                                 </SettingRow>
                             </>
                         )}
@@ -306,10 +289,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                         {tab === "scanning" && (
                             <>
                                 <SettingRow title="Offer Turbo on start" hint="Ask to restart as administrator for fast MFT scans when running in Standard mode.">
-                                    <Switch checked={!s.skipElevationPrompt} onChange={(v) => s.setSkipElevationPrompt(!v)} label="Offer Turbo on start" />
+                                    <Switch checked={!s.skipElevationPrompt} onCheckedChange={(v) => s.setSkipElevationPrompt(!v)} aria-label="Offer Turbo on start" />
                                 </SettingRow>
                                 <SettingRow title="Live updates" hint="Watch the scanned folder and offer a refresh when something big changes on disk.">
-                                    <Switch checked={s.liveUpdates} onChange={s.setLiveUpdates} label="Live updates" />
+                                    <Switch checked={s.liveUpdates} onCheckedChange={s.setLiveUpdates} aria-label="Live updates" />
                                 </SettingRow>
                             </>
                         )}
@@ -328,7 +311,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         placeholder="e.g. node_modules"
                                         className="mono flex-1 h-8 px-3 rounded-md bg-surface-2 border border-border text-sm outline-none focus:border-brand placeholder:text-text-subtle"
                                     />
-                                    <Button variant="primary" onClick={addPath} aria-label="Add exclusion">
+                                    <Button variant="default" onClick={addPath} aria-label="Add exclusion">
                                         <Plus size={14} /> Add
                                     </Button>
                                 </div>
@@ -355,7 +338,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                 title="Explorer context menu"
                                 hint={'Adds "Analyze with Space Analyzer" to the right-click menu of folders and drives (current user only).'}
                             >
-                                <Switch checked={explorerOn} onChange={toggleExplorer} label="Explorer context menu" />
+                                <Switch checked={explorerOn} onCheckedChange={toggleExplorer} aria-label="Explorer context menu" />
                             </SettingRow>
                         )}
 
@@ -372,7 +355,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                         )}
                     </div>
                 </div>
-            </motion.div>
-        </motion.div>
+            </DialogContent>
+        </Dialog>
     );
 }

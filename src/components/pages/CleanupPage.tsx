@@ -9,13 +9,13 @@ import { refreshChanged } from "../../lib/refresh";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
-import { Badge } from "../ui/Badge";
-import { Button } from "../ui/Button";
-import { Checkbox } from "../ui/Checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface CleanupItem {
     path: string;
@@ -41,9 +41,9 @@ interface CleanResult {
     dirs: string[];
 }
 
-const SAFETY: Record<CleanupCategory["safety"], { label: string; tone: "ok" | "neutral" | "warn" }> = {
+const SAFETY: Record<CleanupCategory["safety"], { label: string; tone: "ok" | "default" | "warn" }> = {
     safe: { label: "Safe", tone: "ok" },
-    review: { label: "Review", tone: "neutral" },
+    review: { label: "Review", tone: "default" },
     careful: { label: "Careful", tone: "warn" },
 };
 
@@ -125,7 +125,7 @@ export function CleanupPage() {
                 }
                 actions={
                     safeOnes.length > 0 && (
-                        <Button variant="primary" disabled={busy !== null} onClick={() => setConfirmAllSafe(true)}>
+                        <Button variant="default" disabled={busy !== null} onClick={() => setConfirmAllSafe(true)}>
                             Clean all safe ({fmt(safeTotal)})
                         </Button>
                     )
@@ -151,7 +151,7 @@ export function CleanupPage() {
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
                                         <h3 className="text-sm font-medium">{c.title}</h3>
-                                        <Badge tone={SAFETY[c.safety].tone}>{SAFETY[c.safety].label}</Badge>
+                                        <Badge variant={SAFETY[c.safety].tone}>{SAFETY[c.safety].label}</Badge>
                                     </div>
                                     <p className="text-xs text-text-muted mt-0.5 text-pretty">{c.description}</p>
                                     {c.note && <p className="text-xs text-text-subtle mt-0.5 text-pretty">{c.note}</p>}
@@ -195,7 +195,7 @@ export function CleanupPage() {
                                     </div>
                                     <div className="flex items-center justify-between px-4 py-2 border-t border-border">
                                         <span className="text-xs text-text-muted">{picked.size} selected. They go to the Recycle Bin.</span>
-                                        <Button size="sm" variant="primary" disabled={picked.size === 0} onClick={() => trashPicked(c)}>
+                                        <Button size="sm" variant="default" disabled={picked.size === 0} onClick={() => trashPicked(c)}>
                                             Move to Recycle Bin
                                         </Button>
                                     </div>

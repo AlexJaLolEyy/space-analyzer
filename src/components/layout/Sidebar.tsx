@@ -9,9 +9,9 @@ import { NAV_ITEMS } from "../../lib/nav";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import { useUiStore } from "../../stores/uiStore";
-import { Button } from "../ui/Button";
-import { Popover } from "../ui/Popover";
-import { Tooltip } from "../ui/Tooltip";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface SidebarProps {
     onBrowse: () => void;
@@ -71,8 +71,6 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
         onCustomPath(p);
     };
 
-    const menuItem = "flex items-center gap-2 w-full rounded-md px-2.5 py-1.5 text-sm text-text hover:bg-surface-2 text-left transition-colors duration-120";
-
     return (
         <aside
             className={cn(
@@ -84,7 +82,8 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
             {/* Location card */}
             <div className={cn("p-3", collapsed && "px-2")}>
                 {collapsed ? (
-                    <Tooltip label={`${name} · ${fmt(used)}`} side="right" className="w-full">
+                    <Tooltip>
+                        <TooltipTrigger asChild>
                         <button
                             type="button"
                             onClick={() => setPage("overview")}
@@ -103,6 +102,8 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             )}
                             {changedOnDisk && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-brand" />}
                         </button>
+                        </TooltipTrigger>
+                        <TooltipContent side="right">{`${name} · ${fmt(used)}`}</TooltipContent>
                     </Tooltip>
                 ) : (
                     <div className="surface-card p-3 flex flex-col gap-2.5">
@@ -145,29 +146,25 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             </div>
                         )}
                         <div className="flex items-center gap-1.5">
-                            <Button size="sm" variant={changedOnDisk ? "primary" : "secondary"} className="flex-1" onClick={() => void rescan()} disabled={refreshing}>
+                            <Button size="sm" variant={changedOnDisk ? "default" : "secondary"} className="flex-1" onClick={() => void rescan()} disabled={refreshing}>
                                 <RefreshCw size={12} className={refreshing ? "animate-spin" : undefined} />
                                 {changedOnDisk ? "Refresh" : "Rescan"}
                             </Button>
-                            <Popover
-                                open={menuOpen}
-                                onClose={closeMenu}
-                                align="end"
-                                trigger={
-                                    <Button size="sm" variant="secondary" onClick={() => setMenuOpen((v) => !v)} aria-label="New scan" title="New scan">
+                            <DropdownMenu open={menuOpen} onOpenChange={(o) => (o ? setMenuOpen(true) : closeMenu())}>
+                                <DropdownMenuTrigger asChild>
+                                    <Button size="sm" variant="secondary" aria-label="New scan" title="New scan">
                                         <Plus size={13} />
                                     </Button>
-                                }
-                            >
-                                <div className="w-56">
-                                    <button className={menuItem} onClick={() => { closeMenu(); onBrowse(); }}>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-56">
+                                    <DropdownMenuItem onSelect={() => { closeMenu(); onBrowse(); }}>
                                         <FolderOpen size={14} className="text-text-muted" /> Choose folder…
-                                    </button>
-                                    <button className={menuItem} onClick={() => setCustomOpen((v) => !v)}>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setCustomOpen((v) => !v); }}>
                                         <FolderSearch size={14} className="text-text-muted" /> Custom path…
-                                    </button>
+                                    </DropdownMenuItem>
                                     {customOpen && (
-                                        <form onSubmit={submitCustom} className="px-1 pb-1">
+                                        <form onSubmit={submitCustom} onKeyDown={(e) => e.stopPropagation()} className="px-1 pb-1">
                                             <input
                                                 autoFocus
                                                 value={customPath}
@@ -177,12 +174,12 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                             />
                                         </form>
                                     )}
-                                    <div className="h-px bg-border my-1" />
-                                    <button className={menuItem} onClick={() => { closeMenu(); onNewScan(); }}>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem onSelect={() => { closeMenu(); onNewScan(); }}>
                                         <HardDrive size={14} className="text-text-muted" /> Back to drives
-                                    </button>
-                                </div>
-                            </Popover>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
                     </div>
                 )}
@@ -214,8 +211,11 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                         </button>
                     );
                     return collapsed ? (
-                        <Tooltip key={item.id} label={item.label} shortcut={`Ctrl+${i + 1}`} side="right" className="w-full">
-                            {btn}
+                        <Tooltip key={item.id}>
+                            <TooltipTrigger asChild>{btn}</TooltipTrigger>
+                            <TooltipContent side="right">
+                                {item.label} <span className="ml-1 text-text-muted">{`Ctrl+${i + 1}`}</span>
+                            </TooltipContent>
                         </Tooltip>
                     ) : (
                         btn
@@ -276,8 +276,9 @@ function FooterButton({
         </button>
     );
     return collapsed ? (
-        <Tooltip label={label} side="right" className="w-full">
-            {btn}
+        <Tooltip>
+            <TooltipTrigger asChild>{btn}</TooltipTrigger>
+            <TooltipContent side="right">{label}</TooltipContent>
         </Tooltip>
     ) : (
         btn

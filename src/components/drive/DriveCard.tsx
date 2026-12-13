@@ -2,8 +2,8 @@ import { HardDrive, Network, Server, Usb, Zap } from "lucide-react";
 import { useFormatBytes, timeAgo } from "../../lib/format";
 import type { DriveInfo, RecentScan } from "../../types/drive";
 import { usageFill } from "../../lib/colors";
-import { Badge } from "../ui/Badge";
-import { Button } from "../ui/Button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 interface DriveCardProps {
     drive: DriveInfo;
@@ -62,7 +62,7 @@ export function DriveCard({ drive, lastScan, isElevated, onClick, onQuickRefresh
                     </div>
                 </div>
                 {ntfs && (
-                    <Badge tone={isElevated ? "accent" : "neutral"} title={isElevated ? "Fast MFT scans are on" : "Turbo needs administrator rights"}>
+                    <Badge variant={isElevated ? "brand" : "default"} title={isElevated ? "Fast MFT scans are on" : "Turbo needs administrator rights"}>
                         <Zap size={10} /> Turbo
                     </Badge>
                 )}

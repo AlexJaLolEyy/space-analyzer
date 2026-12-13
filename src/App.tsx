@@ -1,15 +1,18 @@
 import { AppShell } from "./components/layout/AppShell";
 import { ThemeProvider } from "./components/theme/ThemeProvider";
-import { ToastProvider } from "./components/ui/ToastProvider";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { MainWorkspace } from "./MainWorkspace";
 
 function App() {
   return (
     <ThemeProvider>
-      <AppShell>
-        <MainWorkspace />
-      </AppShell>
-      <ToastProvider />
+      <TooltipProvider>
+        <AppShell>
+          <MainWorkspace />
+        </AppShell>
+      </TooltipProvider>
+      <Toaster position="bottom-right" />
     </ThemeProvider>
   );
 }

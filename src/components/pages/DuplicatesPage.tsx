@@ -8,8 +8,8 @@ import { NAV_ITEMS } from "../../lib/nav";
 import { useInsightsStore } from "../../stores/insightsStore";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
-import { Badge } from "../ui/Badge";
-import { Button } from "../ui/Button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
@@ -182,7 +182,7 @@ export function DuplicatesPage() {
                                     options={MIN_SIZES.map((m) => ({ value: String(m.bytes), label: m.label }))}
                                 />
                             </div>
-                            <Button variant="primary" className="mt-auto" onClick={() => void runScan("quick", quickMin)}>
+                            <Button variant="default" className="mt-auto" onClick={() => void runScan("quick", quickMin)}>
                                 Start quick scan
                             </Button>
                         </div>
@@ -206,7 +206,7 @@ export function DuplicatesPage() {
                                     options={MIN_SIZES.map((m) => ({ value: String(m.bytes), label: m.label }))}
                                 />
                             </div>
-                            <Button variant="primary" className="mt-auto" onClick={() => void runScan("deep", deepMin)}>
+                            <Button variant="default" className="mt-auto" onClick={() => void runScan("deep", deepMin)}>
                                 Start deep scan
                             </Button>
                         </div>

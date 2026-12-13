@@ -1,13 +1,12 @@
 import { invoke } from "../../lib/ipc";
 import { save } from "@tauri-apps/plugin-dialog";
-import { motion } from "motion/react";
 import { CheckCircle2, Download, FileText as FileCsv, FileJson, X } from "lucide-react";
 import { useState } from "react";
 import { useFormatBytes } from "../../lib/format";
-import { popVariants } from "../../lib/motion";
 import { findNodeByPath, useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
-import { Button } from "../ui/Button";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { SegmentedControl } from "../ui/SegmentedControl";
 interface ExportDialogProps {
     onClose: () => void;
@@ -51,26 +50,13 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
 
 
     return (
-        <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
-            onClick={(e) => {
-                if (e.target === e.currentTarget) onClose();
-            }}
-        >
-            <motion.div
-                variants={popVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                role="dialog"
-                aria-label="Export scan results"
-                className="surface-card shadow-pop p-6 w-full max-w-md"
-            >
+        <Dialog open onOpenChange={(open) => !open && onClose()}>
+            <DialogContent showCloseButton={false} aria-describedby={undefined} className="surface-card shadow-pop p-6 w-full max-w-md sm:max-w-md">
                 <div className="flex items-center justify-between mb-5">
-                    <h2 className="font-semibold text-base flex items-center gap-2">
+                    <DialogTitle className="font-semibold text-base flex items-center gap-2">
                         <Download size={16} className="text-text-muted" />
                         Export scan results
-                    </h2>
+                    </DialogTitle>
                     <button
                         type="button"
                         onClick={onClose}
@@ -85,7 +71,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                     <div className="text-center space-y-4 py-4">
                         <CheckCircle2 size={28} className="text-ok mx-auto" />
                         <p className="text-sm font-medium">{done === "json" ? "JSON" : "CSV"} saved to the path you chose.</p>
-                        <Button variant="primary" onClick={onClose}>
+                        <Button variant="default" onClick={onClose}>
                             Done
                         </Button>
                     </div>
@@ -142,7 +128,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                         </div>
                     </div>
                 )}
-            </motion.div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
