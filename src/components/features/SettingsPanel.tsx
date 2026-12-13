@@ -198,7 +198,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         : "text-text-muted hover:bg-surface-2 hover:text-text"
                                 )}
                             >
-                                <Icon size={15} />
+                                <Icon size={16} />
                                 {t.label}
                             </button>
                         );
@@ -213,7 +213,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                             aria-label="Close settings"
                             className="p-2 rounded-md text-text-muted hover:bg-surface-2 hover:text-text transition-colors duration-120"
                         >
-                            <X size={15} />
+                            <X size={16} />
                         </button>
                     </div>
 
@@ -319,7 +319,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         className="mono flex-1 h-8 px-3 rounded-md bg-surface-2 border border-border text-body outline-none focus:border-brand placeholder:text-text-subtle"
                                     />
                                     <Button variant="default" onClick={addPath} aria-label="Add exclusion">
-                                        <Plus size={14} /> Add
+                                        <Plus size={16} /> Add
                                     </Button>
                                 </div>
                                 {s.excludedPaths.length === 0 && <p className="text-body text-text-subtle">Nothing excluded.</p>}
@@ -332,7 +332,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                                 aria-label={`Remove ${p}`}
                                                 className="ml-2 text-text-subtle hover:text-danger transition-colors duration-120 shrink-0"
                                             >
-                                                <Trash2 size={14} />
+                                                <Trash2 size={16} />
                                             </button>
                                         </div>
                                     ))}

@@ -349,7 +349,7 @@ export function MainWorkspace() {
     return (
         <div className="flex flex-col h-full w-full relative overflow-hidden">
             {dragHighlight && !isScanning && (
-                <div className="fixed inset-0 z-[60] pointer-events-none flex items-center justify-center border-2 border-dashed border-brand bg-brand-soft">
+                <div className="fixed inset-0 z-modal pointer-events-none flex items-center justify-center border-2 border-dashed border-brand bg-brand-soft">
                     <div className="text-center space-y-1 px-6 py-4 rounded-xl surface-overlay max-w-sm">
                         <p className="text-base font-semibold text-text">Drop to scan</p>
                         <p className="text-body text-text-muted">Release the mouse to scan that folder</p>
@@ -455,8 +455,8 @@ export function MainWorkspace() {
                 isOpen={showElevationDialog}
                 title="Run elevated?"
                 message="Elevated mode enables faster MFT scanning on Windows root drives. Run elevated now?"
-                confirmLabel="Run Elevated"
-                cancelLabel="Continue Standard"
+                confirmLabel="Run elevated"
+                cancelLabel="Continue in standard mode"
                 variant="info"
                 pending={elevateLoading}
                 checkbox={{ label: "Don't ask again", checked: dontAskAgain, onChange: setDontAskAgain }}

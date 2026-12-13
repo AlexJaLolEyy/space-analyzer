@@ -114,7 +114,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                                         !done && !active && "bg-surface-2 text-text-subtle"
                                     )}
                                 >
-                                    {done ? <Check size={10} /> : i + 1}
+                                    {done ? <Check size={16} /> : i + 1}
                                 </span>
                                 <span className={cn(active ? "text-text font-medium" : "text-text-muted")}>{label}</span>
                                 {i < steps.length - 1 && <span className="w-6 h-px bg-border mx-1" />}

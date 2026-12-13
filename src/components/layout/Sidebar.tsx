@@ -108,7 +108,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                 ) : (
                     <div className="pb-3 border-b border-divider flex flex-col gap-3">
                         <div className="flex items-center gap-2 min-w-0">
-                            <HardDrive size={15} className="text-text-muted shrink-0" />
+                            <HardDrive size={16} className="text-text-muted shrink-0" />
                             <span className="text-body font-semibold text-text truncate" title={scanTree.path}>
                                 {name}
                             </span>
@@ -152,15 +152,15 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             <DropdownMenu open={menuOpen} onOpenChange={(o) => (o ? setMenuOpen(true) : closeMenu())}>
                                 <DropdownMenuTrigger asChild>
                                     <Button size="sm" variant="secondary" aria-label="New scan" title="New scan">
-                                        <Plus size={13} />
+                                        <Plus size={16} />
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-56">
                                     <DropdownMenuItem onSelect={() => { closeMenu(); onBrowse(); }}>
-                                        <FolderOpen size={14} className="text-text-muted" /> Choose folder…
+                                        <FolderOpen size={16} className="text-text-muted" /> Choose folder…
                                     </DropdownMenuItem>
                                     <DropdownMenuItem onSelect={(e) => { e.preventDefault(); setCustomOpen((v) => !v); }}>
-                                        <FolderSearch size={14} className="text-text-muted" /> Custom path…
+                                        <FolderSearch size={16} className="text-text-muted" /> Custom path…
                                     </DropdownMenuItem>
                                     {customOpen && (
                                         <form onSubmit={submitCustom} onKeyDown={(e) => e.stopPropagation()} className="px-1 pb-1">
@@ -175,7 +175,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                     )}
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem onSelect={() => { closeMenu(); onNewScan(); }}>
-                                        <HardDrive size={14} className="text-text-muted" /> Back to drives
+                                        <HardDrive size={16} className="text-text-muted" /> Back to drives
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>

@@ -36,3 +36,10 @@ export function timeAgo(epochMs: number): string {
     if (s < 86400) return `${Math.round(s / 3600)} h ago`;
     return `${Math.round(s / 86400)} d ago`;
 }
+
+const dateFormatter = new Intl.DateTimeFormat();
+
+/** Local date for an epoch-millisecond timestamp, e.g. "12/13/2026" (locale default). */
+export function formatDate(ts: number): string {
+    return dateFormatter.format(ts);
+}

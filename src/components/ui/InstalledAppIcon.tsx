@@ -66,7 +66,7 @@ export function InstalledAppIcon({ iconPath, kind, className }: InstalledAppIcon
             {src ? (
                 <img src={src} alt="" className="size-full object-cover" />
             ) : (
-                <Fallback size={15} strokeWidth={1.75} aria-hidden />
+                <Fallback size={16} strokeWidth={1.75} aria-hidden />
             )}
         </span>
     );

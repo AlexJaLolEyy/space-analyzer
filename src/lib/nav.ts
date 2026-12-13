@@ -1,11 +1,11 @@
 import {
     ArrowUpDown,
     Copy,
+    Eraser,
     LayoutGrid,
     LayoutDashboard,
     FolderSearch,
     Shapes,
-    Sparkles,
     type LucideIcon,
 } from "lucide-react";
 import type { Page } from "../stores/uiStore";
@@ -24,5 +24,5 @@ export const NAV_ITEMS: NavItem[] = [
     { id: "largest", label: "Largest", icon: ArrowUpDown },
     { id: "duplicates", label: "Duplicates", icon: Copy },
     { id: "apps", label: "Apps and games", icon: LayoutGrid },
-    { id: "cleanup", label: "Cleanup", icon: Sparkles },
+    { id: "cleanup", label: "Cleanup", icon: Eraser },
 ];

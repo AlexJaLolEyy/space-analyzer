@@ -12,7 +12,7 @@ import {
 } from "../../lib/colors";
 import { NAV_ITEMS } from "../../lib/nav";
 import { cn } from "../../lib/utils";
-import { formatDelta, timeAgo, useFormatBytes } from "../../lib/format";
+import { formatDate, formatDelta, timeAgo, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useInsightsStore } from "../../stores/insightsStore";
 import { useScanStore } from "../../stores/scanStore";
@@ -119,7 +119,7 @@ export function OverviewPage() {
                 description={drive?.name || drive?.mount_point || scanTree.name}
                 actions={
                     <Button variant="secondary" onClick={() => setPage("explore")}>
-                        Explore <ArrowRight size={14} />
+                        Explore <ArrowRight size={16} />
                     </Button>
                 }
             />
@@ -260,7 +260,7 @@ export function OverviewPage() {
                     <Card
                         title={
                             changes?.since
-                                ? `${changes.origin === 1 ? "Since background snapshot" : "Since"} ${new Date(changes.since * 1000).toLocaleDateString()}`
+                                ? `${changes.origin === 1 ? "Since background snapshot" : "Since"} ${formatDate(changes.since * 1000)}`
                                 : "Changes since last scan"
                         }
                     >
@@ -347,7 +347,7 @@ export function OverviewPage() {
                                                         aria-label="Search for duplicates"
                                                         onClick={() => setPage("duplicates")}
                                                     >
-                                                        <Search size={14} />
+                                                        <Search size={16} />
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>Search for duplicates</TooltipContent>

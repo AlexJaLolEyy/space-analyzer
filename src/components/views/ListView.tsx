@@ -270,7 +270,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                                 }
                             }}
                         >
-                            <Folder size={14} /> Open in Explorer
+                            <Folder size={16} /> Open in Explorer
                         </ContextMenuItem>
                         <ContextMenuItem
                             onSelect={async () => {
@@ -282,10 +282,10 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                                 }
                             }}
                         >
-                            <FileKey size={14} /> Copy Path
+                            <FileKey size={16} /> Copy path
                         </ContextMenuItem>
                         <ContextMenuItem disabled={menuSynthetic} onSelect={() => void rescanPath(menuNode.path)}>
-                            <RefreshCw size={14} /> {menuNode.is_dir ? "Rescan folder" : "Rescan parent folder"}
+                            <RefreshCw size={16} /> {menuNode.is_dir ? "Rescan folder" : "Rescan parent folder"}
                         </ContextMenuItem>
                         <ContextMenuItem
                             disabled={menuSynthetic}
@@ -293,21 +293,21 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                                 invoke("show_properties", { path: menuNode.path }).catch(() => toast("error", "Could not open properties"));
                             }}
                         >
-                            <Info size={14} /> Properties
+                            <Info size={16} /> Properties
                         </ContextMenuItem>
                         <ContextMenuSeparator />
                         <ContextMenuItem
                             disabled={menuBlocked}
                             onSelect={() => scheduleDeferredDelete({ node: menuNode, permanent: false })}
                         >
-                            <Trash2 size={14} /> Move to Recycle Bin
+                            <Trash2 size={16} /> Move to Recycle Bin
                         </ContextMenuItem>
                         <ContextMenuItem
                             variant="destructive"
                             disabled={menuBlocked}
                             onSelect={() => setDeleteTarget({ node: menuNode, mode: "permanent" })}
                         >
-                            <ArchiveX size={14} /> Delete Permanently
+                            <ArchiveX size={16} /> Delete Permanently
                         </ContextMenuItem>
                     </ContextMenuContent>
                 )}

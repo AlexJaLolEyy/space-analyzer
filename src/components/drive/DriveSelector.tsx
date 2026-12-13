@@ -109,7 +109,7 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
     if (error) {
         return (
             <div className="flex-1 flex items-center justify-center">
-                <EmptyState icon={<HardDrive size={32} />} title="Could not load drives" description={error} />
+                <EmptyState icon={<HardDrive size={20} />} title="Could not load drives" description={error} />
             </div>
         );
     }
@@ -137,12 +137,12 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                     <div className="flex items-center gap-2">
                         {onBrowse && (
                             <Button variant="secondary" onClick={onBrowse}>
-                                <FolderOpen size={14} /> Choose folder
+                                <FolderOpen size={16} /> Choose folder
                             </Button>
                         )}
                         {onCustomPath && (
                             <Button variant="secondary" onClick={() => setShowPath((v) => !v)}>
-                                <FolderSearch size={14} /> Enter path
+                                <FolderSearch size={16} /> Enter path
                             </Button>
                         )}
                     </div>
@@ -178,7 +178,7 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                             Restart in Turbo
                         </Button>
                         <Button variant="ghost" size="sm" aria-label="Dismiss" onClick={() => dismissBanner(true)}>
-                            <X size={14} />
+                            <X size={16} />
                         </Button>
                     </Card>
                 )}
@@ -210,7 +210,7 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                                     onClick={() => onScanPath(r.path)}
                                     className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 transition-colors duration-120"
                                 >
-                                    <Clock size={14} className="text-text-subtle shrink-0" />
+                                    <Clock size={16} className="text-text-subtle shrink-0" />
                                     <span className="flex-1 min-w-0 text-body text-text truncate mono" title={r.path}>
                                         {r.path}
                                     </span>
@@ -232,7 +232,7 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                                 const Icon = QUICK_FOLDER_ICONS[f.icon] ?? Folder;
                                 return (
                                     <Button variant="secondary" key={f.path} onClick={() => onScanPath(f.path)} title={f.path}>
-                                        <Icon size={14} className="text-text-muted" /> {f.label}
+                                        <Icon size={16} className="text-text-muted" /> {f.label}
                                     </Button>
                                 );
                             })}

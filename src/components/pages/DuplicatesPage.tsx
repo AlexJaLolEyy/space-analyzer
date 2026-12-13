@@ -126,7 +126,7 @@ export function DuplicatesPage() {
                 <div className="flex items-center gap-3 px-3 pb-3 shrink-0 flex-wrap">
                     <Badge>{dupMode === "quick" ? "Quick" : "Deep"}</Badge>
                     <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-brand">
-                        <Search size={13} className="text-text-subtle shrink-0" />
+                        <Search size={16} className="text-text-subtle shrink-0" />
                         <input
                             type="text"
                             placeholder="Filter by name…"
@@ -216,10 +216,10 @@ export function DuplicatesPage() {
                     </div>
                 ) : groups === null ? (
                     loading ? null : (
-                        <EmptyState icon={<Copy size={32} />} title="Ready to search" description="Choose a scan mode to begin." />
+                        <EmptyState icon={<Copy size={20} />} title="Ready to search" description="Choose a scan mode to begin." />
                     )
                 ) : list.length === 0 ? (
-                    loading ? null : <EmptyState icon={<Copy size={32} />} title="No duplicates found" />
+                    loading ? null : <EmptyState icon={<Copy size={20} />} title="No duplicates found" />
                 ) : filteredGroups.length === 0 ? (
                     <EmptyState title="No duplicates match your filter" />
                 ) : (
@@ -283,7 +283,7 @@ export function DuplicatesPage() {
                                                     title="Move this copy to the Recycle Bin"
                                                     aria-label={`Move ${f.name} to the Recycle Bin`}
                                                 >
-                                                    <Trash2 size={13} />
+                                                    <Trash2 size={16} />
                                                 </button>
                                             </div>
                                         ))}

@@ -1,6 +1,6 @@
 # Space Analyzer
 
-A highly modern, 2026-style disk space analyzer for your desktop. Discover where your storage space is going, clean up large files, and compare previous scans, all wrapped up in a sleek, glassmorphism UI with buttery-smooth animations.
+A disk space analyzer for your desktop. Find out where your storage space is going, clean up large files, and compare previous scans.
 
 ## Features
 
@@ -12,7 +12,7 @@ A highly modern, 2026-style disk space analyzer for your desktop. Discover where
   - **Treemap View:** Classic boxed representation of space usage.
   - **Pie / Donut View:** Beautiful circular breakdowns.
   - **Sunburst View:** Multi-level radial visualization to see an entire drive's nested hierarchy at a glance.
-- **Bento Dashboard:** A sleek, modern dashboard inspired by top-tier UI trends to give you an immediate overview of your scan.
+- **Overview Dashboard:** An at-a-glance summary of your scan.
 
 **Power Features**
 
@@ -25,11 +25,11 @@ A highly modern, 2026-style disk space analyzer for your desktop. Discover where
 
 **Experience & Design**
 
-- 2026-Era Aesthetics (Apple/Google style)
-- Heavy use of Glassmorphism (`backdrop-blur`) and deep shadows
-- Premium animations powered by `framer-motion`
-- Light / Dark Mode adaptive elements
-- Accessible, clean typography leveraging the Inter font
+- Dense layout
+- Light and dark themes
+- Keyboard-first navigation
+- Reduced motion support
+- Geist typography
 
 ## Tech Stack
 

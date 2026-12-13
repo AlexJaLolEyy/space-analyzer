@@ -76,7 +76,7 @@ export function SelectionActionBar() {
                     onClick={exportSelected}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary hover:bg-muted text-body font-medium transition-colors"
                 >
-                    <Download size={14} /> Export
+                    <Download size={16} /> Export
                 </button>
                 <button
                     type="button"
@@ -84,7 +84,7 @@ export function SelectionActionBar() {
                     onClick={confirmBatchDelete}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive/15 hover:bg-destructive/25 text-destructive text-body font-medium transition-colors disabled:opacity-40"
                 >
-                    <Trash2 size={14} /> Delete
+                    <Trash2 size={16} /> Delete
                 </button>
                 <button
                     type="button"
