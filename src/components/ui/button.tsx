@@ -5,14 +5,14 @@ import { Slot } from "radix-ui"
 import { Loader2 } from "lucide-react"
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-[background-color,filter,color,scale] duration-100 ease-[var(--ease-out)] outline-none active:scale-[0.98] focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-body font-medium whitespace-nowrap transition-[background-color,filter,color,scale] duration-100 ease-[var(--ease-out)] outline-none active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:brightness-110 active:brightness-95",
-        danger: "bg-danger-fill text-on-danger hover:brightness-110 active:brightness-95 focus-visible:ring-destructive/30",
+        danger: "bg-danger-fill text-on-danger hover:brightness-110 active:brightness-95",
         destructive:
-          "border bg-transparent text-danger hover:bg-danger/10 focus-visible:ring-destructive/30",
+          "border bg-transparent text-danger hover:bg-danger/10",
         outline:
           "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
