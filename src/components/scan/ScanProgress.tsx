@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useFormatBytes } from "../../lib/format";
 import { pageVariants } from "../../lib/motion";
 import { cn } from "../../lib/utils";
-import type { ScanProgress as ProgressType } from "../../types/scan";
+import type { ScanPartial, ScanProgress as ProgressType } from "../../types/scan";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../ui/ConfirmModal";
@@ -12,6 +12,8 @@ import { Stat } from "../ui/Stat";
 
 interface ScanProgressProps {
     progress: ProgressType | null;
+    /** Largest top-level folders so far (Standard scans only). */
+    partial: ScanPartial | null;
     path: string;
     /** Actually stops the scan. */
     onCancel: () => void;
@@ -27,7 +29,7 @@ function formatClock(totalSeconds: number): string {
     return h > 0 ? `${h}:${m.toString().padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
-export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
+export function ScanProgress({ progress, partial, path, onCancel }: ScanProgressProps) {
     const fmt = useFormatBytes();
     const [confirmOpen, setConfirmOpen] = useState(false);
     const rootName = path.replace(/[/\\]$/, "").split(/[/\\]/).pop() || path;
@@ -105,6 +107,12 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                     </span>
                 </div>
 
+                {!!partial && partial.skipped_count > 0 && (
+                    <p className="text-meta text-text-muted">
+                        {partial.skipped_count.toLocaleString()} folders skipped so far (no access)
+                    </p>
+                )}
+
                 <div className="flex items-end justify-between gap-6 flex-wrap">
                     <ol className="flex items-center gap-2 text-meta">
                         {steps.map((label, i) => {
@@ -138,6 +146,8 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                 </div>
             </section>
 
+            {!!partial?.folders.length && <LargestFolders partial={partial} />}
+
             <ConfirmModal
                 isOpen={confirmOpen}
                 title="Stop scanning?"
@@ -152,5 +162,51 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                 }}
             />
         </motion.div>
+    );
+}
+
+/** The biggest top-level folders found so far; reorders as sizes grow. No looping animation. */
+function LargestFolders({ partial }: { partial: ScanPartial }) {
+    const fmt = useFormatBytes();
+    const max = Math.max(1, partial.folders[0]?.bytes ?? 0);
+    return (
+        <section aria-label="Largest folders so far" className="flex-1 min-h-0 overflow-auto px-6 py-4">
+            <h3 className="text-meta text-text-muted mb-2">Largest folders so far</h3>
+            <ul className="flex flex-col">
+                {partial.folders.map((f) => (
+                    <li
+                        key={f.path}
+                        className="grid grid-cols-[minmax(0,1fr)_minmax(80px,200px)_88px_96px_72px] items-center gap-4 py-1.5 text-body"
+                    >
+                        <span className="mono truncate text-text" title={f.path}>
+                            {f.name}
+                        </span>
+                        <span className="h-1 rounded-full bg-surface-3 overflow-hidden" aria-hidden>
+                            <span
+                                className="block h-full rounded-full bg-brand transition-[width] duration-200 motion-reduce:transition-none"
+                                style={{ width: `${(f.bytes / max) * 100}%` }}
+                            />
+                        </span>
+                        <span className="text-right tabular-nums text-text">{fmt(f.bytes)}</span>
+                        <span className="text-right tabular-nums text-text-muted">{f.files.toLocaleString()} files</span>
+                        <span className="flex items-center justify-end gap-1 text-meta">
+                            {f.done ? (
+                                <>
+                                    <Check size={12} aria-hidden className="text-text-muted" />
+                                    <span className="sr-only">Done</span>
+                                </>
+                            ) : (
+                                <span className="text-text-subtle">Scanning</span>
+                            )}
+                        </span>
+                    </li>
+                ))}
+                {partial.other_count > 0 && (
+                    <li className="py-1.5 text-body text-text-muted">
+                        {partial.other_count.toLocaleString()} more folders · {fmt(partial.other_bytes)}
+                    </li>
+                )}
+            </ul>
+        </section>
     );
 }

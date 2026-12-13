@@ -52,7 +52,7 @@ function PageSuspenseFallback() {
 }
 
 export function MainWorkspace() {
-    const { startScan, quickOpen, cancelScan, clearError, isScanning, progress, error } = useScan();
+    const { startScan, quickOpen, cancelScan, clearError, isScanning, progress, partial, error } = useScan();
     const scanTree = useScanStore((s) => s.scanTree);
     const reset = useScanStore((s) => s.reset);
     const currentPath = useScanStore((s) => s.currentPath);
@@ -382,6 +382,7 @@ export function MainWorkspace() {
                     <ScanProgress
                         key="scan"
                         progress={progress}
+                        partial={partial}
                         path={targetPath || "Unknown Path"}
                         onCancel={() => {
                             cancelScan();

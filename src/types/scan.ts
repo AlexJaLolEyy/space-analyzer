@@ -30,10 +30,36 @@ export interface ScanNode {
     delta?: number;
 }
 
+export interface SkippedPath {
+    path: string;
+    reason: "access_denied" | "in_use" | "other";
+    /** Windows error code. */
+    code: number;
+}
+
 export interface ScanResult {
     root: ScanNode;
     engine: string;
     elapsed_ms: number;
+    /** Folders the scan couldn't open (capped; see `skipped_total`). */
+    skipped: SkippedPath[];
+    skipped_total: number;
+}
+
+export interface PartialFolder {
+    name: string;
+    path: string;
+    bytes: number;
+    files: number;
+    done: boolean;
+}
+
+/** Largest top-level folders so far; Standard scans only. */
+export interface ScanPartial {
+    folders: PartialFolder[];
+    other_count: number;
+    other_bytes: number;
+    skipped_count: number;
 }
 
 export interface ScanProgress {
@@ -45,15 +71,17 @@ export interface ScanProgress {
     engine: string;
 }
 
-export type ScanStreamMsg = {
-    type: "progress";
-    files_scanned: number;
-    bytes_scanned: number;
-    current_path: string;
-    percent: number;
-    elapsed_ms: number;
-    engine: string;
-};
+export type ScanStreamMsg =
+    | {
+          type: "progress";
+          files_scanned: number;
+          bytes_scanned: number;
+          current_path: string;
+          percent: number;
+          elapsed_ms: number;
+          engine: string;
+      }
+    | ({ type: "partial" } & ScanPartial);
 
 export interface SearchHit {
     name: string;
