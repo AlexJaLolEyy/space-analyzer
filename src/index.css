@@ -80,6 +80,26 @@
   --data-system:   oklch(0.46 0.070 17);
   --data-other:    oklch(0.60 0.01 250);
 
+  /* Label colour on each data fill: whichever of ink or paper clears 4.5:1 (11px labels). */
+  --data-ink:   #101214;
+  --data-paper: #F5F6F8;
+  --on-data-document: var(--data-paper);
+  --on-data-image:    var(--data-ink);
+  --on-data-audio:    var(--data-paper);
+  --on-data-video:    var(--data-ink);
+  --on-data-code:     var(--data-paper);
+  --on-data-archive:  var(--data-ink);
+  --on-data-system:   var(--data-paper);
+  --on-data-other:    var(--data-ink);
+  --on-chart-1: var(--on-data-document);
+  --on-chart-2: var(--on-data-image);
+  --on-chart-3: var(--on-data-audio);
+  --on-chart-4: var(--on-data-video);
+  --on-chart-5: var(--on-data-code);
+  --on-chart-6: var(--on-data-archive);
+  --on-chart-7: var(--on-data-system);
+  --on-chart-8: var(--on-data-other);
+
   /* Ranked ramp (largest first) walks the slots, so charts never depend on --brand. */
   --chart-1: var(--data-document);
   --chart-2: var(--data-image);
@@ -246,6 +266,12 @@
   --data-code:     oklch(0.84 0.137 210);
   --data-system:   oklch(0.62 0.101 32);
   --data-other:    oklch(0.72 0.01 250);
+
+  /* Dark fills are all light enough for ink. */
+  --on-data-document: var(--data-ink);
+  --on-data-audio:    var(--data-ink);
+  --on-data-code:     var(--data-ink);
+  --on-data-system:   var(--data-ink);
 }
 
 .dark.tone-cool {
