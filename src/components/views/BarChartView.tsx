@@ -5,7 +5,6 @@ import { isSyntheticNode } from "../../lib/typeFilter";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useScanStore } from "../../stores/scanStore";
-import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode } from "../../types/scan";
 import { EmptyState } from "../ui/EmptyState";
 
@@ -57,8 +56,9 @@ export function BarChartView({ node }: BarChartViewProps) {
     const dataRef = useRef(data);
     dataRef.current = data;
 
-    const chartColors = useSettingsStore((s) => s.chartColors);
-    const getColor = (entry: ScanNode, index: number) => getItemColor(entry, index, chartColors);
+    // Bar series 1 (the largest item) is the only bar on the accent ramp; the rest use category or neutral colours.
+    const getColor = (entry: ScanNode, index: number) =>
+        index === 0 && entry.path !== "__more__" ? "var(--chart-1)" : getItemColor(entry, index);
 
     const handleClick = (target: ScanNode) => {
         if (!target) return;
@@ -139,8 +139,10 @@ export function BarChartView({ node }: BarChartViewProps) {
                         {data.map((entry, index) => (
                             <Cell
                                 key={`cell-${entry.path}-${index}`}
-                                fill={entry.path === "__more__" ? getRestColor() : getColor(entry, index)}
-                                style={{ cursor: entry.is_dir ? "pointer" : "default" }}
+                                style={{
+                                    fill: entry.path === "__more__" ? getRestColor() : getColor(entry, index),
+                                    cursor: entry.is_dir ? "pointer" : "default",
+                                }}
                             />
                         ))}
                     </Bar>
