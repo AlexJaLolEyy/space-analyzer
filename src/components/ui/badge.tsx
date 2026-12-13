@@ -10,9 +10,9 @@ const badgeVariants = cva(
       variant: {
         default: "bg-surface-2 text-text-muted",
         brand: "bg-brand-soft text-brand-text",
-        warn: "bg-warn/15 text-warn",
-        ok: "bg-ok/15 text-ok",
-        destructive: "bg-danger/15 text-danger",
+        warn: "bg-warn/15 text-[color-mix(in_srgb,var(--warn)_60%,var(--foreground))]",
+        ok: "bg-ok/15 text-[color-mix(in_srgb,var(--ok)_60%,var(--foreground))]",
+        destructive: "bg-danger/15 text-[color-mix(in_srgb,var(--danger)_60%,var(--foreground))]",
         outline: "border-border text-foreground",
       },
     },
