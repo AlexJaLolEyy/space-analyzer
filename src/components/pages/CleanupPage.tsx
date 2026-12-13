@@ -1,6 +1,6 @@
 import { invoke } from "../../lib/ipc";
-import { ChevronDown, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronDown, CircleCheck } from "lucide-react";
+import { useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { EmptyState } from "../ui/EmptyState";
+import { ErrorState } from "../ui/ErrorState";
+import { Reveal } from "../ui/Reveal";
+import { errorMessage } from "../../lib/errors";
 import { PageHeader } from "../ui/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -65,9 +68,6 @@ export function CleanupPage() {
         undefined,
         { enabled: !!root }
     );
-    useEffect(() => {
-        if (catsError) addToast("error", `Cleanup search failed: ${catsError}`);
-    }, [catsError, addToast]);
 
     const clean = async (c: CleanupCategory) => {
         setConfirm(null);
@@ -134,7 +134,13 @@ export function CleanupPage() {
                 }
             />
             <div className="flex-1 overflow-y-auto px-3 pb-3 flex flex-col gap-3">
-                {loading ? (
+                {catsError ? (
+                    <ErrorState
+                        title="cleanup suggestions"
+                        detail={errorMessage(catsError)}
+                        onRetry={() => void reloadCats().catch(() => {})}
+                    />
+                ) : loading ? (
                     <>
                         <Skeleton className="h-24" />
                         <Skeleton className="h-24" />
@@ -142,12 +148,13 @@ export function CleanupPage() {
                     </>
                 ) : cats.length === 0 ? (
                     <EmptyState
-                        icon={<Sparkles size={20} />}
+                        icon={<CircleCheck size={20} />}
                         title="Nothing to clean here"
                         description="No known cleanup locations were found in this scan. Scan your system drive to see Windows temp files and caches."
                     />
                 ) : (
-                    cats.map((c, i) => (
+                    <Reveal className="flex flex-col gap-3">
+                    {cats.map((c, i) => (
                         <div key={c.id} className={cn("surface-card overflow-hidden", rowEntrance(i).className)} style={rowEntrance(i).style}>
                             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 items-center px-3 py-2">
                                 <div className="min-w-0">
@@ -204,7 +211,8 @@ export function CleanupPage() {
                                 </div>
                             )}
                         </div>
-                    ))
+                    ))}
+                    </Reveal>
                 )}
             </div>
 
