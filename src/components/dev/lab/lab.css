@@ -1,0 +1,63 @@
+/*
+  Lab scope (dev only). Tone, accent and .dark classes work on any wrapper, but tokens that are
+  declared with var() on :root (aliases, brand-soft, chart ramp) resolve there, not on the wrapper.
+  .lab-scope re-declares them so a wrapper re-resolves them against its own tone and accent.
+*/
+.lab-scope {
+  background: var(--background);
+  color: var(--foreground);
+  --surface-0: var(--background);
+  --surface-1: var(--card);
+  --surface-2: var(--default);
+  --surface-3: var(--default-hover);
+  --text: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --text-subtle: var(--faint);
+  --brand-soft: color-mix(in srgb, var(--brand) 12%, transparent);
+  --ok: var(--success);
+  --warn: var(--warning);
+  --frost-bg: color-mix(in srgb, var(--card) 86%, transparent);
+  --frost-border: var(--border);
+  --popover: var(--elevated);
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-fg);
+  --secondary: var(--default);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--default);
+  --accent: var(--default);
+  --accent-foreground: var(--foreground);
+  --card-foreground: var(--foreground);
+  --input: var(--border-strong);
+  --ring: var(--brand);
+  --chart-1: color-mix(in oklab, var(--brand) 100%, var(--default-hover));
+  --chart-2: color-mix(in oklab, var(--brand) 86%, var(--default-hover));
+  --chart-3: color-mix(in oklab, var(--brand) 74%, var(--default-hover));
+  --chart-4: color-mix(in oklab, var(--brand) 63%, var(--default-hover));
+  --chart-5: color-mix(in oklab, var(--brand) 53%, var(--default-hover));
+  --chart-6: color-mix(in oklab, var(--brand) 44%, var(--default-hover));
+  --chart-7: color-mix(in oklab, var(--brand) 36%, var(--default-hover));
+  --chart-8: color-mix(in oklab, var(--brand) 29%, var(--default-hover));
+}
+
+/* A Warm light cell inside a dark app: .tone-warm only sets two tokens, so spell out the ladder. */
+.lab-scope.lab-light.tone-warm {
+  color-scheme: light;
+  --surface: #FDFCFA;
+  --card: #FEFDFB;
+  --elevated: #FEFDFB;
+  --default: #F0EFEC;
+  --default-hover: #E7E6E2;
+  --border: #E4E2DE;
+  --border-strong: #D3D1CC;
+  --divider: #EDECE8;
+  --foreground: #18181A;
+  --muted-foreground: #5C5C5F;
+  --faint: #6B6B6E;
+  --success: #3F7D5B;
+  --warning: #946520;
+  --danger: #B4433E;
+  --chart-rest: hsl(40 4% 60%);
+}
+.lab-scope.lab-light { color-scheme: light; }
+.lab-scope.dark { color-scheme: dark; }
