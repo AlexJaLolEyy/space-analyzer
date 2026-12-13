@@ -103,8 +103,8 @@
   --dur-page: 260ms;
 
   /* ─── Typography ──────────────────────────────────────────────── */
-  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
-  --font-mono: "Cascadia Mono", "JetBrains Mono", "Fira Code", Consolas, monospace;
+  --font-sans: "Geist Variable", "Segoe UI Variable Text", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;
 
   /* ─── shadcn variables, mapped onto the tokens above ─────────────
      shadcn's --accent is a hover fill, not the brand (that is --brand). */
@@ -478,6 +478,18 @@
   --radius-sm: 6px;
 
   --font-mono: var(--font-mono);
+
+  /* Type scale: size / line-height pairs */
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-meta: 12px;
+  --text-meta--line-height: 16px;
+  --text-body: 13px;
+  --text-body--line-height: 20px;
+  --text-title: 15px;
+  --text-title--line-height: 20px;
+  --text-h1: 20px;
+  --text-h1--line-height: 28px;
 }
 
 /* ─── z-index scale ───────────────────────────────────────────────── */

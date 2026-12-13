@@ -84,7 +84,7 @@ export const ListItem = memo(function ListItem({
                             </span>
                         )}
                         <span className="truncate">{node.name}</span>
-                        {extBadge && <span className="mono text-[10px] text-text-subtle shrink-0">{extBadge}</span>}
+                        {extBadge && <span className="mono text-caption text-text-subtle shrink-0">{extBadge}</span>}
                     </p>
                     <p className="text-xs text-text-subtle truncate">
                         {isDir ? `${node.file_count.toLocaleString()} items` : CATEGORY_LABEL[node.category]}
