@@ -92,7 +92,7 @@ export function AppsPage() {
                     !loading ? `${rows.length} installed, ${fmt(total)} in total` : "Looking for installed software…"
                 }
             />
-            <div className="flex items-center gap-3 px-6 pb-3 shrink-0">
+            <div className="flex items-center gap-3 px-3 pb-3 shrink-0">
                 <SegmentedControl
                     value={filter}
                     onChange={setFilter}
@@ -109,15 +109,15 @@ export function AppsPage() {
                         placeholder="Filter by name…"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        className="bg-transparent border-none outline-none text-sm w-full placeholder:text-text-subtle"
+                        className="bg-transparent border-none outline-none text-body w-full placeholder:text-text-subtle"
                     />
                 </div>
-                <span className="text-xs text-text-subtle ml-auto">
+                <span className="text-meta text-text-subtle ml-auto">
                     Sizes from your scan where the folder is part of it, otherwise as reported by the installer.
                 </span>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-6 pb-6">
+            <div className="flex-1 overflow-y-auto px-3 pb-3">
                 {loading ? (
                     <div className="surface-card overflow-hidden p-2 space-y-1">
                         {Array.from({ length: 8 }).map((_, i) => (
@@ -134,12 +134,12 @@ export function AppsPage() {
                                 onClick={() => void open(a)}
                                 disabled={!a.install_location}
                                 title={a.install_location || "No install folder reported"}
-                                className="relative w-full grid grid-cols-[1.75rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2 transition-colors duration-120 disabled:cursor-default"
+                                className="relative w-full grid grid-cols-[1.75rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-3 py-1 text-left hover:bg-surface-2 transition-colors duration-120 disabled:cursor-default"
                             >
                                 <InstalledAppIcon iconPath={a.icon_path} kind={a.kind} />
                                 <span className="min-w-0">
-                                    <span className="block text-sm text-text truncate">{a.name}</span>
-                                    <span className="block text-xs text-text-subtle truncate mt-0.5">
+                                    <span className="block text-body text-text truncate">{a.name}</span>
+                                    <span className="block text-meta text-text-subtle truncate mt-1">
                                         {[a.publisher, a.version].filter(Boolean).join(" · ") || a.install_location || "No details"}
                                     </span>
                                 </span>
@@ -148,7 +148,7 @@ export function AppsPage() {
                                         {SOURCE_LABEL[a.source]}
                                     </Badge>
                                 </span>
-                                <span className="text-sm text-right tabular-nums">{a.size > 0 ? fmt(a.size) : "Unknown"}</span>
+                                <span className="text-body text-right tabular-nums">{a.size > 0 ? fmt(a.size) : "Unknown"}</span>
                                 <span
                                     className="absolute left-0 bottom-0 h-0.5 bg-brand/40"
                                     style={{ width: `${(a.size / max) * 100}%` }}

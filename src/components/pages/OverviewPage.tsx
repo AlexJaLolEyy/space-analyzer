@@ -123,8 +123,8 @@ export function OverviewPage() {
                     </Button>
                 }
             />
-            <div className="px-6 pb-8 flex flex-col gap-4 w-full">
-                <Card className="gap-5">
+            <div className="px-3 pb-3 flex flex-col gap-3 w-full">
+                <Card className="gap-3">
                     <div className="flex flex-wrap gap-x-10 gap-y-3">
                         <Stat
                             size="lg"
@@ -174,22 +174,22 @@ export function OverviewPage() {
                                 />
                             )}
                         </div>
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-muted">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-text-muted">
                             {categories.slice(0, 6).map((c) => (
-                                <span key={c.category} className="flex items-center gap-1.5">
+                                <span key={c.category} className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full" style={{ background: getCategoryColor(c.category as FileCategory) }} />
                                     {CATEGORY_LABEL[c.category as FileCategory] ?? c.category}{" "}
                                     <span className="text-text tabular-nums">{fmt(c.size * catScale)}</span>
                                 </span>
                             ))}
                             {notScanned > 0 && (
-                                <span className="flex items-center gap-1.5">
+                                <span className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-surface-3 border border-border" />
                                     System / not scanned <span className="text-text tabular-nums">{fmt(notScanned)}</span>
                                 </span>
                             )}
                             {capacity > 0 && (
-                                <span className="flex items-center gap-1.5">
+                                <span className="flex items-center gap-2">
                                     <span className="w-2 h-2 rounded-full bg-surface-2 border border-border" />
                                     Free <span className="text-text tabular-nums">{fmt(free)}</span>
                                 </span>
@@ -207,9 +207,9 @@ export function OverviewPage() {
                                 <button
                                     key={node.path}
                                     onClick={() => openFolder(node.path)}
-                                    className="group flex flex-col gap-1 rounded-md px-2 py-1.5 -mx-2 text-left hover:bg-surface-2 transition-colors duration-120"
+                                    className="group flex flex-col gap-1 rounded-md px-2 py-2 -mx-2 text-left hover:bg-surface-2 transition-colors duration-120"
                                 >
-                                    <span className="flex items-center justify-between gap-3 text-sm">
+                                    <span className="flex items-center justify-between gap-3 text-body">
                                         <span className="truncate text-text" title={node.path}>
                                             {node.name}
                                         </span>
@@ -223,7 +223,7 @@ export function OverviewPage() {
                                     </span>
                                 </button>
                             ))}
-                            {topFolders.length === 0 && <p className="text-sm text-text-muted">No folders found.</p>}
+                            {topFolders.length === 0 && <p className="text-body text-text-muted">No folders found.</p>}
                         </div>
                     </Card>
 
@@ -235,12 +235,12 @@ export function OverviewPage() {
                             </Button>
                         }
                     >
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-col gap-1">
                             {categories.slice(0, 7).map((c) => (
                                 <button
                                     key={c.category}
                                     onClick={() => openType(c.category)}
-                                    className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 -mx-2 text-sm hover:bg-surface-2 transition-colors duration-120"
+                                    className="flex items-center justify-between gap-3 rounded-md px-2 py-2 -mx-2 text-body hover:bg-surface-2 transition-colors duration-120"
                                 >
                                     <span className="flex items-center gap-2 text-text">
                                         <span className="w-2 h-2 rounded-full" style={{ background: getCategoryColor(c.category as FileCategory) }} />
@@ -248,7 +248,7 @@ export function OverviewPage() {
                                     </span>
                                     <span className="tabular-nums text-text">
                                         {fmt(c.size * catScale)}
-                                        <span className="text-text-subtle ml-2 text-xs">
+                                        <span className="text-text-subtle ml-2 text-meta">
                                             {scanned > 0 ? ((c.size * catScale) / scanned * 100).toFixed(0) : 0}%
                                         </span>
                                     </span>
@@ -274,12 +274,12 @@ export function OverviewPage() {
                                 >
                                     {changes.total_delta === 0 ? "No change" : formatDelta(changes.total_delta, fmt)}
                                 </p>
-                                <div className="flex flex-col gap-0.5">
+                                <div className="flex flex-col gap-1">
                                     {changes.top.map((n) => (
                                         <button
                                             key={n.path}
                                             onClick={() => openFolder(n.path)}
-                                            className="flex justify-between items-center gap-3 rounded-md px-2 py-1.5 -mx-2 text-sm text-left hover:bg-surface-2 transition-colors duration-120"
+                                            className="flex justify-between items-center gap-3 rounded-md px-2 py-2 -mx-2 text-body text-left hover:bg-surface-2 transition-colors duration-120"
                                         >
                                             <span className="truncate text-text" title={n.path}>
                                                 {n.name}
@@ -292,7 +292,7 @@ export function OverviewPage() {
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-sm text-text-muted">Scan this location again later and the biggest changes will show up here.</p>
+                            <p className="text-body text-text-muted">Scan this location again later and the biggest changes will show up here.</p>
                         )}
                     </Card>
 
@@ -304,12 +304,12 @@ export function OverviewPage() {
                             </Button>
                         }
                     >
-                        <div className="flex flex-col gap-0.5">
+                        <div className="flex flex-col gap-1">
                             {topFiles.map((f) => (
                                 <button
                                     key={f.path}
                                     onClick={() => openFolder(parentDir(f.path))}
-                                    className="flex justify-between items-center gap-3 rounded-md px-2 py-1.5 -mx-2 text-sm text-left hover:bg-surface-2 transition-colors duration-120"
+                                    className="flex justify-between items-center gap-3 rounded-md px-2 py-2 -mx-2 text-body text-left hover:bg-surface-2 transition-colors duration-120"
                                 >
                                     <span className="truncate text-text" title={f.path}>
                                         {f.name}
@@ -317,7 +317,7 @@ export function OverviewPage() {
                                     <span className="shrink-0 tabular-nums text-text">{fmt(nodeSize(f, mode))}</span>
                                 </button>
                             ))}
-                            {topFiles.length === 0 && <p className="text-sm text-text-muted">No files found.</p>}
+                            {topFiles.length === 0 && <p className="text-body text-text-muted">No files found.</p>}
                         </div>
                     </Card>
 
@@ -362,7 +362,7 @@ export function OverviewPage() {
                     </Card>
                 </div>
 
-                <p className="text-xs text-text-subtle">
+                <p className="text-meta text-text-subtle">
                     {scanInfo ? `${scanInfo.engine} scan · ${(scanInfo.elapsedMs / 1000).toFixed(1)} s · ${timeAgo(scanInfo.scannedAt)}` : ""}
                 </p>
             </div>
