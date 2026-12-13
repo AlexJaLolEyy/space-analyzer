@@ -8,6 +8,8 @@ import { findNodeByPath, useScanStore } from "../../stores/scanStore";
 import { useSettingsStore } from "../../stores/settingsStore";
 import type { ScanNode, SearchHit } from "../../types/scan";
 import { EmptyState } from "../ui/EmptyState";
+import { ErrorState } from "../ui/ErrorState";
+import { errorMessage } from "../../lib/errors";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ViewChartErrorBoundary } from "../ui/ViewChartErrorBoundary";
 import { ExploreToolbar } from "./ExploreToolbar";
@@ -68,6 +70,8 @@ export function ViewContainer() {
     const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const searchSeq = useRef(0);
     const fetchedRef = useRef(new Set<string>());
+    const [loadError, setLoadError] = useState<{ what: string; detail: string } | null>(null);
+    const [retryTick, setRetryTick] = useState(0);
     const [filteredMap, setFilteredMap] = useState<Map<string, FilteredChild> | null>(null);
 
     const trimmedQuery = searchQuery.trim();
@@ -118,6 +122,7 @@ export function ViewContainer() {
             children.length === 0 || (children.some(isSyntheticNode) && !fetchedRef.current.has(path));
         if (!needsRefetch) return;
         let cancelled = false;
+        setLoadError((e) => (e?.what === "this folder" ? null : e));
         void (async () => {
             try {
                 const ch = await invoke<ScanNode[]>("get_children", {
@@ -130,12 +135,13 @@ export function ViewContainer() {
                 }
             } catch (e) {
                 console.error("get_children failed:", e);
+                if (!cancelled) setLoadError({ what: "this folder", detail: errorMessage(e) });
             }
         })();
         return () => {
             cancelled = true;
         };
-    }, [scanTree, currentNode?.path, currentNode?.is_dir, currentNode?.children, mergeChildren]);
+    }, [scanTree, currentNode?.path, currentNode?.is_dir, currentNode?.children, mergeChildren, retryTick]);
 
     useEffect(() => {
         if (!currentNode?.is_dir || !filtering || trimmedQuery) {
@@ -143,6 +149,7 @@ export function ViewContainer() {
             return;
         }
         let cancelled = false;
+        setLoadError((e) => (e?.what === "the filtered view" ? null : e));
         void (async () => {
             try {
                 const rows = await invoke<FilteredChild[]>("get_filtered_children", {
@@ -154,12 +161,13 @@ export function ViewContainer() {
                 setFilteredMap(new Map(rows.map((r) => [normPath(r.path), r])));
             } catch (e) {
                 console.error("get_filtered_children failed:", e);
+                if (!cancelled) setLoadError({ what: "the filtered view", detail: errorMessage(e) });
             }
         })();
         return () => {
             cancelled = true;
         };
-    }, [currentNode?.path, categoryFilter, extFilter, scanVersion, filtering, trimmedQuery, currentNode?.is_dir]);
+    }, [currentNode?.path, categoryFilter, extFilter, scanVersion, filtering, trimmedQuery, currentNode?.is_dir, retryTick]);
 
     const chartNode = useMemo(() => {
         if (!currentNode) return null;
@@ -217,12 +225,19 @@ export function ViewContainer() {
                         animate={{ opacity: 1, transition: { ...tFast, duration: 0.12 } }}
                         className="flex-1 flex flex-col min-h-0 overflow-hidden"
                     >
-                        {viewMode === "list" && (
+                        {loadError && viewMode !== "treemap" && (
+                            <ErrorState
+                                title={loadError.what}
+                                detail={loadError.detail}
+                                onRetry={() => setRetryTick((t) => t + 1)}
+                            />
+                        )}
+                        {!loadError && viewMode === "list" && (
                             <Profiler id="explore-list" onRender={recordRender}>
                                 <ListView node={filteredNode} searchMode={!!trimmedQuery} />
                             </Profiler>
                         )}
-                        {viewMode === "pie" && (
+                        {!loadError && viewMode === "pie" && (
                             <Profiler id="explore-pie" onRender={recordRender}>
                                 <ViewChartErrorBoundary label="Pie chart">
                                     <Suspense fallback={chartSuspense}>
@@ -231,7 +246,7 @@ export function ViewContainer() {
                                 </ViewChartErrorBoundary>
                             </Profiler>
                         )}
-                        {viewMode === "bar" && (
+                        {!loadError && viewMode === "bar" && (
                             <Profiler id="explore-bar" onRender={recordRender}>
                                 <ViewChartErrorBoundary label="Bar chart">
                                     <Suspense fallback={chartSuspense}>
