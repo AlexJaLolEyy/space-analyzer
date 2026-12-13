@@ -3,17 +3,19 @@
 //! attributes and mtime together. Directories are processed by a work-stealing pool and
 //! results are collected in per-directory batches that are merged into columns at the end.
 
-use super::{is_cancelled, norm_path_lower, Excluded, Progress, ProgressFn, RawScan, F_DIR, F_USED, NONE};
+use super::partial::{reason_from_code, SkippedPath, MAX_SKIPPED};
+use super::{clean_path, denied, is_cancelled, norm_path_lower, Excluded, Progress, ProgressFn, RawScan, F_DIR, F_USED, NONE};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, GetDiskFreeSpaceExW, GetFileInformationByHandleEx, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY,
     FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
 };
 
+const ERROR_NO_MORE_FILES: u32 = 18;
 const FILE_FULL_DIR_INFO_CLASS: i32 = 14;
 const FILE_FULL_DIR_RESTART_INFO_CLASS: i32 = 15;
 const ATTR_DIRECTORY: u32 = 0x10;
@@ -43,6 +45,11 @@ struct Ctx<'a> {
     batches: Mutex<Vec<Batch>>,
     files: AtomicU64,
     bytes: AtomicU64,
+    /// Folders that couldn't be opened (capped at `MAX_SKIPPED`) and how many there were in all.
+    skipped: Mutex<Vec<SkippedPath>>,
+    skipped_total: AtomicU32,
+    /// Windows error code when the scan root itself couldn't be read.
+    root_error: Mutex<Option<u32>>,
 }
 
 fn filetime_to_unix(ft: i64) -> u32 {
@@ -86,9 +93,9 @@ fn rd_i64(b: &[u8], o: usize) -> i64 {
     i64::from_le_bytes(a)
 }
 
-/// Lists one directory. Returns the batch (ids not assigned yet) and subdirectories to descend into
-/// as `(index in batch, wide path)`.
-fn list_dir(wide_dir: &[u16], ex: &Excluded) -> (Batch, Vec<(u32, Vec<u16>)>) {
+/// Lists one directory. Returns the batch (ids not assigned yet), subdirectories to descend into
+/// as `(index in batch, wide path)` and the Windows error code when the folder couldn't be read.
+fn list_dir(wide_dir: &[u16], ex: &Excluded) -> (Batch, Vec<(u32, Vec<u16>)>, Option<u32>) {
     let mut batch = Batch {
         base_id: 0,
         parent: 0,
@@ -115,8 +122,10 @@ fn list_dir(wide_dir: &[u16], ex: &Excluded) -> (Batch, Vec<(u32, Vec<u16>)>) {
         )
     };
     if handle == INVALID_HANDLE_VALUE {
-        return (batch, subdirs);
+        let code = unsafe { GetLastError() };
+        return (batch, subdirs, Some(code));
     }
+    let mut error: Option<u32> = None;
 
     let dir_lower = if ex.is_empty() { String::new() } else { norm_path_lower(&String::from_utf16_lossy(wide_dir)) };
     let local_abs = if ex.is_empty() { Vec::new() } else { ex.names_in_dir(&dir_lower) };
@@ -131,6 +140,7 @@ fn list_dir(wide_dir: &[u16], ex: &Excluded) -> (Batch, Vec<(u32, Vec<u16>)>) {
     LIST_BUF.with(|cell| {
         let mut buf = cell.borrow_mut();
         let mut class = FILE_FULL_DIR_RESTART_INFO_CLASS;
+        let mut first = true;
         loop {
             let ok = unsafe {
                 GetFileInformationByHandleEx(
@@ -141,8 +151,17 @@ fn list_dir(wide_dir: &[u16], ex: &Excluded) -> (Batch, Vec<(u32, Vec<u16>)>) {
                 )
             };
             if ok == 0 {
-                break; // ERROR_NO_MORE_FILES or an error: either way we are done
+                // ERROR_NO_MORE_FILES or an error: either way we are done; a failure of the
+                // very first call means the folder couldn't be read
+                if first {
+                    let code = unsafe { GetLastError() };
+                    if code != ERROR_NO_MORE_FILES {
+                        error = Some(code);
+                    }
+                }
+                break;
             }
+            first = false;
             class = FILE_FULL_DIR_INFO_CLASS;
 
             let mut off = 0usize;
@@ -208,14 +227,25 @@ fn list_dir(wide_dir: &[u16], ex: &Excluded) -> (Batch, Vec<(u32, Vec<u16>)>) {
     unsafe {
         CloseHandle(handle);
     }
-    (batch, subdirs)
+    (batch, subdirs, error)
 }
 
 fn walk<'s>(scope: &rayon::Scope<'s>, ctx: &'s Ctx<'s>, wide_dir: Vec<u16>, dir_id: u32) {
     if is_cancelled(&ctx.cancel) {
         return;
     }
-    let (mut batch, subdirs) = list_dir(&wide_dir, ctx.excluded);
+    let (mut batch, subdirs, error) = list_dir(&wide_dir, ctx.excluded);
+    if let Some(code) = error {
+        if dir_id == 0 {
+            *ctx.root_error.lock().unwrap_or_else(|e| e.into_inner()) = Some(code);
+        } else if let Some(reason) = reason_from_code(code) {
+            ctx.skipped_total.fetch_add(1, Ordering::Relaxed);
+            let mut list = ctx.skipped.lock().unwrap_or_else(|e| e.into_inner());
+            if list.len() < MAX_SKIPPED {
+                list.push(SkippedPath { path: clean_path(&String::from_utf16_lossy(&wide_dir)), reason, code });
+            }
+        }
+    }
     let count = batch.flags.len() as u32;
     if count == 0 {
         return;
@@ -258,6 +288,9 @@ pub fn scan(
         batches: Mutex::new(Vec::new()),
         files: AtomicU64::new(0),
         bytes: AtomicU64::new(0),
+        skipped: Mutex::new(Vec::new()),
+        skipped_total: AtomicU32::new(0),
+        root_error: Mutex::new(None),
     };
 
     let threads = (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4) * 2).clamp(8, 32);
@@ -304,6 +337,16 @@ pub fn scan(
         return Err(super::cancelled());
     }
 
+    if let Some(code) = ctx.root_error.lock().unwrap_or_else(|e| e.into_inner()).take() {
+        return Err(if reason_from_code(code) == Some(super::partial::SkipReason::AccessDenied) {
+            denied(&root_path)
+        } else {
+            format!("Can't read {root_path} (Windows error {code})")
+        });
+    }
+    let skipped = std::mem::take(&mut *ctx.skipped.lock().unwrap_or_else(|e| e.into_inner()));
+    let skipped_total = ctx.skipped_total.load(Ordering::Relaxed);
+
     // merge batches into columns
     let total = ctx.next_id.load(Ordering::Relaxed) as usize;
     let batches = ctx.batches.into_inner().unwrap_or_else(|e| e.into_inner());
@@ -321,6 +364,8 @@ pub fn scan(
         root: 0,
         root_path,
         mft_meta: None,
+        skipped,
+        skipped_total,
     };
     raw.flags[0] = F_DIR | F_USED;
 

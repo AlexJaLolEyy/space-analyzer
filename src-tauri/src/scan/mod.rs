@@ -6,6 +6,7 @@ pub mod partial;
 pub mod walker;
 
 use crate::models::flat_scan::ScanArena;
+use partial::{PartialFn, SkippedPath};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
@@ -27,6 +28,9 @@ pub struct RawScan {
     pub root: u32,
     pub root_path: String,
     pub mft_meta: Option<MftMeta>,
+    /// Folders the engine couldn't open (capped at `MAX_SKIPPED`).
+    pub skipped: Vec<SkippedPath>,
+    pub skipped_total: u32,
 }
 
 /// Raw-MFT state needed to refresh a drive-root scan through the USN journal.
@@ -67,6 +71,13 @@ pub struct Progress {
 }
 
 pub type ProgressFn<'a> = &'a (dyn Fn(Progress) + Send + Sync);
+
+/// Prefix of the error returned when the scan root itself can't be read.
+pub const DENIED_PREFIX: &str = "Permission denied: ";
+
+pub fn denied(path: &str) -> String {
+    format!("{DENIED_PREFIX}{path}")
+}
 
 pub fn cancelled() -> String {
     "Scan cancelled".to_string()
@@ -169,6 +180,8 @@ pub struct ScanOutcome {
     pub arena: ScanArena,
     pub engine: Engine,
     pub elapsed_ms: u64,
+    pub skipped: Vec<SkippedPath>,
+    pub skipped_total: u32,
 }
 
 /// Choose an engine (or use `force`) and run it; build the arena afterwards.

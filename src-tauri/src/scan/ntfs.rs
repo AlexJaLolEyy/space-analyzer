@@ -632,6 +632,8 @@ pub fn scan(
             journal_id,
             next_usn,
         }),
+        skipped: Vec::new(),
+        skipped_total: 0,
     })
 }
 
