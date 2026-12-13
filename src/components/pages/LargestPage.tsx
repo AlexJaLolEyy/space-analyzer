@@ -11,12 +11,12 @@ import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import { useUiStore } from "../../stores/uiStore";
 import type { ScanNode } from "../../types/scan";
-import { Button } from "../ui/Button";
-import { Checkbox } from "../ui/Checkbox";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "../ui/EmptyState";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Tab = "files" | "folders";
 
@@ -174,7 +174,7 @@ export function LargestPage() {
                     <span className="text-sm">
                         {selectedNodes.length} selected, {fmt(selectedSize)}
                     </span>
-                    <Button variant="danger" size="sm" className="ml-auto" onClick={trashSelected}>
+                    <Button variant="destructive" size="sm" className="ml-auto" onClick={trashSelected}>
                         <Trash2 size={13} /> Move to Recycle Bin
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>

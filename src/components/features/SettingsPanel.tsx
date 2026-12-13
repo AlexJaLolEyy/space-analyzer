@@ -13,9 +13,9 @@ import {
     type Theme,
 } from "../../stores/settingsStore";
 import { useToastStore } from "../../stores/toastStore";
-import { Button } from "../ui/Button";
+import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { Switch } from "../ui/Switch";
+import { Switch } from "@/components/ui/switch";
 import { ScheduleSection } from "./ScheduleSection";
 
 interface SettingsPanelProps {
@@ -237,10 +237,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                     <AccentPicker />
                                 </SettingRow>
                                 <SettingRow title="Reduce transparency" hint="Make sidebar, menus and the title bar opaque.">
-                                    <Switch checked={s.reduceTransparency} onChange={s.setReduceTransparency} label="Reduce transparency" />
+                                    <Switch checked={s.reduceTransparency} onCheckedChange={s.setReduceTransparency} aria-label="Reduce transparency" />
                                 </SettingRow>
                                 <SettingRow title="Reduce motion" hint="Turn off transitions and animations.">
-                                    <Switch checked={s.reduceMotion} onChange={s.setReduceMotion} label="Reduce motion" />
+                                    <Switch checked={s.reduceMotion} onCheckedChange={s.setReduceMotion} aria-label="Reduce motion" />
                                 </SettingRow>
                             </>
                         )}
@@ -306,10 +306,10 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                         {tab === "scanning" && (
                             <>
                                 <SettingRow title="Offer Turbo on start" hint="Ask to restart as administrator for fast MFT scans when running in Standard mode.">
-                                    <Switch checked={!s.skipElevationPrompt} onChange={(v) => s.setSkipElevationPrompt(!v)} label="Offer Turbo on start" />
+                                    <Switch checked={!s.skipElevationPrompt} onCheckedChange={(v) => s.setSkipElevationPrompt(!v)} aria-label="Offer Turbo on start" />
                                 </SettingRow>
                                 <SettingRow title="Live updates" hint="Watch the scanned folder and offer a refresh when something big changes on disk.">
-                                    <Switch checked={s.liveUpdates} onChange={s.setLiveUpdates} label="Live updates" />
+                                    <Switch checked={s.liveUpdates} onCheckedChange={s.setLiveUpdates} aria-label="Live updates" />
                                 </SettingRow>
                             </>
                         )}
@@ -328,7 +328,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         placeholder="e.g. node_modules"
                                         className="mono flex-1 h-8 px-3 rounded-md bg-surface-2 border border-border text-sm outline-none focus:border-brand placeholder:text-text-subtle"
                                     />
-                                    <Button variant="primary" onClick={addPath} aria-label="Add exclusion">
+                                    <Button variant="default" onClick={addPath} aria-label="Add exclusion">
                                         <Plus size={14} /> Add
                                     </Button>
                                 </div>
@@ -355,7 +355,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                 title="Explorer context menu"
                                 hint={'Adds "Analyze with Space Analyzer" to the right-click menu of folders and drives (current user only).'}
                             >
-                                <Switch checked={explorerOn} onChange={toggleExplorer} label="Explorer context menu" />
+                                <Switch checked={explorerOn} onCheckedChange={toggleExplorer} aria-label="Explorer context menu" />
                             </SettingRow>
                         )}
 

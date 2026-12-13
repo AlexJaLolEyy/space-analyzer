@@ -6,12 +6,12 @@ import { NAV_ITEMS } from "../../lib/nav";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
 import { useUiStore } from "../../stores/uiStore";
-import { Badge } from "../ui/Badge";
+import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "../ui/EmptyState";
 import { InstalledAppIcon } from "../ui/InstalledAppIcon";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface InstalledApp {
     name: string;
@@ -144,7 +144,7 @@ export function AppsPage() {
                                     </span>
                                 </span>
                                 <span>
-                                    <Badge tone={a.source === "installed" && a.kind === "app" ? "neutral" : "accent"}>
+                                    <Badge variant={a.source === "installed" && a.kind === "app" ? "default" : "brand"}>
                                         {SOURCE_LABEL[a.source]}
                                     </Badge>
                                 </span>

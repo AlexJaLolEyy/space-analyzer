@@ -23,11 +23,11 @@ import { pageVariants } from "../../lib/motion";
 import { useSettingsStore } from "../../stores/settingsStore";
 import { useUiStore } from "../../stores/uiStore";
 import type { DriveInfo, QuickFolder, RecentScan } from "../../types/drive";
-import { Button } from "../ui/Button";
+import { Button } from "@/components/ui/button";
 import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
 import { AppIcon } from "../brand/AppIcon";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 import { DriveCard } from "./DriveCard";
 import type { QuickFolderIcon } from "../../types/drive";
 
@@ -136,12 +136,12 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                     </div>
                     <div className="flex items-center gap-2">
                         {onBrowse && (
-                            <Button onClick={onBrowse}>
+                            <Button variant="secondary" onClick={onBrowse}>
                                 <FolderOpen size={14} /> Choose folder
                             </Button>
                         )}
                         {onCustomPath && (
-                            <Button onClick={() => setShowPath((v) => !v)}>
+                            <Button variant="secondary" onClick={() => setShowPath((v) => !v)}>
                                 <FolderSearch size={14} /> Enter path
                             </Button>
                         )}
@@ -174,7 +174,7 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                                 With administrator rights, NTFS drives are read straight from the file table. A full drive takes seconds instead of minutes.
                             </p>
                         </div>
-                        <Button variant="primary" onClick={() => void restartTurbo()} disabled={restarting}>
+                        <Button variant="default" onClick={() => void restartTurbo()} disabled={restarting}>
                             Restart in Turbo
                         </Button>
                         <Button variant="ghost" size="sm" aria-label="Dismiss" onClick={() => dismissBanner(true)}>
@@ -231,7 +231,7 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                             {folders.map((f) => {
                                 const Icon = QUICK_FOLDER_ICONS[f.icon] ?? Folder;
                                 return (
-                                    <Button key={f.path} onClick={() => onScanPath(f.path)} title={f.path}>
+                                    <Button variant="secondary" key={f.path} onClick={() => onScanPath(f.path)} title={f.path}>
                                         <Icon size={14} className="text-text-muted" /> {f.label}
                                     </Button>
                                 );

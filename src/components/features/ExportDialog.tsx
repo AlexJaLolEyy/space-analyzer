@@ -7,7 +7,7 @@ import { useFormatBytes } from "../../lib/format";
 import { popVariants } from "../../lib/motion";
 import { findNodeByPath, useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
-import { Button } from "../ui/Button";
+import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "../ui/SegmentedControl";
 interface ExportDialogProps {
     onClose: () => void;
@@ -85,7 +85,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                     <div className="text-center space-y-4 py-4">
                         <CheckCircle2 size={28} className="text-ok mx-auto" />
                         <p className="text-sm font-medium">{done === "json" ? "JSON" : "CSV"} saved to the path you chose.</p>
-                        <Button variant="primary" onClick={onClose}>
+                        <Button variant="default" onClick={onClose}>
                             Done
                         </Button>
                     </div>

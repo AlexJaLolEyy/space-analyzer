@@ -7,7 +7,7 @@ import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { filterActive, isSyntheticNode } from "../../lib/typeFilter";
 import { useScanStore } from "../../stores/scanStore";
 import type { ScanNode } from "../../types/scan";
-import { Skeleton } from "../ui/Skeleton";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface TreemapViewProps {
     node: ScanNode;

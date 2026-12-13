@@ -8,7 +8,7 @@ import { useSettingsStore, type SizeUnit } from "../../stores/settingsStore";
 import { useToastStore } from "../../stores/toastStore";
 import { useUiStore } from "../../stores/uiStore";
 import { AccentPicker, ThemePicker, TonePicker } from "../features/SettingsPanel";
-import { Button } from "../ui/Button";
+import { Button } from "@/components/ui/button";
 
 const UNITS: { id: SizeUnit; label: string; hint: string }[] = [
     { id: "windows", label: "Windows", hint: "Same numbers as Explorer" },
@@ -129,7 +129,7 @@ export function FirstRun() {
                                 Back
                             </Button>
                             {step < STEPS - 1 ? (
-                                <Button variant="primary" onClick={() => setStep((s) => s + 1)}>
+                                <Button variant="default" onClick={() => setStep((s) => s + 1)}>
                                     Next
                                 </Button>
                             ) : (
@@ -138,7 +138,7 @@ export function FirstRun() {
                                         Continue in Standard
                                     </Button>
                                     {!isElevated && (
-                                        <Button variant="primary" onClick={restartTurbo} disabled={busy}>
+                                        <Button variant="default" onClick={restartTurbo} disabled={busy}>
                                             Restart in Turbo
                                         </Button>
                                     )}
