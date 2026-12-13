@@ -13,7 +13,7 @@ interface ConfirmModalProps {
     variant?: "danger" | "warning" | "info";
     onConfirm: () => void;
     onCancel: () => void;
-    isLoading?: boolean;
+    pending?: boolean;
     checkbox?: { label: string; checked: boolean; onChange: (v: boolean) => void };
 }
 
@@ -27,7 +27,7 @@ export function ConfirmModal({
     variant = "danger",
     onConfirm,
     onCancel,
-    isLoading = false,
+    pending = false,
     checkbox,
 }: ConfirmModalProps) {
     const Icon = variant === "danger" ? Trash2 : variant === "warning" ? AlertTriangle : Info;
@@ -64,11 +64,11 @@ export function ConfirmModal({
                     </div>
                 </div>
                 <AlertDialogFooter className="mt-4">
-                    <AlertDialogCancel variant="ghost" size="default" disabled={isLoading}>
+                    <AlertDialogCancel variant="ghost" size="default" disabled={pending}>
                         {cancelLabel}
                     </AlertDialogCancel>
-                    <Button variant="default" onClick={onConfirm} disabled={isLoading}>
-                        {isLoading ? "Processing…" : confirmLabel}
+                    <Button variant={variant === "danger" ? "danger" : "default"} onClick={onConfirm} pending={pending}>
+                        {confirmLabel}
                     </Button>
                 </AlertDialogFooter>
             </AlertDialogContent>

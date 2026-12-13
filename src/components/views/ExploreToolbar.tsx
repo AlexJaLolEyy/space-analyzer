@@ -106,8 +106,8 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                         );
                     })}
                 </div>
-                <Button size="sm" variant="secondary" onClick={() => void rescan()} disabled={busy}>
-                    <RefreshCw size={13} className={busy ? "animate-spin" : ""} /> Rescan
+                <Button size="sm" variant="secondary" onClick={() => void rescan()} pending={busy} icon={<RefreshCw size={16} />}>
+                    Rescan
                 </Button>
             </div>
 

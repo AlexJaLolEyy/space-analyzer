@@ -35,7 +35,6 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
     const navigateToAbsolutePath = useScanStore((s) => s.navigateToAbsolutePath);
 
     const [focusedIndex, setFocusedIndex] = useState(0);
-    const [keyDeleteTarget, setKeyDeleteTarget] = useState<ScanNode | null>(null);
     const [menu, setMenu] = useState<{ node: ScanNode } | null>(null);
     const menuTargetRef = useRef<ScanNode | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<{ node: ScanNode; mode: "recycle" | "permanent" } | null>(null);
@@ -169,7 +168,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
             const ch = sortedChildren[focusedIndex];
             if (!ch || isSyntheticNode(ch) || ch.protected === true) return;
             e.preventDefault();
-            setKeyDeleteTarget(ch);
+            scheduleDeferredDelete({ node: ch, permanent: false });
         } else if (e.key === "Escape") {
             if (currentPath.length > 1) {
                 e.preventDefault();
@@ -177,13 +176,6 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                 setCurrentPath(currentPath.slice(0, -1));
             }
         }
-    };
-
-    const confirmKeyboardDelete = () => {
-        if (!keyDeleteTarget) return;
-        const target = keyDeleteTarget;
-        setKeyDeleteTarget(null);
-        scheduleDeferredDelete({ node: target, permanent: false });
     };
 
     const confirmContextDelete = () => {
@@ -300,7 +292,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                         <ContextMenuSeparator />
                         <ContextMenuItem
                             disabled={menuBlocked}
-                            onSelect={() => setDeleteTarget({ node: menuNode, mode: "recycle" })}
+                            onSelect={() => scheduleDeferredDelete({ node: menuNode, permanent: false })}
                         >
                             <Trash2 size={14} /> Move to Recycle Bin
                         </ContextMenuItem>
@@ -316,31 +308,15 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
             </ContextMenu>
 
             <ConfirmModal
-                isOpen={!!keyDeleteTarget}
-                title="Move to Recycle Bin?"
-                message={
-                    keyDeleteTarget
-                        ? `Move "${keyDeleteTarget.name}" (${fmt(keyDeleteTarget.size)}) to the Recycle Bin? You can undo for a few seconds after confirming.`
-                        : ""
-                }
-                confirmLabel="Move to Bin"
-                variant="warning"
-                isLoading={false}
-                onConfirm={confirmKeyboardDelete}
-                onCancel={() => setKeyDeleteTarget(null)}
-            />
-
-            <ConfirmModal
                 isOpen={!!deleteTarget}
-                title={deleteTarget?.mode === "permanent" ? "Delete Permanently?" : "Move to Recycle Bin?"}
+                title="Delete permanently?"
                 message={
                     deleteTarget
-                        ? `Are you sure you want to ${deleteTarget.mode === "permanent" ? "permanently delete" : "move"} "${deleteTarget.node.name}" (${fmt(deleteTarget.node.size)}) ${deleteTarget.mode === "permanent" ? "from disk" : "to the Recycle Bin"}? You can undo for a few seconds after confirming.`
+                        ? `Permanently delete "${deleteTarget.node.name}" (${fmt(deleteTarget.node.size)}) from disk? This cannot be undone.`
                         : ""
                 }
-                confirmLabel={deleteTarget?.mode === "permanent" ? "Delete" : "Move to Bin"}
-                variant={deleteTarget?.mode === "permanent" ? "danger" : "warning"}
-                isLoading={false}
+                confirmLabel="Delete permanently"
+                variant="danger"
                 onConfirm={confirmContextDelete}
                 onCancel={() => setDeleteTarget(null)}
             />

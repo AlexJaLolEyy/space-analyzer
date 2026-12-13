@@ -298,7 +298,6 @@ export function DuplicatesPage() {
                 message={`Move ${deleteConfig.targets.length} file(s) to the Recycle Bin? You can undo for a few seconds.`}
                 confirmLabel="Move to Bin"
                 variant="warning"
-                isLoading={false}
                 onConfirm={confirmDelete}
                 onCancel={() => setDeleteConfig({ open: false, targets: [] })}
             />
