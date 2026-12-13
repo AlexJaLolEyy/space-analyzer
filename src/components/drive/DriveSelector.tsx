@@ -26,6 +26,7 @@ import type { DriveInfo, QuickFolder, RecentScan } from "../../types/drive";
 import { Button } from "@/components/ui/button";
 import { Card } from "../ui/Card";
 import { EmptyState } from "../ui/EmptyState";
+import { ErrorState } from "../ui/ErrorState";
 import { AppIcon } from "../brand/AppIcon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DriveCard } from "./DriveCard";
@@ -57,7 +58,7 @@ const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
 
 export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onBrowse, onCustomPath }: DriveSelectorProps) {
     const fmt = useFormatBytes();
-    const { drives, isLoading, error } = useDrives();
+    const { drives, isLoading, error, reload: reloadDrives } = useDrives();
     const isElevated = useUiStore((s) => s.isElevated);
     const bannerDismissed = useSettingsStore((s) => s.turboBannerDismissed);
     const dismissBanner = useSettingsStore((s) => s.setTurboBannerDismissed);
@@ -109,7 +110,7 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
     if (error) {
         return (
             <div className="flex-1 flex items-center justify-center">
-                <EmptyState icon={<HardDrive size={20} />} title="Could not load drives" description={error} />
+                <ErrorState title="drives" detail={error} onRetry={() => void reloadDrives()} />
             </div>
         );
     }
@@ -197,7 +198,19 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                             />
                         ))}
                     </div>
-                    {drives.length === 0 && <EmptyState title="No accessible drives found" />}
+                    {drives.length === 0 && (
+                        <EmptyState
+                            title="No accessible drives found"
+                            description="Pick a folder to scan instead."
+                            action={
+                                onBrowse ? (
+                                    <Button variant="default" onClick={onBrowse}>
+                                        Choose folder
+                                    </Button>
+                                ) : undefined
+                            }
+                        />
+                    )}
                 </section>
 
                 {otherRecent.length > 0 && (
