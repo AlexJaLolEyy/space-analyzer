@@ -59,6 +59,7 @@ const cssCache = new Map<string, string>();
 export function resetColorCache(): void {
     colorCache.clear();
     cssCache.clear();
+    inkCache.clear();
 }
 
 export function getCategoryColor(category: FileCategory): string {
@@ -115,8 +116,6 @@ export function usageTextClass(pct: number): string {
     return level === "danger" ? "text-danger" : level === "warn" ? "text-warn" : "text-ok";
 }
 
-const RAMP_SIZE = 8;
-
 function readVar(name: string, fallback: string): string {
     const hit = cssCache.get(name);
     if (hit) return hit;
@@ -129,6 +128,8 @@ function readVar(name: string, fallback: string): string {
     return v;
 }
 
+const RAMP_SIZE = 8;
+
 /** Ranked ramp from the accent: index 0 is the largest item, later items fade. */
 export function getRankedColor(index: number): string {
     return readVar(`--chart-${Math.min(Math.max(index, 0), RAMP_SIZE - 1) + 1}`, "#1f55a6");
@@ -136,12 +137,75 @@ export function getRankedColor(index: number): string {
 
 /** Dark neutral used to shade canvas fills (treemap depth); a token, never pure black. */
 export function getShadeColor(): string {
-    return readVar("--shade", "#0C0D0F");
+    return readVar("--treemap-shade", "#0C0D0F");
 }
 
-/** Surface colour used as the canvas gap/outline between cells. */
+/** Band drawn over a treemap folder's header strip. */
+export function getHeaderColor(): string {
+    return readVar("--treemap-header", "rgba(12, 13, 15, 0.28)");
+}
+
+/** Gap colour between treemap cells: the page background, so cells read as separate tiles. */
 export function getGapColor(): string {
-    return readVar("--card", "#1C1C1C");
+    return readVar("--background", "#F9F8F6");
+}
+
+/** Resolved --font-sans stack, for canvas text. */
+export function getFontSans(): string {
+    return readVar("--font-sans", "system-ui, sans-serif");
+}
+
+/** Any CSS colour token, resolved and cached. */
+export function getToken(name: string, fallback: string): string {
+    return readVar(name, fallback);
+}
+
+let probe: CanvasRenderingContext2D | null = null;
+const inkCache = new Map<string, string>();
+
+function srgbOf(layers: { color: string; alpha: number }[]): [number, number, number] {
+    if (!probe) {
+        const c = document.createElement("canvas");
+        c.width = c.height = 1;
+        probe = c.getContext("2d", { willReadFrequently: true });
+    }
+    if (!probe) return [128, 128, 128];
+    probe.clearRect(0, 0, 1, 1);
+    for (const l of layers) {
+        probe.globalAlpha = l.alpha;
+        probe.fillStyle = l.color;
+        probe.fillRect(0, 0, 1, 1);
+    }
+    probe.globalAlpha = 1;
+    const d = probe.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2]];
+}
+
+const lin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const lum = ([r, g, b]: [number, number, number]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+
+/**
+ * Label colour for a fill built from layers (base colour, then shade or header bands on top).
+ * Picks --data-paper or --data-ink, whichever has the higher contrast on the composited fill, and caches it.
+ */
+export function getInkFor(layers: { color: string; alpha: number }[]): string {
+    if (typeof document === "undefined") return "#101214";
+    const key = layers.map((l) => `${l.color}@${l.alpha}`).join("|");
+    const hit = inkCache.get(key);
+    if (hit) return hit;
+    const paper = readVar("--data-paper", "#F5F6F8");
+    const ink = readVar("--data-ink", "#101214");
+    const bg = lum(srgbOf(layers));
+    const contrast = (c: string) => {
+        const l = lum(srgbOf([{ color: c, alpha: 1 }]));
+        return (Math.max(bg, l) + 0.05) / (Math.min(bg, l) + 0.05);
+    };
+    const pick = contrast(paper) >= contrast(ink) ? paper : ink;
+    inkCache.set(key, pick);
+    return pick;
 }
 
 /** Grouped small items ("N more items"): the faint text token, never the accent ramp. */
