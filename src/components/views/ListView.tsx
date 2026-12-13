@@ -7,11 +7,11 @@ import { invoke } from "../../lib/ipc";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { rescanPath } from "../../lib/refresh";
 import { isSyntheticNode } from "../../lib/typeFilter";
-import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
 import type { ScanNode } from "../../types/scan";
 import { ConfirmModal } from "../ui/ConfirmModal";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { EmptyState } from "../ui/EmptyState";
 import { LIST_COLUMNS, LIST_ROW_HEIGHT, ListItem } from "./ListItem";
 
@@ -20,11 +20,6 @@ interface ListViewProps {
     /** When true, rows are global search hits — navigate by full path. */
     searchMode?: boolean;
 }
-
-const MENU_W = 176;
-const MENU_H = 230;
-const MENU_ITEM =
-    "flex items-center gap-2 w-full text-left px-3 py-2 hover:bg-surface-2 rounded-md transition-colors duration-120 disabled:opacity-40";
 
 export function ListView({ node, searchMode = false }: ListViewProps) {
     const fmt = useFormatBytes();
@@ -41,7 +36,8 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
 
     const [focusedIndex, setFocusedIndex] = useState(0);
     const [keyDeleteTarget, setKeyDeleteTarget] = useState<ScanNode | null>(null);
-    const [menu, setMenu] = useState<{ node: ScanNode; x: number; y: number } | null>(null);
+    const [menu, setMenu] = useState<{ node: ScanNode } | null>(null);
+    const menuTargetRef = useRef<ScanNode | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<{ node: ScanNode; mode: "recycle" | "permanent" } | null>(null);
     const listRef = useRef<HTMLDivElement>(null);
 
@@ -116,11 +112,15 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
         [pathToIndex, orderedPaths, selectRowClick, setCurrentPath, currentPath, searchMode, navigateToAbsolutePath]
     );
 
-    const handleContextMenu = useCallback((target: ScanNode, e: React.MouseEvent) => {
-        e.preventDefault();
-        const x = Math.min(e.clientX, window.innerWidth - MENU_W - 4);
-        const y = Math.min(e.clientY, window.innerHeight - MENU_H - 4);
-        setMenu({ node: target, x, y });
+    const handleContextMenu = useCallback((target: ScanNode, _e: React.MouseEvent) => {
+        // Row handler runs first (bubbling); the list-level handler then decides whether the menu may open.
+        menuTargetRef.current = target;
+        setMenu({ node: target });
+    }, []);
+
+    const onListContextMenu = useCallback((e: React.MouseEvent) => {
+        if (!menuTargetRef.current) e.preventDefault();
+        menuTargetRef.current = null;
     }, []);
 
     const handleDeleteRequest = useCallback(
@@ -217,70 +217,53 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                 </button>
                 <span />
             </div>
-            <div
-                ref={listRef}
-                tabIndex={0}
-                onKeyDown={onListKeyDown}
-                className="flex-1 overflow-y-auto w-full no-scrollbar px-3 py-1 outline-none"
-            >
-                {sortedChildren.length > 0 ? (
-                    <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative", width: "100%" }}>
-                        {rowVirtualizer.getVirtualItems().map((vr) => {
-                            const child = sortedChildren[vr.index];
-                            if (!child) return null;
-                            return (
-                                <div
-                                    key={child.path}
-                                    style={{
-                                        position: "absolute",
-                                        top: 0,
-                                        left: 0,
-                                        width: "100%",
-                                        height: vr.size,
-                                        transform: `translateY(${vr.start}px)`,
-                                    }}
-                                >
-                                    <ListItem
-                                        node={child}
-                                        parentSize={parentSize}
-                                        onActivate={handleRowActivate}
-                                        onContextMenu={handleContextMenu}
-                                        onDeleteRequest={handleDeleteRequest}
-                                        isSelected={selectedSet.has(child.path)}
-                                        isFocused={focusedIndex === vr.index}
-                                    />
-                                </div>
-                            );
-                        })}
-                    </div>
-                ) : (
-                    <EmptyState title="Nothing to show here" description="This folder is empty, or nothing matches the current filter." />
-                )}
-            </div>
-
-            {menu && menuNode && (
-                <>
-                    <div
-                        className="fixed inset-0 z-40"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setMenu(null);
-                        }}
-                        onContextMenu={(e) => {
-                            e.preventDefault();
-                            setMenu(null);
-                        }}
-                    />
-                    <div
-                        className="fixed z-50 min-w-44 frost shadow-pop text-text rounded-lg p-1 text-sm flex flex-col"
-                        style={{ top: menu.y, left: menu.x }}
-                    >
-                        <button
-                            type="button"
-                            className={MENU_ITEM}
-                            onClick={async (e) => {
-                                e.stopPropagation();
-                                setMenu(null);
+            <ContextMenu>
+                <ContextMenuTrigger asChild onContextMenu={onListContextMenu}>
+                <div
+                        ref={listRef}
+                    tabIndex={0}
+                    onKeyDown={onListKeyDown}
+                    className="flex-1 overflow-y-auto w-full no-scrollbar px-3 py-1 outline-none"
+                >
+                    {sortedChildren.length > 0 ? (
+                        <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative", width: "100%" }}>
+                            {rowVirtualizer.getVirtualItems().map((vr) => {
+                                const child = sortedChildren[vr.index];
+                                if (!child) return null;
+                                return (
+                                    <div
+                                        key={child.path}
+                                        style={{
+                                            position: "absolute",
+                                            top: 0,
+                                            left: 0,
+                                            width: "100%",
+                                            height: vr.size,
+                                            transform: `translateY(${vr.start}px)`,
+                                        }}
+                                    >
+                                        <ListItem
+                                            node={child}
+                                            parentSize={parentSize}
+                                            onActivate={handleRowActivate}
+                                            onContextMenu={handleContextMenu}
+                                            onDeleteRequest={handleDeleteRequest}
+                                            isSelected={selectedSet.has(child.path)}
+                                            isFocused={focusedIndex === vr.index}
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <EmptyState title="Nothing to show here" description="This folder is empty, or nothing matches the current filter." />
+                    )}
+                </div>
+                </ContextMenuTrigger>
+                {menuNode && (
+                    <ContextMenuContent className="min-w-44" onCloseAutoFocus={(e) => e.preventDefault()}>
+                        <ContextMenuItem
+                            onSelect={async () => {
                                 try {
                                     const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
                                     await revealItemInDir(menuNode.path);
@@ -290,13 +273,9 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                             }}
                         >
                             <Folder size={14} /> Open in Explorer
-                        </button>
-                        <button
-                            type="button"
-                            className={MENU_ITEM}
-                            onClick={async (e) => {
-                                e.stopPropagation();
-                                setMenu(null);
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                            onSelect={async () => {
                                 try {
                                     await navigator.clipboard.writeText(menuNode.path);
                                     toast("success", "Path copied to clipboard");
@@ -306,67 +285,35 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                             }}
                         >
                             <FileKey size={14} /> Copy Path
-                        </button>
-                        <button
-                            type="button"
-                            className={MENU_ITEM}
-                            disabled={menuSynthetic}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setMenu(null);
-                                void rescanPath(menuNode.path);
-                            }}
-                        >
+                        </ContextMenuItem>
+                        <ContextMenuItem disabled={menuSynthetic} onSelect={() => void rescanPath(menuNode.path)}>
                             <RefreshCw size={14} /> {menuNode.is_dir ? "Rescan folder" : "Rescan parent folder"}
-                        </button>
-                        <button
-                            type="button"
-                            className={MENU_ITEM}
+                        </ContextMenuItem>
+                        <ContextMenuItem
                             disabled={menuSynthetic}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setMenu(null);
+                            onSelect={() => {
                                 invoke("show_properties", { path: menuNode.path }).catch(() => toast("error", "Could not open properties"));
                             }}
                         >
                             <Info size={14} /> Properties
-                        </button>
-                        <div className="h-px bg-border my-1" />
-                        <button
-                            type="button"
+                        </ContextMenuItem>
+                        <ContextMenuSeparator />
+                        <ContextMenuItem
                             disabled={menuBlocked}
-                            className={MENU_ITEM}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setMenu(null);
-                                if (menuBlocked) {
-                                    toast("warning", menuProtected ? "System-protected file — deletion disabled." : "This aggregate entry cannot be deleted.");
-                                    return;
-                                }
-                                setDeleteTarget({ node: menuNode, mode: "recycle" });
-                            }}
+                            onSelect={() => setDeleteTarget({ node: menuNode, mode: "recycle" })}
                         >
                             <Trash2 size={14} /> Move to Recycle Bin
-                        </button>
-                        <button
-                            type="button"
+                        </ContextMenuItem>
+                        <ContextMenuItem
+                            variant="destructive"
                             disabled={menuBlocked}
-                            className={cn(MENU_ITEM, "text-danger")}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setMenu(null);
-                                if (menuBlocked) {
-                                    toast("warning", menuProtected ? "System-protected file — deletion disabled." : "This aggregate entry cannot be deleted.");
-                                    return;
-                                }
-                                setDeleteTarget({ node: menuNode, mode: "permanent" });
-                            }}
+                            onSelect={() => setDeleteTarget({ node: menuNode, mode: "permanent" })}
                         >
                             <ArchiveX size={14} /> Delete Permanently
-                        </button>
-                    </div>
-                </>
-            )}
+                        </ContextMenuItem>
+                    </ContextMenuContent>
+                )}
+            </ContextMenu>
 
             <ConfirmModal
                 isOpen={!!keyDeleteTarget}
