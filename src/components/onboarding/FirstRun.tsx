@@ -46,11 +46,11 @@ export function FirstRun() {
                 aria-describedby={undefined}
                 onEscapeKeyDown={(e) => e.preventDefault()}
                 onInteractOutside={(e) => e.preventDefault()}
-                className="surface-overlay rounded-xl w-full max-w-lg sm:max-w-lg p-8"
+                className="surface-overlay rounded-lg w-full max-w-lg sm:max-w-lg p-6"
             >
                 <DialogTitle className="sr-only">Welcome to Space Analyzer</DialogTitle>
                 <div className="flex items-center justify-between mb-6">
-                    <div className="flex gap-1.5" aria-label={`Step ${step + 1} of ${STEPS}`}>
+                    <div className="flex gap-2" aria-label={`Step ${step + 1} of ${STEPS}`}>
                         {Array.from({ length: STEPS }).map((_, i) => (
                             <span
                                 key={i}
@@ -58,7 +58,7 @@ export function FirstRun() {
                             />
                         ))}
                     </div>
-                    <button onClick={finish} className="text-xs text-text-muted hover:text-text transition-colors duration-120">
+                    <button onClick={finish} className="text-meta text-text-muted hover:text-text transition-colors duration-120">
                         Skip setup
                     </button>
                 </div>
@@ -66,8 +66,8 @@ export function FirstRun() {
                 {step === 0 && (
                     <div className="space-y-5">
                         <div>
-                            <h2 className="text-xl font-semibold">Welcome to Space Analyzer</h2>
-                            <p className="text-sm text-text-muted mt-1">Pick a look. You can change it any time in Settings.</p>
+                            <h2 className="text-title font-semibold">Welcome to Space Analyzer</h2>
+                            <p className="text-body text-text-muted mt-1">Pick a look. You can change it any time in Settings.</p>
                         </div>
                         <div className="space-y-4">
                             <ThemePicker />
@@ -79,8 +79,8 @@ export function FirstRun() {
                 {step === 1 && (
                     <div className="space-y-5">
                         <div>
-                            <h2 className="text-xl font-semibold">Accent and units</h2>
-                            <p className="text-sm text-text-muted mt-1">A highlight colour and how sizes are written.</p>
+                            <h2 className="text-title font-semibold">Accent and units</h2>
+                            <p className="text-body text-text-muted mt-1">A highlight colour and how sizes are written.</p>
                         </div>
                         <AccentPicker />
                         <div className="grid grid-cols-3 gap-2">
@@ -94,9 +94,9 @@ export function FirstRun() {
                                         sizeUnit === u.id ? "border-brand bg-brand-soft" : "border-border hover:border-text-subtle"
                                     )}
                                 >
-                                    <p className="text-sm font-medium">{u.label}</p>
-                                    <p className="mono text-sm tabular-nums my-1">{formatBytes(1.5 * 1024 ** 3, 2, u.id)}</p>
-                                    <p className="text-xs text-text-muted">{u.hint}</p>
+                                    <p className="text-body font-medium">{u.label}</p>
+                                    <p className="mono text-body tabular-nums my-1">{formatBytes(1.5 * 1024 ** 3, 2, u.id)}</p>
+                                    <p className="text-meta text-text-muted">{u.hint}</p>
                                 </button>
                             ))}
                         </div>
@@ -106,13 +106,13 @@ export function FirstRun() {
                 {step === 2 && (
                     <div className="space-y-5">
                         <div>
-                            <h2 className="text-xl font-semibold">Turbo scanning</h2>
-                            <p className="text-sm text-text-muted mt-1 leading-relaxed">
+                            <h2 className="text-title font-semibold">Turbo scanning</h2>
+                            <p className="text-body text-text-muted mt-1 leading-relaxed">
                                 On NTFS drives, Turbo reads the file table directly and scans in seconds instead of minutes. It needs
                                 administrator rights. Without them the app still works, just slower.
                             </p>
                         </div>
-                        {isElevated && <p className="text-sm text-ok">Turbo is already available in this session.</p>}
+                        {isElevated && <p className="text-body text-ok">Turbo is already available in this session.</p>}
                     </div>
                 )}
 

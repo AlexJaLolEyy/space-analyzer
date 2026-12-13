@@ -47,7 +47,7 @@ export const ScanBackdrop = memo(function ScanBackdrop({ pct }: ScanBackdropProp
             aria-hidden
         >
             <div
-                className="scan-backdrop-grid grid h-full w-full gap-1.5 p-6"
+                className="scan-backdrop-grid grid h-full w-full gap-2 p-6"
                 style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
             >
                 {blocks.map(({ key, rank }) => {

@@ -54,8 +54,8 @@ export function DriveCard({ drive, lastScan, isElevated, onClick, onQuickRefresh
                         <DriveIcon type={drive.drive_type} />
                     </span>
                     <div className="min-w-0">
-                        <h3 className="text-sm font-semibold text-text truncate">{drive.name || "Local Disk"}</h3>
-                        <p className="text-xs text-text-subtle mono truncate">
+                        <h3 className="text-body font-semibold text-text truncate">{drive.name || "Local Disk"}</h3>
+                        <p className="text-meta text-text-subtle mono truncate">
                             {drive.mount_point.replace(/\\$/, "")} · {drive.file_system}
                             {drive.drive_type !== "Unknown" ? ` · ${drive.drive_type}` : ""}
                         </p>
@@ -68,21 +68,21 @@ export function DriveCard({ drive, lastScan, isElevated, onClick, onQuickRefresh
                 )}
             </div>
 
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
                 <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden">
                     <div
                         className="h-full rounded-full"
                         style={{ width: `${pct}%`, background: usageFill(pct) }}
                     />
                 </div>
-                <div className="flex justify-between text-xs text-text-muted tabular-nums">
+                <div className="flex justify-between text-meta text-text-muted tabular-nums">
                     <span>{fmt(drive.used_bytes)} used</span>
                     <span>{fmt(drive.free_bytes)} free</span>
                 </div>
             </div>
 
             <div className="flex items-center justify-between gap-2 min-h-7">
-                <span className="text-xs text-text-subtle">
+                <span className="text-meta text-text-subtle">
                     {lastScan ? `Last scanned ${timeAgo(lastScan.timestamp * 1000)}` : "Not scanned yet"}
                 </span>
                 {canQuick && (

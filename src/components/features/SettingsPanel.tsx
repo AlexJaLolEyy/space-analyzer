@@ -67,8 +67,8 @@ export function SettingRow({ title, hint, children }: { title: string; hint?: st
     return (
         <div className="flex items-center justify-between gap-6 py-3 border-b border-border last:border-0">
             <div className="min-w-0">
-                <p className="text-sm font-medium">{title}</p>
-                {hint && <p className="text-xs text-text-muted mt-0.5 leading-relaxed">{hint}</p>}
+                <p className="text-body font-medium">{title}</p>
+                {hint && <p className="text-meta text-text-muted mt-1 leading-relaxed">{hint}</p>}
             </div>
             <div className="shrink-0">{children}</div>
         </div>
@@ -122,8 +122,8 @@ export function TonePicker() {
                             <div key={v} className="flex-1" style={{ background: `var(${v})` }} />
                         ))}
                     </div>
-                    <span className="text-xs font-medium">{t.label}</span>
-                    {t.hint && <span className="text-xs text-text-muted"> · {t.hint}</span>}
+                    <span className="text-meta font-medium">{t.label}</span>
+                    {t.hint && <span className="text-meta text-text-muted"> · {t.hint}</span>}
                 </button>
             ))}
         </div>
@@ -183,8 +183,8 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                 className="surface-overlay w-full max-w-3xl sm:max-w-3xl h-[34rem] max-h-[88vh] overflow-hidden flex gap-0 p-0"
             >
                 <DialogTitle className="sr-only">Settings</DialogTitle>
-                <nav className="w-52 shrink-0 border-r border-border p-3 flex flex-col gap-0.5 bg-surface-0/50">
-                    <p className="px-3 pt-1 pb-3 text-sm font-semibold">Settings</p>
+                <nav className="w-52 shrink-0 border-r border-border p-3 flex flex-col gap-1 bg-surface-0/50">
+                    <p className="px-3 pt-1 pb-3 text-body font-semibold">Settings</p>
                     {TABS.map((t) => {
                         const Icon = t.icon;
                         return (
@@ -192,7 +192,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                 key={t.id}
                                 onClick={() => setTab(t.id)}
                                 className={cn(
-                                    "flex items-center gap-2.5 h-8 px-3 rounded-md text-sm text-left transition-colors duration-120",
+                                    "flex items-center gap-3 h-8 px-3 rounded-md text-body text-left transition-colors duration-120",
                                     tab === t.id
                                         ? "bg-brand-soft text-brand-text font-medium"
                                         : "text-text-muted hover:bg-surface-2 hover:text-text"
@@ -206,18 +206,18 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                 </nav>
 
                 <div className="flex-1 min-w-0 flex flex-col">
-                    <div className="flex items-center justify-between px-6 h-12 shrink-0 border-b border-border">
-                        <h2 className="text-sm font-semibold">{TABS.find((t) => t.id === tab)?.label}</h2>
+                    <div className="flex items-center justify-between px-4 h-10 shrink-0 border-b border-border">
+                        <h2 className="text-body font-semibold">{TABS.find((t) => t.id === tab)?.label}</h2>
                         <button
                             onClick={onClose}
                             aria-label="Close settings"
-                            className="p-1.5 rounded-md text-text-muted hover:bg-surface-2 hover:text-text transition-colors duration-120"
+                            className="p-2 rounded-md text-text-muted hover:bg-surface-2 hover:text-text transition-colors duration-120"
                         >
                             <X size={15} />
                         </button>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-6 py-2">
+                    <div className="flex-1 overflow-y-auto px-4 py-2">
                         {tab === "appearance" && (
                             <>
                                 <SettingRow title="Theme">
@@ -238,8 +238,8 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                         {tab === "units" && (
                             <>
                                 <div className="py-3 border-b border-border">
-                                    <p className="text-sm font-medium">Size units</p>
-                                    <p className="text-xs text-text-muted mt-0.5 mb-3">How sizes are shown across the app.</p>
+                                    <p className="text-body font-medium">Size units</p>
+                                    <p className="text-meta text-text-muted mt-1 mb-3">How sizes are shown across the app.</p>
                                     <div className="grid grid-cols-3 gap-3">
                                         {UNIT_OPTIONS.map((u) => (
                                             <button
@@ -251,9 +251,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                                     s.sizeUnit === u.id ? "border-brand bg-brand-soft" : "border-border hover:border-text-subtle"
                                                 )}
                                             >
-                                                <p className="text-sm font-medium">{u.label}</p>
-                                                <p className="mono text-lg tabular-nums my-1">{example(u.id)}</p>
-                                                <p className="text-xs text-text-muted">{u.hint}</p>
+                                                <p className="text-body font-medium">{u.label}</p>
+                                                <p className="mono text-title tabular-nums my-1">{example(u.id)}</p>
+                                                <p className="text-meta text-text-muted">{u.hint}</p>
                                             </button>
                                         ))}
                                     </div>
@@ -306,7 +306,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 
                         {tab === "exclusions" && (
                             <div className="py-3 space-y-4">
-                                <p className="text-xs text-text-muted leading-relaxed">
+                                <p className="text-meta text-text-muted leading-relaxed">
                                     Skipped during scans. A name like <span className="mono">node_modules</span> matches anywhere; a full
                                     path excludes that folder. Case-insensitive. Applies to the next scan.
                                 </p>
@@ -316,17 +316,17 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         onChange={(e) => setNewPath(e.target.value)}
                                         onKeyDown={(e) => e.key === "Enter" && addPath()}
                                         placeholder="e.g. node_modules"
-                                        className="mono flex-1 h-8 px-3 rounded-md bg-surface-2 border border-border text-sm outline-none focus:border-brand placeholder:text-text-subtle"
+                                        className="mono flex-1 h-8 px-3 rounded-md bg-surface-2 border border-border text-body outline-none focus:border-brand placeholder:text-text-subtle"
                                     />
                                     <Button variant="default" onClick={addPath} aria-label="Add exclusion">
                                         <Plus size={14} /> Add
                                     </Button>
                                 </div>
-                                {s.excludedPaths.length === 0 && <p className="text-sm text-text-subtle">Nothing excluded.</p>}
-                                <div className="space-y-1.5">
+                                {s.excludedPaths.length === 0 && <p className="text-body text-text-subtle">Nothing excluded.</p>}
+                                <div className="space-y-2">
                                     {s.excludedPaths.map((p) => (
                                         <div key={p} className="flex items-center justify-between h-9 px-3 rounded-md bg-surface-2">
-                                            <span className="mono text-sm truncate text-text-muted">{p}</span>
+                                            <span className="mono text-body truncate text-text-muted">{p}</span>
                                             <button
                                                 onClick={() => s.removeExcludedPath(p)}
                                                 aria-label={`Remove ${p}`}
@@ -353,9 +353,9 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
 
                         {tab === "about" && (
                             <div className="py-4 space-y-3">
-                                <h3 className="text-lg font-semibold">Space Analyzer</h3>
-                                <p className="text-sm text-text-muted">Version 0.1.0</p>
-                                <p className="text-sm text-text-muted leading-relaxed">
+                                <h3 className="text-title font-semibold">Space Analyzer</h3>
+                                <p className="text-body text-text-muted">Version 0.1.0</p>
+                                <p className="text-body text-text-muted leading-relaxed">
                                     See where your disk space went, find duplicates and reclaim it. Built with Tauri, Rust and React.
                                 </p>
                             </div>

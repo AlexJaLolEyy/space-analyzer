@@ -106,10 +106,10 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                         <TooltipContent side="right">{`${name} · ${fmt(used)}`}</TooltipContent>
                     </Tooltip>
                 ) : (
-                    <div className="pb-3 border-b border-divider flex flex-col gap-2.5">
+                    <div className="pb-3 border-b border-divider flex flex-col gap-3">
                         <div className="flex items-center gap-2 min-w-0">
                             <HardDrive size={15} className="text-text-muted shrink-0" />
-                            <span className="text-sm font-semibold text-text truncate" title={scanTree.path}>
+                            <span className="text-body font-semibold text-text truncate" title={scanTree.path}>
                                 {name}
                             </span>
                         </div>
@@ -123,12 +123,12 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                     }}
                                 />
                             </div>
-                            <span className="text-xs text-text-muted tabular-nums">
+                            <span className="text-meta text-text-muted tabular-nums">
                                 {fmt(used)}
                                 {total > 0 ? ` of ${fmt(total)} used` : " scanned"}
                             </span>
                         </div>
-                        <div className="text-xs text-text-subtle leading-snug">
+                        <div className="text-meta text-text-subtle leading-snug">
                             {scanTree.file_count.toLocaleString()} files
                             {scanInfo && (
                                 <>
@@ -138,14 +138,14 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             )}
                         </div>
                         {changedOnDisk && (
-                            <div className="flex items-center justify-between gap-2 text-xs text-text">
-                                <span className="flex items-center gap-1.5">
+                            <div className="flex items-center justify-between gap-2 text-meta text-text">
+                                <span className="flex items-center gap-2">
                                     <span className="w-1.5 h-1.5 rounded-full bg-brand" />
                                     {fmt(changedOnDisk.bytes)} changed
                                 </span>
                             </div>
                         )}
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-2">
                             <Button size="sm" variant={changedOnDisk ? "default" : "secondary"} className="flex-1" onClick={() => void rescan()} disabled={refreshing}>
                                 <RefreshCw size={12} className={refreshing ? "animate-spin" : undefined} />
                                 {changedOnDisk ? "Refresh" : "Rescan"}
@@ -170,7 +170,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                                 value={customPath}
                                                 onChange={(e) => setCustomPath(e.target.value)}
                                                 placeholder="C:\Custom\Path"
-                                                className="w-full h-8 px-2 rounded-md bg-surface-2 border border-border text-xs mono outline-none focus:border-brand"
+                                                className="w-full h-8 px-2 rounded-md bg-surface-2 border border-border text-meta mono outline-none focus:border-brand"
                                             />
                                         </form>
                                     )}
@@ -186,7 +186,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
             </div>
 
             {/* Navigation */}
-            <nav className={cn("flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 py-1 flex flex-col gap-0.5", collapsed && "px-2")}>
+            <nav className={cn("flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 py-1 flex flex-col gap-1", collapsed && "px-2")}>
                 {NAV_ITEMS.map((item, i) => {
                     const Icon = item.icon;
                     const active = page === item.id;
@@ -198,9 +198,9 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             aria-label={item.label}
                             aria-current={active ? "page" : undefined}
                             className={cn(
-                                "relative flex items-center gap-2.5 w-full rounded-md text-sm font-medium transition-colors duration-120",
+                                "relative flex items-center gap-3 w-full rounded-md text-body font-medium transition-colors duration-120",
                                 "before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-brand",
-                                collapsed ? "h-9 justify-center" : "h-8 px-2.5",
+                                collapsed ? "h-9 justify-center" : "h-8 px-3",
                                 active
                                     ? "bg-brand-soft text-brand-text before:opacity-100"
                                     : "text-text-muted hover:bg-surface-2 hover:text-text before:opacity-0"
@@ -224,7 +224,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
             </nav>
 
             {/* Footer */}
-            <div className={cn("p-3 flex flex-col gap-0.5 border-t border-border", collapsed && "px-2")}>
+            <div className={cn("p-3 flex flex-col gap-1 border-t border-border", collapsed && "px-2")}>
                 <FooterButton collapsed={collapsed} icon={Download} label="Export" onClick={() => setShowExport(true)} />
                 <FooterButton collapsed={collapsed} icon={Settings} label="Settings" onClick={() => setShowSettings(true)} />
                 {isElevated !== null && (
@@ -266,8 +266,8 @@ function FooterButton({
             onClick={onClick}
             aria-label={label}
             className={cn(
-                "flex items-center gap-2.5 w-full rounded-md text-sm transition-colors duration-120 text-text-muted hover:bg-surface-2 hover:text-text",
-                collapsed ? "h-9 justify-center" : "h-8 px-2.5",
+                "flex items-center gap-3 w-full rounded-md text-body transition-colors duration-120 text-text-muted hover:bg-surface-2 hover:text-text",
+                collapsed ? "h-9 justify-center" : "h-8 px-3",
                 active && "text-text"
             )}
         >

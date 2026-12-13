@@ -120,7 +120,7 @@ export function DuplicatesPage() {
             />
 
             {hasResults && !loading && (
-                <div className="flex items-center gap-3 px-6 pb-3 shrink-0 flex-wrap">
+                <div className="flex items-center gap-3 px-3 pb-3 shrink-0 flex-wrap">
                     <Badge>{dupMode === "quick" ? "Quick" : "Deep"}</Badge>
                     <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-brand">
                         <Search size={13} className="text-text-subtle shrink-0" />
@@ -129,7 +129,7 @@ export function DuplicatesPage() {
                             placeholder="Filter by name…"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="bg-transparent border-none outline-none text-sm w-full placeholder:text-text-subtle"
+                            className="bg-transparent border-none outline-none text-body w-full placeholder:text-text-subtle"
                         />
                     </div>
                     <Button variant="secondary" size="sm" className="ml-auto" onClick={() => setGroups(null)}>
@@ -138,16 +138,16 @@ export function DuplicatesPage() {
                 </div>
             )}
 
-            <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 pb-6">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 pb-3">
                 {loading && (
                     <div className="surface-card p-4 mb-3 space-y-3">
-                        <div className="flex items-center justify-between text-sm gap-3">
+                        <div className="flex items-center justify-between text-body gap-3">
                             <span className="font-medium">{phaseLabel}</span>
                             <Button variant="secondary" size="sm" onClick={cancelScan}>
                                 Cancel
                             </Button>
                         </div>
-                        <div className="flex items-center justify-between text-xs text-text-muted tabular-nums">
+                        <div className="flex items-center justify-between text-meta text-text-muted tabular-nums">
                             <span>
                                 {useBytes ? `${fmt(done)} of ${fmt(whole)}` : whole > 0 ? `${done.toLocaleString()} of ${whole.toLocaleString()} files` : ""}
                             </span>
@@ -162,20 +162,20 @@ export function DuplicatesPage() {
                     <EmptyState title="No scan loaded" description="Scan a drive or folder first, then look for duplicates." />
                 ) : showChooser && !loading ? (
                     <div className="grid grid-cols-2 gap-4">
-                        <div className="surface-card p-5 flex flex-col gap-4">
+                        <div className="surface-card p-3 flex flex-col gap-3">
                             <div className="flex items-center gap-3">
                                 <span className="size-10 rounded-lg bg-brand-soft text-brand-text flex items-center justify-center">
                                     <Zap size={20} />
                                 </span>
                                 <div>
-                                    <p className="text-sm font-semibold">Quick scan</p>
-                                    <p className="text-sm text-text-muted text-pretty">
+                                    <p className="text-body font-semibold">Quick scan</p>
+                                    <p className="text-body text-text-muted text-pretty">
                                         Same size plus sampled content. Fast; results are likely duplicates.
                                     </p>
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <p className="text-xs text-text-muted">Minimum file size</p>
+                                <p className="text-meta text-text-muted">Minimum file size</p>
                                 <SegmentedControl
                                     value={String(quickMin)}
                                     onChange={(v) => setQuickMin(Number(v))}
@@ -186,20 +186,20 @@ export function DuplicatesPage() {
                                 Start quick scan
                             </Button>
                         </div>
-                        <div className="surface-card p-5 flex flex-col gap-4">
+                        <div className="surface-card p-3 flex flex-col gap-3">
                             <div className="flex items-center gap-3">
                                 <span className="size-10 rounded-lg bg-brand-soft text-brand-text flex items-center justify-center">
                                     <ShieldCheck size={20} />
                                 </span>
                                 <div>
-                                    <p className="text-sm font-semibold">Deep scan</p>
-                                    <p className="text-sm text-text-muted text-pretty">
+                                    <p className="text-body font-semibold">Deep scan</p>
+                                    <p className="text-body text-text-muted text-pretty">
                                         Compares whole files byte by byte. Slower; exact matches.
                                     </p>
                                 </div>
                             </div>
                             <div className="space-y-2">
-                                <p className="text-xs text-text-muted">Minimum file size</p>
+                                <p className="text-meta text-text-muted">Minimum file size</p>
                                 <SegmentedControl
                                     value={String(deepMin)}
                                     onChange={(v) => setDeepMin(Number(v))}
@@ -239,9 +239,9 @@ export function DuplicatesPage() {
                                     }}
                                 >
                                     <div className="surface-card overflow-hidden">
-                                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-divider gap-3">
+                                        <div className="flex items-center justify-between px-3 py-2 border-b border-divider gap-3">
                                             <div className="min-w-0">
-                                                <p className="text-sm font-medium tabular-nums">
+                                                <p className="text-body font-medium tabular-nums">
                                                     {fmt(group.size)} each
                                                     <span className="text-text-muted font-normal">
                                                         {" "}
@@ -268,7 +268,7 @@ export function DuplicatesPage() {
                                         {group.files.map((f) => (
                                             <div
                                                 key={f.path}
-                                                className="flex px-4 h-9 hover:bg-surface-2 transition-colors duration-120 text-xs items-center justify-between group/file"
+                                                className="flex px-4 h-9 hover:bg-surface-2 transition-colors duration-120 text-meta items-center justify-between group/file"
                                             >
                                                 <span className="mono text-text-muted truncate" title={f.path}>
                                                     {f.path}

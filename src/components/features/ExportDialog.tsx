@@ -51,9 +51,9 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent showCloseButton={false} aria-describedby={undefined} className="surface-overlay p-6 w-full max-w-md sm:max-w-md">
+            <DialogContent showCloseButton={false} aria-describedby={undefined} className="surface-overlay p-4 w-full max-w-md sm:max-w-md">
                 <div className="flex items-center justify-between mb-5">
-                    <DialogTitle className="font-semibold text-base flex items-center gap-2">
+                    <DialogTitle className="font-semibold text-title flex items-center gap-2">
                         <Download size={16} className="text-text-muted" />
                         Export scan results
                     </DialogTitle>
@@ -61,7 +61,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="p-1.5 hover:bg-surface-2 rounded-md text-text-muted hover:text-text transition-colors duration-120"
+                        className="p-2 hover:bg-surface-2 rounded-md text-text-muted hover:text-text transition-colors duration-120"
                     >
                         <X size={15} />
                     </button>
@@ -70,7 +70,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                 {done ? (
                     <div className="text-center space-y-4 py-4">
                         <CheckCircle2 size={28} className="text-ok mx-auto" />
-                        <p className="text-sm font-medium">{done === "json" ? "JSON" : "CSV"} saved to the path you chose.</p>
+                        <p className="text-body font-medium">{done === "json" ? "JSON" : "CSV"} saved to the path you chose.</p>
                         <Button variant="default" onClick={onClose}>
                             Done
                         </Button>
@@ -78,7 +78,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                 ) : (
                     <div className="space-y-5">
                         <div>
-                            <p className="text-xs text-text-muted font-medium mb-2">Scope</p>
+                            <p className="text-meta text-text-muted font-medium mb-2">Scope</p>
                             <SegmentedControl
                                 value={scope}
                                 onChange={setScope}
@@ -90,7 +90,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                         </div>
 
                         {labelNode && (
-                            <div className="px-3 py-2 bg-surface-2 rounded-md text-xs text-text-muted">
+                            <div className="px-3 py-2 bg-surface-2 rounded-md text-meta text-text-muted">
                                 <span className="font-medium text-text">{labelNode.name}</span>
                                 {" · "}
                                 {fmt(labelNode.size)}, {labelNode.file_count.toLocaleString()} files
@@ -98,30 +98,30 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                         )}
 
                         <div>
-                            <p className="text-xs text-text-muted font-medium mb-2">Format</p>
+                            <p className="text-meta text-text-muted font-medium mb-2">Format</p>
                             <div className="grid grid-cols-2 gap-2">
                                 <button
                                     type="button"
                                     onClick={exportJSON}
                                     disabled={!labelNode || busy}
-                                    className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-surface-2 transition-colors duration-120 text-sm font-medium disabled:opacity-50 text-left"
+                                    className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-surface-2 transition-colors duration-120 text-body font-medium disabled:opacity-50 text-left"
                                 >
                                     <FileJson size={18} className="text-text-muted shrink-0" />
                                     <span>
                                         JSON
-                                        <span className="block text-xs font-normal text-text-muted">Full tree</span>
+                                        <span className="block text-meta font-normal text-text-muted">Full tree</span>
                                     </span>
                                 </button>
                                 <button
                                     type="button"
                                     onClick={exportCSV}
                                     disabled={!labelNode || busy}
-                                    className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-surface-2 transition-colors duration-120 text-sm font-medium disabled:opacity-50 text-left"
+                                    className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-surface-2 transition-colors duration-120 text-body font-medium disabled:opacity-50 text-left"
                                 >
                                     <FileCsv size={18} className="text-text-muted shrink-0" />
                                     <span>
                                         CSV
-                                        <span className="block text-xs font-normal text-text-muted">Flat list for Excel</span>
+                                        <span className="block text-meta font-normal text-text-muted">Flat list for Excel</span>
                                     </span>
                                 </button>
                             </div>

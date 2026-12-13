@@ -31,7 +31,7 @@ const MIN_SIZES: { label: string; bytes: number }[] = [
     { label: "> 1 GB", bytes: 1024 ** 3 },
 ];
 const selectCls =
-    "h-8 px-2 rounded-md bg-surface-2 border border-border text-sm text-text outline-none focus:border-brand";
+    "h-8 px-2 rounded-md bg-surface-2 border border-border text-body text-text outline-none focus:border-brand";
 
 const ROW_GRID = "grid-cols-[1rem_1.75rem_minmax(0,1fr)_6rem]";
 
@@ -128,7 +128,7 @@ export function LargestPage() {
                         : "Folders ranked by what they hold themselves (size minus their largest subfolder)."
                 }
             />
-            <div className="flex items-center gap-3 px-6 pb-3 shrink-0">
+            <div className="flex items-center gap-3 px-3 pb-3 shrink-0">
                 <SegmentedControl
                     value={tab}
                     onChange={setTab}
@@ -144,7 +144,7 @@ export function LargestPage() {
                         placeholder="Filter by name…"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        className="bg-transparent border-none outline-none text-sm w-full placeholder:text-text-subtle"
+                        className="bg-transparent border-none outline-none text-body w-full placeholder:text-text-subtle"
                     />
                 </div>
                 {tab === "files" && (
@@ -164,14 +164,14 @@ export function LargestPage() {
                         </option>
                     ))}
                 </select>
-                <span className="text-xs text-text-subtle ml-auto">
+                <span className="text-meta text-text-subtle ml-auto">
                     {loading ? "…" : `${filtered.length} of ${current.length}`}
                 </span>
             </div>
 
             {selectedNodes.length > 0 && (
                 <div className="mx-6 mb-3 flex items-center gap-3 h-10 px-3 rounded-lg bg-surface-2 border border-border shrink-0">
-                    <span className="text-sm">
+                    <span className="text-body">
                         {selectedNodes.length} selected, {fmt(selectedSize)}
                     </span>
                     <Button variant="destructive" size="sm" className="ml-auto" onClick={trashSelected}>
@@ -183,7 +183,7 @@ export function LargestPage() {
                 </div>
             )}
 
-            <div className="flex-1 overflow-y-auto px-6 pb-6">
+            <div className="flex-1 overflow-y-auto px-3 pb-3">
                 {loading ? (
                     <div className="surface-card overflow-hidden p-2 space-y-0">
                         {Array.from({ length: 8 }).map((_, i) => (
@@ -196,7 +196,7 @@ export function LargestPage() {
                     <div className="surface-card overflow-hidden">
                         <div
                             className={cn(
-                                "grid items-center gap-3 px-4 py-2 text-xs text-text-muted border-b border-border",
+                                "grid items-center gap-3 px-3 py-1 text-meta text-text-muted border-b border-border",
                                 ROW_GRID
                             )}
                         >
@@ -220,7 +220,7 @@ export function LargestPage() {
                                     onClick={() => navigateTo(n)}
                                     onKeyDown={(e) => e.key === "Enter" && navigateTo(n)}
                                     className={cn(
-                                        "relative w-full grid items-center gap-3 px-4 py-2.5 text-left cursor-pointer hover:bg-surface-2 transition-colors duration-120",
+                                        "relative w-full grid items-center gap-3 px-3 py-1 text-left cursor-pointer hover:bg-surface-2 transition-colors duration-120",
                                         ROW_GRID,
                                         selected.has(n.path) && "bg-brand-soft hover:bg-brand-soft"
                                     )}
@@ -239,14 +239,14 @@ export function LargestPage() {
                                         {getCategoryIcon(n.category, n.is_dir)}
                                     </span>
                                     <span className="min-w-0">
-                                        <span className="text-sm text-text truncate block" title={n.name}>
+                                        <span className="text-body text-text truncate block" title={n.name}>
                                             {n.name}
                                         </span>
-                                        <span className="block text-xs text-text-subtle truncate mono mt-0.5" title={n.path}>
+                                        <span className="block text-meta text-text-subtle truncate mono mt-1" title={n.path}>
                                             {n.path}
                                         </span>
                                     </span>
-                                    <span className="text-sm text-text tabular-nums text-right">{fmt(size)}</span>
+                                    <span className="text-body text-text tabular-nums text-right">{fmt(size)}</span>
                                     <span
                                         className="absolute left-0 bottom-0 h-0.5 bg-brand/40"
                                         style={{ width: `${(size / maxSize) * 100}%` }}

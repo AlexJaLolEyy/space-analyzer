@@ -38,7 +38,7 @@ export function ConfirmModal({
                 <div className="flex gap-4">
                     <div
                         className={cn(
-                            "mt-0.5 shrink-0 w-10 h-10 rounded-full flex items-center justify-center",
+                            "mt-1 shrink-0 w-10 h-10 rounded-full flex items-center justify-center",
                             variant === "danger" && "bg-danger/10 text-danger",
                             variant === "warning" && "bg-warn/10 text-warn",
                             variant === "info" && "bg-brand-soft text-brand-text"
@@ -52,7 +52,7 @@ export function ConfirmModal({
                             <AlertDialogDescription className="whitespace-pre-wrap">{message}</AlertDialogDescription>
                         </AlertDialogHeader>
                         {checkbox && (
-                            <label className="flex items-center gap-2 mt-4 text-sm cursor-pointer select-none text-text">
+                            <label className="flex items-center gap-2 mt-4 text-body cursor-pointer select-none text-text">
                                 <Checkbox
                                     checked={checkbox.checked}
                                     onCheckedChange={(v) => checkbox.onChange(v === true)}

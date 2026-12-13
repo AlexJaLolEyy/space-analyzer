@@ -65,11 +65,11 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
             className="relative flex-1 flex items-center justify-center p-8"
         >
             <ScanBackdrop pct={known || building ? (building ? 100 : pct) : null} />
-            <div className="relative w-full max-w-2xl surface-card rounded-xl p-8 flex flex-col gap-6">
+            <div className="relative w-full max-w-2xl surface-card rounded-lg p-6 flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <h2 className="text-lg font-semibold text-text truncate">Scanning {rootName}</h2>
-                        <p className="text-xs text-text-subtle mono truncate mt-0.5" title={path}>
+                        <h2 className="text-title font-semibold text-text truncate">Scanning {rootName}</h2>
+                        <p className="text-meta text-text-subtle mono truncate mt-1" title={path}>
                             {path}
                         </p>
                     </div>
@@ -81,7 +81,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                         <span className="text-5xl font-semibold text-text tabular-nums leading-none">
                             {known ? `${Math.floor(pct)}%` : building ? "100%" : "—"}
                         </span>
-                        <span className="text-xs text-text-muted" aria-live="polite">
+                        <span className="text-meta text-text-muted" aria-live="polite">
                             {building ? "Finishing up…" : progress ? "Reading…" : "Starting…"}
                         </span>
                     </div>
@@ -108,7 +108,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                     </div>
                 </div>
 
-                <ol className="flex items-center gap-2 text-xs">
+                <ol className="flex items-center gap-2 text-meta">
                     {steps.map((label, i) => {
                         const done = i < activeStep;
                         const active = i === activeStep;
@@ -140,7 +140,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                 </div>
 
                 <div className="flex items-center justify-end gap-3">
-                    <span className="text-xs text-text-subtle">Press Esc to stop</span>
+                    <span className="text-meta text-text-subtle">Press Esc to stop</span>
                     <Button variant="ghost" onClick={() => setConfirmOpen(true)}>
                         Stop
                     </Button>

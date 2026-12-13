@@ -52,23 +52,23 @@ function TreemapTooltip({
     return (
         <div
             ref={elRef}
-            className="fixed top-0 left-0 pointer-events-none surface-overlay p-3 rounded-lg z-50 text-sm max-w-64"
+            className="fixed top-0 left-0 pointer-events-none surface-overlay p-3 rounded-lg z-50 text-body max-w-64"
             style={{ transform: "translate(0, 0)" }}
         >
             <p className="font-semibold truncate">{d.name}</p>
             <p className="text-text-muted">
                 {fmt(nodeSize(d, sizeMode))}
                 {rootTotal > 0 && (
-                    <span className="ml-1.5 text-xs">
+                    <span className="ml-1.5 text-meta">
                         ({(((hover.value ?? nodeSize(d, sizeMode)) / rootTotal) * 100).toFixed(1)}%)
                     </span>
                 )}
             </p>
             {d.file_count > 0 && (
-                <p className="text-xs text-text-muted">{d.file_count.toLocaleString()} items</p>
+                <p className="text-meta text-text-muted">{d.file_count.toLocaleString()} items</p>
             )}
             {(d.is_dir && !synthetic) || synthetic ? (
-                <p className="text-xs text-brand-text mt-1">
+                <p className="text-meta text-brand-text mt-1">
                     {synthetic ? "Click to show in list" : "Click to open"}
                 </p>
             ) : null}

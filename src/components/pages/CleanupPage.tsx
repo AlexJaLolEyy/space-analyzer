@@ -131,7 +131,7 @@ export function CleanupPage() {
                     )
                 }
             />
-            <div className="flex-1 overflow-y-auto px-6 pb-6 flex flex-col gap-3">
+            <div className="flex-1 overflow-y-auto px-3 pb-3 flex flex-col gap-3">
                 {loading ? (
                     <>
                         <Skeleton className="h-24" />
@@ -147,17 +147,17 @@ export function CleanupPage() {
                 ) : (
                     cats.map((c) => (
                         <div key={c.id} className="surface-card overflow-hidden">
-                            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 items-center px-4 py-3">
+                            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 items-center px-3 py-2">
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="text-sm font-medium">{c.title}</h3>
+                                        <h3 className="text-body font-medium">{c.title}</h3>
                                         <Badge variant={SAFETY[c.safety].tone}>{SAFETY[c.safety].label}</Badge>
                                     </div>
-                                    <p className="text-xs text-text-muted mt-0.5 text-pretty">{c.description}</p>
-                                    {c.note && <p className="text-xs text-text-subtle mt-0.5 text-pretty">{c.note}</p>}
+                                    <p className="text-meta text-text-muted mt-1 text-pretty">{c.description}</p>
+                                    {c.note && <p className="text-meta text-text-subtle mt-1 text-pretty">{c.note}</p>}
                                 </div>
                                 <div className="flex items-center gap-3 shrink-0">
-                                    <span className="text-sm tabular-nums">{fmt(c.size)}</span>
+                                    <span className="text-body tabular-nums">{fmt(c.size)}</span>
                                     {c.action === "clean" && (
                                         <Button
                                             size="sm"
@@ -180,7 +180,7 @@ export function CleanupPage() {
                                 <div className="border-t border-divider">
                                     <div className="max-h-64 overflow-y-auto">
                                         {c.items.map((i) => (
-                                            <label key={i.path} className="flex items-center gap-3 px-4 h-9 text-sm hover:bg-surface-2 cursor-pointer">
+                                            <label key={i.path} className="flex items-center gap-3 px-4 h-9 text-body hover:bg-surface-2 cursor-pointer">
                                                 <Checkbox
                                                     checked={picked.has(i.path)}
                                                     onCheckedChange={() => togglePick(i.path)}
@@ -193,8 +193,8 @@ export function CleanupPage() {
                                             </label>
                                         ))}
                                     </div>
-                                    <div className="flex items-center justify-between px-4 py-2 border-t border-border">
-                                        <span className="text-xs text-text-muted">{picked.size} selected. They go to the Recycle Bin.</span>
+                                    <div className="flex items-center justify-between px-3 py-1 border-t border-border">
+                                        <span className="text-meta text-text-muted">{picked.size} selected. They go to the Recycle Bin.</span>
                                         <Button size="sm" variant="default" disabled={picked.size === 0} onClick={() => trashPicked(c)}>
                                             Move to Recycle Bin
                                         </Button>

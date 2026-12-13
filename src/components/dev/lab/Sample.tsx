@@ -23,7 +23,7 @@ export function Sample({
     className?: string;
 }) {
     return (
-        <figure className="m-0 flex min-w-0 flex-col gap-1.5">
+        <figure className="m-0 flex min-w-0 flex-col gap-2">
             <figcaption className="text-xs text-muted-foreground">{label}</figcaption>
             <div
                 className={cn(

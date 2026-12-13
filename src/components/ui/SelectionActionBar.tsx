@@ -63,13 +63,13 @@ export function SelectionActionBar() {
     };
     return (
         <>
-            <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-2.5 rounded-xl surface-overlay">
-                <span className="text-sm font-medium text-foreground pr-2 border-r border-border">
+            <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-3 rounded-xl surface-overlay">
+                <span className="text-body font-medium text-foreground pr-2 border-r border-border">
                     {selectedPaths.length} selected
                 </span>
                 {(blocked.length > 0 || systemProtected.length > 0) && (
                     <span
-                        className="text-xs text-warn max-w-48 truncate"
+                        className="text-meta text-warn max-w-48 truncate"
                         title="Synthetic or system-protected entries cannot be deleted from here"
                     >
                         {blocked.length + systemProtected.length} skipped
@@ -78,7 +78,7 @@ export function SelectionActionBar() {
                 <button
                     type="button"
                     onClick={exportSelected}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary hover:bg-muted text-sm font-medium transition-colors"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary hover:bg-muted text-body font-medium transition-colors"
                 >
                     <Download size={14} /> Export
                 </button>
@@ -86,14 +86,14 @@ export function SelectionActionBar() {
                     type="button"
                     disabled={deletable.length === 0}
                     onClick={() => setDeleteOpen(true)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-destructive/15 hover:bg-destructive/25 text-destructive text-sm font-medium transition-colors disabled:opacity-40"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive/15 hover:bg-destructive/25 text-destructive text-body font-medium transition-colors disabled:opacity-40"
                 >
                     <Trash2 size={14} /> Delete
                 </button>
                 <button
                     type="button"
                     onClick={clearSelection}
-                    className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground"
+                    className="p-2 rounded-lg hover:bg-muted text-muted-foreground"
                     title="Clear selection"
                 >
                     <X size={16} />

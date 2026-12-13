@@ -74,13 +74,13 @@ export function ScheduleSection() {
         if (typeof p === "string") setPath(p);
     };
 
-    const field = "bg-secondary border border-border rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring";
+    const field = "bg-secondary border border-border rounded-md px-3 py-2 text-body outline-none focus:ring-2 focus:ring-ring";
 
     return (
         <div className="space-y-4">
             <div>
-                <h3 className="text-sm font-semibold mb-1">Scheduled snapshots</h3>
-                <p className="text-xs text-muted-foreground">
+                <h3 className="text-body font-semibold mb-1">Scheduled snapshots</h3>
+                <p className="text-meta text-muted-foreground">
                     Windows Task Scheduler scans this folder in the background and saves a snapshot, so the next scan can show what
                     changed. The app does not need to be open.
                     {isElevated
@@ -91,7 +91,7 @@ export function ScheduleSection() {
 
             <div className="flex gap-2">
                 <input value={path} onChange={(e) => setPath(e.target.value)} placeholder="C:\" className={`flex-1 font-mono ${field}`} />
-                <button onClick={browse} title="Browse" className="px-3 py-2 bg-secondary hover:bg-muted rounded-lg border border-border">
+                <button onClick={browse} title="Browse" className="px-3 py-2 bg-secondary hover:bg-muted rounded-md border border-border">
                     <FolderOpen size={16} />
                 </button>
             </div>
@@ -115,7 +115,7 @@ export function ScheduleSection() {
                 <button
                     onClick={save}
                     disabled={busy || !path.trim()}
-                    className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                    className="px-4 py-2 bg-primary text-primary-foreground rounded-md text-body font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
                     {active ? "Update schedule" : "Create schedule"}
                 </button>
@@ -123,14 +123,14 @@ export function ScheduleSection() {
                     <button
                         onClick={remove}
                         disabled={busy}
-                        className="px-4 py-2 bg-secondary hover:bg-muted rounded-lg text-sm font-medium disabled:opacity-50"
+                        className="px-4 py-2 bg-secondary hover:bg-muted rounded-md text-body font-medium disabled:opacity-50"
                     >
                         Remove
                     </button>
                 )}
             </div>
             {excludedPaths.length > 0 && (
-                <p className="text-xs text-muted-foreground">Your {excludedPaths.length} exclusion(s) are applied to scheduled scans too.</p>
+                <p className="text-meta text-muted-foreground">Your {excludedPaths.length} exclusion(s) are applied to scheduled scans too.</p>
             )}
         </div>
     );

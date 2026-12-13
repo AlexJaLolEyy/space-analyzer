@@ -20,7 +20,7 @@ export function MiniTable({
     rows?: number;
 }) {
     return (
-        <div className="p-1.5 text-sm">
+        <div className="p-2 text-sm">
             {[...ROWS].sort((a, b) => b.size - a.size).slice(0, rows).map((r, i) => {
                 const pct = (r.size / MAX) * 100;
                 const isSel = selected.includes(i);

@@ -20,12 +20,12 @@ function PieTooltip({ active, payload, total, fmt }: any) {
     const d = payload[0].payload;
     const pct = d.value > 0 && d.value / total < 0.01 ? "<1" : ((d.value / total) * 100).toFixed(1);
     return (
-        <div className="surface-overlay p-3 rounded-lg text-sm max-w-50">
+        <div className="surface-overlay p-3 rounded-lg text-body max-w-50">
             <p className="font-semibold truncate" title={d.name}>{d.name}</p>
             <p className="text-muted-foreground">{fmt(d.value)}</p>
             <p className="text-primary font-medium">{pct}%</p>
             {d.is_dir && (
-                <p className="text-xs text-muted-foreground mt-1 italic">Click to open</p>
+                <p className="text-meta text-muted-foreground mt-1 italic">Click to open</p>
             )}
         </div>
     );
@@ -139,13 +139,13 @@ export function PieChartView({ node }: PieChartViewProps) {
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                     <span className="text-xl font-semibold text-text tabular-nums">{fmt(total)}</span>
-                    <span className="text-xs text-text-muted">{itemCount} items</span>
+                    <span className="text-meta text-text-muted">{itemCount} items</span>
                 </div>
             </div>
 
             {/* Side Legend */}
             <div className="w-56 shrink-0 flex flex-col gap-1 py-6 pr-4 overflow-y-auto no-scrollbar">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Breakdown</p>
+                <p className="text-meta font-semibold uppercase tracking-wider text-muted-foreground mb-2">Breakdown</p>
                 {data.map((entry, index) => {
                     const pct = pctLabel(entry.value).replace("%", "");
                     const color = isGroupSlice(entry) ? getRestColor() : getColor(entry, index);
@@ -155,16 +155,16 @@ export function PieChartView({ node }: PieChartViewProps) {
                             onClick={() => handleClick(entry)}
                             onMouseEnter={() => setHoverIndex(index)}
                             onMouseLeave={() => setHoverIndex(undefined)}
-                            className={`flex items-center gap-2 text-left px-2 py-1.5 rounded-md transition-colors ${entry.is_dir || isGroupSlice(entry) ? "hover:bg-muted cursor-pointer" : "cursor-default"} ${activeIndex === index ? "bg-muted" : ""}`}
+                            className={`flex items-center gap-2 text-left px-2 py-2 rounded-md transition-colors ${entry.is_dir || isGroupSlice(entry) ? "hover:bg-muted cursor-pointer" : "cursor-default"} ${activeIndex === index ? "bg-muted" : ""}`}
                         >
                             <span
                                 className="w-2.5 h-2.5 rounded-full shrink-0"
                                 style={{ backgroundColor: color }}
                             />
-                            <span className="text-xs truncate flex-1 text-foreground" title={entry.name}>
+                            <span className="text-meta truncate flex-1 text-foreground" title={entry.name}>
                                 {entry.name}
                             </span>
-                            <span className="text-xs text-muted-foreground shrink-0 tabular-nums">
+                            <span className="text-meta text-muted-foreground shrink-0 tabular-nums">
                                 {pct}%
                             </span>
                         </button>

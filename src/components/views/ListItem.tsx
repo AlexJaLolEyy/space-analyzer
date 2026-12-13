@@ -1,14 +1,14 @@
 import { ShieldAlert, Trash2 } from "lucide-react";
 import { memo } from "react";
 import { getCategoryIcon } from "../../lib/categoryIcons";
-import { CATEGORY_LABEL, deltaClass, getCategoryColor } from "../../lib/colors";
+import { deltaClass, getCategoryColor } from "../../lib/colors";
 import { formatDelta, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { isSyntheticNode } from "../../lib/typeFilter";
 import { cn } from "../../lib/utils";
 import type { ScanNode } from "../../types/scan";
 
-export const LIST_ROW_HEIGHT = 44;
+export const LIST_ROW_HEIGHT = 28;
 
 /** One grid template for the header and every row: Name, %, Size, Change, Modified, Actions. */
 export const LIST_COLUMNS = "minmax(0,1fr) 56px 88px 88px 96px 32px";
@@ -69,41 +69,33 @@ export const ListItem = memo(function ListItem({
                 isFocused && "ring-1 ring-inset ring-brand"
             )}
         >
-            <div className="flex items-center gap-2.5 min-w-0">
-                <span
-                    className="shrink-0 w-6 h-6 rounded-md flex items-center justify-center text-text-muted"
-                    style={{ background: `color-mix(in srgb, ${color} 14%, transparent)` }}
-                >
+            <div className="flex items-center gap-2 min-w-0">
+                <span className="shrink-0 size-4 flex items-center justify-center" style={{ color }}>
                     {getCategoryIcon(node.category, isDir)}
                 </span>
-                <div className="min-w-0">
-                    <p className="text-sm text-text truncate flex items-center gap-1.5" title={node.name}>
-                        {isProtected && (
-                            <span title="System-protected file — deletion disabled" className="shrink-0 inline-flex">
-                                <ShieldAlert size={13} className="text-warn" aria-hidden />
-                            </span>
-                        )}
-                        <span className="truncate">{node.name}</span>
-                        {extBadge && <span className="mono text-caption text-text-subtle shrink-0">{extBadge}</span>}
-                    </p>
-                    <p className="text-xs text-text-subtle truncate">
-                        {isDir ? `${node.file_count.toLocaleString()} items` : CATEGORY_LABEL[node.category]}
-                    </p>
-                </div>
+                <p className="text-body text-text truncate flex items-center gap-2 min-w-0" title={node.name}>
+                    {isProtected && (
+                        <span title="System-protected file — deletion disabled" className="shrink-0 inline-flex">
+                            <ShieldAlert size={13} className="text-warn" aria-hidden />
+                        </span>
+                    )}
+                    <span className="truncate">{node.name}</span>
+                    {extBadge && <span className="mono text-caption text-text-subtle shrink-0">{extBadge}</span>}
+                </p>
             </div>
 
-            <span className="text-xs text-text-muted tabular-nums text-right">{percentage < 0.1 ? "<0.1" : percentage.toFixed(1)}%</span>
-            <span className="text-sm text-text tabular-nums text-right whitespace-nowrap">{fmt(shownSize)}</span>
+            <span className="text-meta text-text-muted tabular-nums text-right">{percentage < 0.1 ? "<0.1" : percentage.toFixed(1)}%</span>
+            <span className="text-body text-text tabular-nums text-right whitespace-nowrap">{fmt(shownSize)}</span>
             <span
                 className={cn(
-                    "text-xs tabular-nums text-right whitespace-nowrap",
+                    "text-meta tabular-nums text-right whitespace-nowrap",
                     hasDelta ? deltaClass(node.delta!) : "text-text-muted"
                 )}
                 title={hasDelta ? "Change since the previous scan" : undefined}
             >
                 {hasDelta ? formatDelta(node.delta!, fmt) : ""}
             </span>
-            <span className="text-xs text-text-muted tabular-nums text-right">
+            <span className="text-meta text-text-muted tabular-nums text-right">
                 {node.last_modified ? new Date(node.last_modified * 1000).toLocaleDateString() : "—"}
             </span>
             <div className="flex justify-end">
@@ -112,13 +104,13 @@ export const ListItem = memo(function ListItem({
                     disabled={isBlockedDelete}
                     onClick={(e) => onDeleteRequest(node, "recycle", e)}
                     title={isProtected ? "System-protected file — deletion disabled" : "Move to Recycle Bin"}
-                    className="p-1 rounded-md text-text-subtle hover:text-danger hover:bg-surface-3 transition-colors duration-120 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0"
+                    className="p-1 rounded-sm text-text-subtle hover:text-danger hover:bg-surface-3 transition-colors duration-120 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0"
                 >
                     <Trash2 size={14} />
                 </button>
             </div>
 
-            <div className="absolute left-3 right-3 bottom-0 h-0.5 bg-surface-3/70 rounded-full overflow-hidden">
+            <div className="absolute left-3 right-3 bottom-0 h-px bg-surface-3/70 rounded-full overflow-hidden">
                 <div className="h-full bg-brand/60" style={{ width: `${Math.min(100, percentage)}%` }} />
             </div>
         </div>

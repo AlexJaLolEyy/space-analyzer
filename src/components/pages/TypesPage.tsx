@@ -108,8 +108,8 @@ export function TypesPage() {
                 title="File types"
                 description="What your space is made of. Pick a type to see its extensions, then drill into folders and files."
             />
-            <div className="flex-1 min-h-0 px-6 pb-6 grid grid-cols-[18rem_minmax(0,1fr)] gap-4">
-                <div className="surface-card overflow-y-auto p-2 flex flex-col gap-0.5">
+            <div className="flex-1 min-h-0 px-3 pb-3 grid grid-cols-[18rem_minmax(0,1fr)] gap-3">
+                <div className="surface-card overflow-y-auto p-2 flex flex-col gap-1">
                     {categoriesData === undefined ? (
                         <div className="p-2 space-y-2">
                             {Array.from({ length: 8 }).map((_, i) => (
@@ -124,7 +124,7 @@ export function TypesPage() {
                                     setDrillExt(null);
                                 }}
                                 className={cn(
-                                    "flex items-center justify-between gap-3 h-9 px-3 rounded-md text-sm text-left transition-colors duration-120",
+                                    "flex items-center justify-between gap-3 h-9 px-3 rounded-md text-body text-left transition-colors duration-120",
                                     selected === null ? "bg-brand-soft text-brand-text" : "hover:bg-surface-2"
                                 )}
                             >
@@ -143,7 +143,7 @@ export function TypesPage() {
                                         selected === c.category ? "bg-brand-soft" : "hover:bg-surface-2"
                                     )}
                                 >
-                                    <span className="flex items-center justify-between gap-3 text-sm">
+                                    <span className="flex items-center justify-between gap-3 text-body">
                                         <span className="flex items-center gap-2">
                                             <span
                                                 className="w-2 h-2 rounded-full"
@@ -171,7 +171,7 @@ export function TypesPage() {
                 <div className="surface-card overflow-y-auto min-h-0 flex flex-col">
                     {drillExt !== null ? (
                         <>
-                            <div className="px-4 py-3 border-b border-border shrink-0 space-y-3">
+                            <div className="px-3 py-2 border-b border-border shrink-0 space-y-3">
                                 <div className="flex items-start gap-2 min-w-0">
                                     <button
                                         type="button"
@@ -182,7 +182,7 @@ export function TypesPage() {
                                         <ChevronLeft size={18} />
                                     </button>
                                     <div className="min-w-0">
-                                        <p className="text-sm font-medium truncate">
+                                        <p className="text-body font-medium truncate">
                                             <span className="mono">{extLabel}</span>
                                             {drillData != null && (
                                                 <span className="text-text-muted font-normal">
@@ -214,7 +214,7 @@ export function TypesPage() {
                                     <EmptyState title="No folders with this extension" />
                                 ) : (
                                     <>
-                                        <div className="grid grid-cols-[minmax(0,1fr)_5rem_6rem] gap-3 px-4 h-9 items-center text-xs text-text-muted border-b border-border sticky top-0 bg-surface-1">
+                                        <div className="grid grid-cols-[minmax(0,1fr)_5rem_6rem] gap-3 px-4 h-9 items-center text-meta text-text-muted border-b border-border sticky top-0 bg-surface-1">
                                             <span>Folder</span>
                                             <span className="text-right">Files</span>
                                             <span className="text-right">Size</span>
@@ -231,9 +231,9 @@ export function TypesPage() {
                                                         key={f.path}
                                                         type="button"
                                                         onClick={() => openInExplore(f.path)}
-                                                        className="relative w-full grid grid-cols-[minmax(0,1fr)_5rem_6rem] gap-3 px-4 h-10 items-center text-sm text-left hover:bg-surface-2 transition-colors duration-120"
+                                                        className="relative w-full grid grid-cols-[minmax(0,1fr)_5rem_6rem] gap-3 px-4 h-10 items-center text-body text-left hover:bg-surface-2 transition-colors duration-120"
                                                     >
-                                                        <span className="mono text-xs truncate" title={f.path}>
+                                                        <span className="mono text-meta truncate" title={f.path}>
                                                             {relPath(root, f.path)}
                                                         </span>
                                                         <span className="text-right tabular-nums text-text-muted">
@@ -254,7 +254,7 @@ export function TypesPage() {
                                 <EmptyState title="No files found" />
                             ) : (
                                 <>
-                                    <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3 px-4 h-9 items-center text-xs text-text-muted border-b border-border sticky top-0 bg-surface-1">
+                                    <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3 px-4 h-9 items-center text-meta text-text-muted border-b border-border sticky top-0 bg-surface-1">
                                         <span>File</span>
                                         <span className="text-right">Size</span>
                                     </div>
@@ -266,7 +266,7 @@ export function TypesPage() {
                                                 key={f.path}
                                                 type="button"
                                                 onClick={() => openInExplore(parentDir(f.path))}
-                                                className="w-full grid grid-cols-[minmax(0,1fr)_6rem] gap-3 px-4 py-2 text-left hover:bg-surface-2 transition-colors duration-120 items-center"
+                                                className="w-full grid grid-cols-[minmax(0,1fr)_6rem] gap-3 px-3 py-1 text-left hover:bg-surface-2 transition-colors duration-120 items-center"
                                             >
                                                 <span className="flex items-center gap-2 min-w-0">
                                                     <span
@@ -276,15 +276,15 @@ export function TypesPage() {
                                                         {getCategoryIcon(f.category, false)}
                                                     </span>
                                                     <span className="min-w-0">
-                                                        <span className="text-sm truncate block" title={f.name}>
+                                                        <span className="text-body truncate block" title={f.name}>
                                                             {f.name}
                                                         </span>
-                                                        <span className="text-xs text-text-subtle mono truncate block" title={f.path}>
+                                                        <span className="text-meta text-text-subtle mono truncate block" title={f.path}>
                                                             {relPath(root, f.path)}
                                                         </span>
                                                     </span>
                                                 </span>
-                                                <span className="text-right tabular-nums text-sm">{fmt(size)}</span>
+                                                <span className="text-right tabular-nums text-body">{fmt(size)}</span>
                                             </button>
                                         );
                                     })}
@@ -301,7 +301,7 @@ export function TypesPage() {
                         <EmptyState title="No files of this type" />
                     ) : (
                         <>
-                            <div className="grid grid-cols-[minmax(0,1fr)_6rem_7rem] gap-3 px-4 h-9 items-center text-xs text-text-muted border-b border-border sticky top-0 bg-surface-1">
+                            <div className="grid grid-cols-[minmax(0,1fr)_6rem_7rem] gap-3 px-4 h-9 items-center text-meta text-text-muted border-b border-border sticky top-0 bg-surface-1">
                                 <span>Extension</span>
                                 <span className="text-right">Files</span>
                                 <span className="text-right">Size</span>
@@ -313,7 +313,7 @@ export function TypesPage() {
                                         key={e.ext || "(none)"}
                                         onClick={() => startDrill(e)}
                                         title="See which folders hold these files"
-                                        className="relative w-full grid grid-cols-[minmax(0,1fr)_6rem_7rem] gap-3 px-4 h-10 items-center text-sm text-left hover:bg-surface-2 transition-colors duration-120"
+                                        className="relative w-full grid grid-cols-[minmax(0,1fr)_6rem_7rem] gap-3 px-4 h-10 items-center text-body text-left hover:bg-surface-2 transition-colors duration-120"
                                     >
                                         <span className="flex items-center gap-2 min-w-0">
                                             <span
