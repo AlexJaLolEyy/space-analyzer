@@ -116,7 +116,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                             <li key={label} className="flex items-center gap-2">
                                 <span
                                     className={cn(
-                                        "w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-medium",
+                                        "w-4 h-4 rounded-full flex items-center justify-center text-caption font-medium",
                                         done && "bg-brand text-brand-foreground",
                                         active && "bg-brand-soft text-brand-text",
                                         !done && !active && "bg-surface-2 text-text-subtle"

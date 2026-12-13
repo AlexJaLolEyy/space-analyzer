@@ -79,7 +79,7 @@ export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch
                             return (
                                 <CommandItem key={item.id} disabled={!scanTree} onSelect={() => run(() => setPage(item.id))}>
                                     <Icon size={14} /> {item.label}
-                                    <span className="ml-auto text-[11px] text-text-subtle">Ctrl+{i + 1}</span>
+                                    <span className="ml-auto text-caption text-text-subtle">Ctrl+{i + 1}</span>
                                 </CommandItem>
                             );
                         })}
@@ -127,7 +127,7 @@ export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch
                         </CommandItem>
                     </CommandGroup>
                 </CommandList>
-            <div className="border-t border-border px-3 py-2 text-[11px] text-text-subtle">Ctrl+K to toggle · Enter runs · Esc closes</div>
+            <div className="border-t border-border px-3 py-2 text-caption text-text-subtle">Ctrl+K to toggle · Enter runs · Esc closes</div>
         </CommandDialog>
     );
 }
