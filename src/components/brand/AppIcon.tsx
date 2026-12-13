@@ -18,7 +18,7 @@ export function AppIcon({ size = 40, className }: AppIconProps) {
             className={cn("shrink-0", className)}
             aria-hidden
         >
-            <rect width="40" height="40" rx="10" fill="var(--accent)" />
+            <rect width="40" height="40" rx="10" fill="var(--brand)" />
             <rect x="7" y="7" width="12" height="14" rx={r} fill="white" fillOpacity="0.95" />
             <rect x="22" y="7" width="11" height="9" rx={r} fill="white" fillOpacity="0.55" />
             <rect x="22" y="19" width="11" height="14" rx={r} fill="white" fillOpacity="0.75" />

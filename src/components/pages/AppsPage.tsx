@@ -102,7 +102,7 @@ export function AppsPage() {
                         { value: "apps", label: "Apps" },
                     ]}
                 />
-                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-accent">
+                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-brand">
                     <Search size={13} className="text-text-subtle shrink-0" />
                     <input
                         type="text"
@@ -150,7 +150,7 @@ export function AppsPage() {
                                 </span>
                                 <span className="text-sm text-right tabular-nums">{a.size > 0 ? fmt(a.size) : "Unknown"}</span>
                                 <span
-                                    className="absolute left-0 bottom-0 h-0.5 bg-accent/40"
+                                    className="absolute left-0 bottom-0 h-0.5 bg-brand/40"
                                     style={{ width: `${(a.size / max) * 100}%` }}
                                 />
                             </button>

@@ -31,7 +31,7 @@ const MIN_SIZES: { label: string; bytes: number }[] = [
     { label: "> 1 GB", bytes: 1024 ** 3 },
 ];
 const selectCls =
-    "h-8 px-2 rounded-md bg-surface-2 border border-border text-sm text-text outline-none focus:border-accent";
+    "h-8 px-2 rounded-md bg-surface-2 border border-border text-sm text-text outline-none focus:border-brand";
 
 const ROW_GRID = "grid-cols-[1rem_1.75rem_minmax(0,1fr)_6rem]";
 
@@ -137,7 +137,7 @@ export function LargestPage() {
                         { value: "folders", label: <><Folder size={13} /> Folders</> },
                     ]}
                 />
-                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-accent">
+                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-brand">
                     <Search size={13} className="text-text-subtle shrink-0" />
                     <input
                         type="text"
@@ -222,7 +222,7 @@ export function LargestPage() {
                                     className={cn(
                                         "relative w-full grid items-center gap-3 px-4 py-2.5 text-left cursor-pointer hover:bg-surface-2 transition-colors duration-120",
                                         ROW_GRID,
-                                        selected.has(n.path) && "bg-accent-soft hover:bg-accent-soft"
+                                        selected.has(n.path) && "bg-brand-soft hover:bg-brand-soft"
                                     )}
                                 >
                                     <span onClick={(e) => e.stopPropagation()} className="z-[1]">
@@ -248,7 +248,7 @@ export function LargestPage() {
                                     </span>
                                     <span className="text-sm text-text tabular-nums text-right">{fmt(size)}</span>
                                     <span
-                                        className="absolute left-0 bottom-0 h-0.5 bg-accent/40"
+                                        className="absolute left-0 bottom-0 h-0.5 bg-brand/40"
                                         style={{ width: `${(size / maxSize) * 100}%` }}
                                     />
                                 </div>

@@ -32,10 +32,10 @@
   --shadow-pop: 0 4px 24px hsl(0 0% 0% / 0.14);
 
   /* ─── Accent: Blue, light ─────────────────────────────────────── */
-  --accent: hsl(214 72% 46%);
-  --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(214 75% 36%);
-  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --brand: hsl(214 72% 46%);
+  --brand-fg: hsl(0 0% 100%);
+  --brand-text: hsl(214 75% 36%);
+  --brand-soft: color-mix(in srgb, var(--brand) 14%, transparent);
 
   /* ─── Status: muted, used only for meaning ────────────────────── */
   --warn: hsl(34 70% 31%);
@@ -46,14 +46,14 @@
   --danger-fill: hsl(0 70% 52%);
 
   /* ─── Charts: ranked ramp from the accent, plus a gray for grouped items */
-  --chart-1: color-mix(in oklab, var(--accent) 100%, var(--surface-3));
-  --chart-2: color-mix(in oklab, var(--accent) 86%, var(--surface-3));
-  --chart-3: color-mix(in oklab, var(--accent) 74%, var(--surface-3));
-  --chart-4: color-mix(in oklab, var(--accent) 63%, var(--surface-3));
-  --chart-5: color-mix(in oklab, var(--accent) 53%, var(--surface-3));
-  --chart-6: color-mix(in oklab, var(--accent) 44%, var(--surface-3));
-  --chart-7: color-mix(in oklab, var(--accent) 36%, var(--surface-3));
-  --chart-8: color-mix(in oklab, var(--accent) 29%, var(--surface-3));
+  --chart-1: color-mix(in oklab, var(--brand) 100%, var(--surface-3));
+  --chart-2: color-mix(in oklab, var(--brand) 86%, var(--surface-3));
+  --chart-3: color-mix(in oklab, var(--brand) 74%, var(--surface-3));
+  --chart-4: color-mix(in oklab, var(--brand) 63%, var(--surface-3));
+  --chart-5: color-mix(in oklab, var(--brand) 53%, var(--surface-3));
+  --chart-6: color-mix(in oklab, var(--brand) 44%, var(--surface-3));
+  --chart-7: color-mix(in oklab, var(--brand) 36%, var(--surface-3));
+  --chart-8: color-mix(in oklab, var(--brand) 29%, var(--surface-3));
   --chart-rest: hsl(0 0% 62%);
 
   /* ─── File categories: low saturation, same family as the palette ── */
@@ -91,20 +91,21 @@
   --card-foreground: var(--text);
   --popover: var(--surface-1);
   --popover-foreground: var(--text);
-  --primary: var(--accent);
-  --primary-foreground: var(--accent-fg);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-fg);
   --secondary: var(--surface-2);
   --secondary-foreground: var(--text);
   --muted: var(--surface-2);
   --muted-foreground: var(--text-muted);
-  --accent-foreground: var(--accent-fg);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--text);
   --destructive: var(--danger);
   --destructive-foreground: hsl(0 0% 100%);
   --input: var(--border);
-  --ring: var(--accent);
+  --ring: var(--brand);
   --success: var(--ok);
   --warning: var(--warn);
-  --info: var(--accent-text);
+  --info: var(--brand-text);
 }
 
 /* ─── Base tone: Slate (subtle blue-gray), light ───────────────────── */
@@ -150,9 +151,9 @@
   --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.35), 0 2px 8px hsl(0 0% 0% / 0.2);
   --shadow-pop: 0 4px 24px hsl(0 0% 0% / 0.5);
 
-  --accent: hsl(214 90% 64%);
-  --accent-fg: hsl(0 0% 6%);
-  --accent-text: hsl(214 95% 76%);
+  --brand: hsl(214 90% 64%);
+  --brand-fg: hsl(0 0% 6%);
+  --brand-text: hsl(214 95% 76%);
 
   --warn: hsl(38 62% 66%);
   --ok: hsl(150 32% 62%);
@@ -208,44 +209,44 @@
 /* ─── Accents (muted; accent-text passes WCAG AA on the surfaces) ──── */
 /* Blue is the default on :root and .dark. Order matters: light, then .dark.* */
 .accent-blue {
-  --accent: hsl(214 72% 46%);
-  --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(214 75% 36%);
+  --brand: hsl(214 72% 46%);
+  --brand-fg: hsl(0 0% 100%);
+  --brand-text: hsl(214 75% 36%);
 }
 .accent-green {
-  --accent: hsl(152 55% 34%);
-  --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(152 60% 26%);
+  --brand: hsl(152 55% 34%);
+  --brand-fg: hsl(0 0% 100%);
+  --brand-text: hsl(152 60% 26%);
 }
 .accent-amber {
-  --accent: hsl(34 85% 42%);
-  --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(30 85% 32%);
+  --brand: hsl(34 85% 42%);
+  --brand-fg: hsl(0 0% 100%);
+  --brand-text: hsl(30 85% 32%);
 }
 .accent-violet {
-  --accent: hsl(258 55% 54%);
-  --accent-fg: hsl(0 0% 100%);
-  --accent-text: hsl(258 55% 44%);
+  --brand: hsl(258 55% 54%);
+  --brand-fg: hsl(0 0% 100%);
+  --brand-text: hsl(258 55% 44%);
 }
 .dark.accent-blue {
-  --accent: hsl(214 90% 64%);
-  --accent-fg: hsl(0 0% 6%);
-  --accent-text: hsl(214 95% 76%);
+  --brand: hsl(214 90% 64%);
+  --brand-fg: hsl(0 0% 6%);
+  --brand-text: hsl(214 95% 76%);
 }
 .dark.accent-green {
-  --accent: hsl(152 55% 52%);
-  --accent-fg: hsl(0 0% 6%);
-  --accent-text: hsl(152 60% 68%);
+  --brand: hsl(152 55% 52%);
+  --brand-fg: hsl(0 0% 6%);
+  --brand-text: hsl(152 60% 68%);
 }
 .dark.accent-amber {
-  --accent: hsl(38 92% 58%);
-  --accent-fg: hsl(0 0% 6%);
-  --accent-text: hsl(40 95% 70%);
+  --brand: hsl(38 92% 58%);
+  --brand-fg: hsl(0 0% 6%);
+  --brand-text: hsl(40 95% 70%);
 }
 .dark.accent-violet {
-  --accent: hsl(258 85% 72%);
-  --accent-fg: hsl(0 0% 6%);
-  --accent-text: hsl(258 90% 82%);
+  --brand: hsl(258 85% 72%);
+  --brand-fg: hsl(0 0% 6%);
+  --brand-text: hsl(258 90% 82%);
 }
 
 /* ─── Base Styles ─────────────────────────────────────────────────── */
@@ -268,7 +269,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--brand);
     outline-offset: 1px;
   }
 }
@@ -346,8 +347,10 @@
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
-  --color-accent-text: var(--accent-text);
-  --color-accent-soft: var(--accent-soft);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-fg);
+  --color-brand-text: var(--brand-text);
+  --color-brand-soft: var(--brand-soft);
   --color-warn: var(--warn);
   --color-ok: var(--ok);
   --color-danger: var(--danger);

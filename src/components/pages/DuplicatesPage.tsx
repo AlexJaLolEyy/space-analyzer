@@ -122,7 +122,7 @@ export function DuplicatesPage() {
             {hasResults && !loading && (
                 <div className="flex items-center gap-3 px-6 pb-3 shrink-0 flex-wrap">
                     <Badge>{dupMode === "quick" ? "Quick" : "Deep"}</Badge>
-                    <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-accent">
+                    <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-brand">
                         <Search size={13} className="text-text-subtle shrink-0" />
                         <input
                             type="text"
@@ -154,7 +154,7 @@ export function DuplicatesPage() {
                             {eta && <span>{eta}</span>}
                         </div>
                         <div className="h-1.5 rounded-full bg-surface-3 overflow-hidden">
-                            <div className="h-full bg-accent transition-[width] duration-180" style={{ width: `${pct}%` }} />
+                            <div className="h-full bg-brand transition-[width] duration-180" style={{ width: `${pct}%` }} />
                         </div>
                     </div>
                 )}
@@ -164,7 +164,7 @@ export function DuplicatesPage() {
                     <div className="grid grid-cols-2 gap-4">
                         <div className="surface-card p-5 flex flex-col gap-4">
                             <div className="flex items-center gap-3">
-                                <span className="size-10 rounded-lg bg-accent-soft text-accent-text flex items-center justify-center">
+                                <span className="size-10 rounded-lg bg-brand-soft text-brand-text flex items-center justify-center">
                                     <Zap size={20} />
                                 </span>
                                 <div>
@@ -188,7 +188,7 @@ export function DuplicatesPage() {
                         </div>
                         <div className="surface-card p-5 flex flex-col gap-4">
                             <div className="flex items-center gap-3">
-                                <span className="size-10 rounded-lg bg-accent-soft text-accent-text flex items-center justify-center">
+                                <span className="size-10 rounded-lg bg-brand-soft text-brand-text flex items-center justify-center">
                                     <ShieldCheck size={20} />
                                 </span>
                                 <div>

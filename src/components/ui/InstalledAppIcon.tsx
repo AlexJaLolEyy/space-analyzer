@@ -59,7 +59,7 @@ export function InstalledAppIcon({ iconPath, kind, className }: InstalledAppIcon
         <span
             ref={ref}
             className={cn(
-                "shrink-0 size-7 rounded-md bg-accent-soft text-accent-text flex items-center justify-center overflow-hidden",
+                "shrink-0 size-7 rounded-md bg-brand-soft text-brand-text flex items-center justify-center overflow-hidden",
                 className
             )}
         >

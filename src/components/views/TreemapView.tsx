@@ -68,7 +68,7 @@ function TreemapTooltip({
                 <p className="text-xs text-text-muted">{d.file_count.toLocaleString()} items</p>
             )}
             {(d.is_dir && !synthetic) || synthetic ? (
-                <p className="text-xs text-accent-text mt-1">
+                <p className="text-xs text-brand-text mt-1">
                     {synthetic ? "Click to show in list" : "Click to open"}
                 </p>
             ) : null}

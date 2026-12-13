@@ -147,7 +147,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
 
     const getSortIcon = (by: string) => {
         if (sortBy !== by) return <span className="opacity-0 group-hover:opacity-40 ml-1">↓</span>;
-        return <span className="ml-1 text-accent-text">{sortOrder === "desc" ? "↓" : "↑"}</span>;
+        return <span className="ml-1 text-brand-text">{sortOrder === "desc" ? "↓" : "↑"}</span>;
     };
 
     const onListKeyDown = (e: React.KeyboardEvent) => {

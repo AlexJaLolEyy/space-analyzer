@@ -339,7 +339,7 @@ export function MainWorkspace() {
     return (
         <div className="flex flex-col h-full w-full relative overflow-hidden">
             {dragHighlight && !isScanning && (
-                <div className="fixed inset-0 z-[60] pointer-events-none flex items-center justify-center border-2 border-dashed border-accent bg-accent-soft">
+                <div className="fixed inset-0 z-[60] pointer-events-none flex items-center justify-center border-2 border-dashed border-brand bg-brand-soft">
                     <div className="text-center space-y-1 px-6 py-4 rounded-xl frost shadow-pop max-w-sm">
                         <p className="text-base font-semibold text-text">Drop to scan</p>
                         <p className="text-sm text-text-muted">Release the mouse to scan that folder</p>

@@ -76,7 +76,7 @@ export function PerfOverlay({ open, onClose }: { open: boolean; onClose: () => v
                         onClick={() => setTab(id)}
                         className={cn(
                             "px-2 py-1 rounded-md",
-                            tab === id ? "bg-accent-soft text-accent-text" : "hover:bg-surface-2 text-text-muted"
+                            tab === id ? "bg-brand-soft text-brand-text" : "hover:bg-surface-2 text-text-muted"
                         )}
                     >
                         {label}

@@ -160,14 +160,14 @@ export function DriveSelector({ onDriveSelected, onQuickRefresh, onScanPath, onB
                             value={pathValue}
                             onChange={(e) => setPathValue(e.target.value)}
                             placeholder="C:\Custom\Path  (Enter to scan)"
-                            className="w-full h-9 px-3 rounded-md bg-surface-2 border border-border text-sm mono outline-none focus:border-accent"
+                            className="w-full h-9 px-3 rounded-md bg-surface-2 border border-border text-sm mono outline-none focus:border-brand"
                         />
                     </form>
                 )}
 
                 {isElevated === false && !bannerDismissed && (
                     <Card className="flex-row items-center gap-4" padded>
-                        <Zap size={18} className="text-accent-text shrink-0" />
+                        <Zap size={18} className="text-brand-text shrink-0" />
                         <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-text">Turn on Turbo for much faster scans</p>
                             <p className="text-xs text-text-muted mt-0.5">
