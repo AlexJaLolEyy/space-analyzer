@@ -15,9 +15,10 @@ import type { ScanNode } from "../../types/scan";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "../ui/EmptyState";
+import { ListSkeleton } from "../ui/ListSkeleton";
+import { Reveal } from "../ui/Reveal";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { Skeleton } from "@/components/ui/skeleton";
 
 type Tab = "files" | "folders";
 
@@ -60,7 +61,7 @@ export function LargestPage() {
     const { data: fileRows } = useCachedInvoke<ScanNode[]>(filesCmd, { n: 100 }, { enabled: !!scanTree });
     const { data: folderRows } = useCachedInvoke<ScanNode[]>(foldersCmd, { n: 100 }, { enabled: !!scanTree });
 
-    const loading = tab === "files" ? fileRows === undefined : folderRows === undefined;
+    const loading = tab === "files" ? fileRows === null : folderRows === null;
     const current = (tab === "files" ? fileRows : folderRows) ?? [];
     const filtered = useMemo(() => {
         const q = query.toLowerCase();
@@ -187,15 +188,11 @@ export function LargestPage() {
 
             <div className="flex-1 overflow-y-auto px-3 pb-3">
                 {loading ? (
-                    <div className="surface-card overflow-hidden p-2 space-y-0">
-                        {Array.from({ length: 8 }).map((_, i) => (
-                            <Skeleton key={i} className={`h-11 mx-2 my-1`} />
-                        ))}
-                    </div>
+                    <ListSkeleton />
                 ) : filtered.length === 0 ? (
                     <EmptyState title="Nothing matches" />
                 ) : (
-                    <div className="surface-card overflow-hidden">
+                    <Reveal className="surface-card overflow-hidden">
                         <div
                             className={cn(
                                 "grid items-center gap-3 px-3 py-1 text-meta text-text-muted border-b border-border",
@@ -258,7 +255,7 @@ export function LargestPage() {
                                 </div>
                             );
                         })}
-                    </div>
+                    </Reveal>
                 )}
             </div>
         </div>

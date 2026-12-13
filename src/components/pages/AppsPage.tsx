@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { useFormatBytes } from "../../lib/format";
 import { cn } from "../../lib/utils";
@@ -10,10 +10,13 @@ import { useToastStore } from "../../stores/toastStore";
 import { useUiStore } from "../../stores/uiStore";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "../ui/EmptyState";
+import { ErrorState } from "../ui/ErrorState";
+import { ListSkeleton } from "../ui/ListSkeleton";
+import { Reveal } from "../ui/Reveal";
+import { errorMessage } from "../../lib/errors";
 import { InstalledAppIcon } from "../ui/InstalledAppIcon";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
-import { Skeleton } from "@/components/ui/skeleton";
 
 interface InstalledApp {
     name: string;
@@ -49,12 +52,9 @@ export function AppsPage() {
     const [query, setQuery] = useState("");
 
     const root = scanTree?.path;
-    const { data: apps, error: appsError } = useCachedInvoke<InstalledApp[]>("detect_installed_apps", undefined, {
+    const { data: apps, error: appsError, reload: reloadApps } = useCachedInvoke<InstalledApp[]>("detect_installed_apps", undefined, {
         enabled: !!root,
     });
-    useEffect(() => {
-        if (appsError) addToast("error", `Could not read installed apps: ${appsError}`);
-    }, [appsError, addToast]);
 
     const rows = useMemo(() => {
         const q = query.toLowerCase();
@@ -121,16 +121,18 @@ export function AppsPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-3 pb-3">
-                {loading ? (
-                    <div className="surface-card overflow-hidden p-2 space-y-1">
-                        {Array.from({ length: 8 }).map((_, i) => (
-                            <Skeleton key={i} className="h-11 mx-2" />
-                        ))}
-                    </div>
+                {appsError ? (
+                    <ErrorState
+                        title="installed apps"
+                        detail={errorMessage(appsError)}
+                        onRetry={() => void reloadApps().catch(() => {})}
+                    />
+                ) : loading ? (
+                    <ListSkeleton />
                 ) : rows.length === 0 ? (
                     <EmptyState title="Nothing found" description="No installed apps match this filter." />
                 ) : (
-                    <div className="surface-card overflow-hidden">
+                    <Reveal className="surface-card overflow-hidden">
                         {rows.map((a, i) => (
                             <button
                                 key={`${a.source}-${a.name}`}
@@ -159,7 +161,7 @@ export function AppsPage() {
                                 />
                             </button>
                         ))}
-                    </div>
+                    </Reveal>
                 )}
             </div>
         </div>
