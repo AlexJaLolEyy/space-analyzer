@@ -189,12 +189,14 @@ export function FolderTree() {
     const focusedRow = rows[focusIdx];
 
     return (
-        <div className="flex flex-col h-full min-h-0 bg-surface" role="tree" aria-label="Folders">
+        <div className="flex flex-col h-full min-h-0 bg-surface">
             <div className="h-9 shrink-0 flex items-center px-3 border-b border-border text-meta font-medium text-text-subtle select-none">
                 Folders
             </div>
             <div
                 ref={scrollRef}
+                role="tree"
+                aria-label="Folders"
                 tabIndex={0}
                 onKeyDown={onKeyDown}
                 aria-activedescendant={focusedRow ? `ft-${focusIdx}` : undefined}
