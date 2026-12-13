@@ -282,7 +282,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                                 }
                             }}
                         >
-                            <FileKey size={14} /> Copy Path
+                            <FileKey size={14} /> Copy path
                         </ContextMenuItem>
                         <ContextMenuItem disabled={menuSynthetic} onSelect={() => void rescanPath(menuNode.path)}>
                             <RefreshCw size={14} /> {menuNode.is_dir ? "Rescan folder" : "Rescan parent folder"}

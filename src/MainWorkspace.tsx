@@ -455,8 +455,8 @@ export function MainWorkspace() {
                 isOpen={showElevationDialog}
                 title="Run elevated?"
                 message="Elevated mode enables faster MFT scanning on Windows root drives. Run elevated now?"
-                confirmLabel="Run Elevated"
-                cancelLabel="Continue Standard"
+                confirmLabel="Run elevated"
+                cancelLabel="Continue in standard mode"
                 variant="info"
                 pending={elevateLoading}
                 checkbox={{ label: "Don't ask again", checked: dontAskAgain, onChange: setDontAskAgain }}
