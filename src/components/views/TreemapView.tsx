@@ -133,7 +133,6 @@ export function TreemapView({ node }: TreemapViewProps) {
     const categoryFilter = useScanStore((s) => s.categoryFilter);
     const extFilter = useScanStore((s) => s.extFilter);
     const navigateToAbsolutePath = useScanStore((s) => s.navigateToAbsolutePath);
-    const setViewMode = useScanStore((s) => s.setViewMode);
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
     const currentPath = useScanStore((s) => s.currentPath);
     const selectRowClick = useScanStore((s) => s.selectRowClick);
@@ -450,9 +449,9 @@ export function TreemapView({ node }: TreemapViewProps) {
 
     const activate = (n: RNode, mods?: { ctrlOrMeta: boolean; shift: boolean }) => {
         const d = n.data;
-        if (isSyntheticNode(d)) {
-            setViewMode("list");
-        } else if (d.is_dir) {
+        // synthetic "more items" cells have no folder to open; the table beside the map lists them
+        if (isSyntheticNode(d)) return;
+        if (d.is_dir) {
             drillRef.current = {
                 path: d.path,
                 rect: { x: n.x0, y: n.y0, w: n.x1 - n.x0, h: n.y1 - n.y0 },

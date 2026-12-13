@@ -21,7 +21,6 @@ export function BarChartView({ node }: BarChartViewProps) {
     const mode = useSizeMode();
     const currentPath = useScanStore((s) => s.currentPath);
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
-    const setViewMode = useScanStore((s) => s.setViewMode);
 
     const tooltipRef = useRef<HTMLDivElement>(null);
     const nameRef = useRef<HTMLParagraphElement>(null);
@@ -63,7 +62,7 @@ export function BarChartView({ node }: BarChartViewProps) {
     const handleClick = (target: ScanNode) => {
         if (!target) return;
         if (target.path === "__more__" || isSyntheticNode(target)) {
-            setViewMode("list");
+            // the table beside the chart already lists these items
             return;
         }
         if (target.is_dir) setCurrentPath([...currentPath, target.name]);

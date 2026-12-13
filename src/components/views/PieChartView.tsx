@@ -36,7 +36,6 @@ export function PieChartView({ node }: PieChartViewProps) {
     const total = nodeSize(node, mode);
     const currentPath = useScanStore((s) => s.currentPath);
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
-    const setViewMode = useScanStore((s) => s.setViewMode);
     const [activeIndex, setActiveIndex] = useState<number | undefined>(undefined);
     const activeIndexRef = useRef<number | undefined>(undefined);
     const setHoverIndex = useCallback((index: number | undefined) => {
@@ -79,9 +78,8 @@ export function PieChartView({ node }: PieChartViewProps) {
 
     const handleClick = (entry: ScanNode | undefined) => {
         if (!entry) return;
-        if (isGroupSlice(entry)) {
-            setViewMode("list");
-        } else if (entry.is_dir) {
+        // the "more items" slice has no folder to open; the table beside the chart lists those items
+        if (!isGroupSlice(entry) && entry.is_dir) {
             setCurrentPath([...currentPath, entry.name]);
         }
     };

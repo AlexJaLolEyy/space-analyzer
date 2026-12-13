@@ -6,7 +6,6 @@ import {
     FolderOpen,
     Grid2X2,
     Keyboard,
-    List,
     Monitor,
     Moon,
     PieChart,
@@ -54,7 +53,7 @@ export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch
         fn();
         onOpenChange(false);
     };
-    const showView = (mode: "list" | "pie" | "bar" | "treemap") =>
+    const showView = (mode: "pie" | "bar" | "treemap") =>
         run(() => {
             setPage("explore");
             setViewMode(mode);
@@ -86,9 +85,6 @@ export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch
                     </CommandGroup>
 
                     <CommandGroup heading="Explore views">
-                        <CommandItem disabled={!scanTree} onSelect={() => showView("list")}>
-                            <List size={16} /> List view {viewMode === "list" && "· current"}
-                        </CommandItem>
                         <CommandItem disabled={!scanTree} onSelect={() => showView("treemap")}>
                             <Grid2X2 size={16} /> Treemap {viewMode === "treemap" && "· current"}
                         </CommandItem>
