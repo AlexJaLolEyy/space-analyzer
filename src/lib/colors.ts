@@ -18,21 +18,22 @@ const CSS_VAR_MAP: Record<FileCategory, string> = {
     Other: "--cat-other",
 };
 
-// Static fallbacks (match the CSS values)
+// Static fallbacks: light-theme sRGB of the --data-* slots. Categories share 8 slots (see index.css);
+// the label and icon, not the colour alone, tell categories apart.
 const FALLBACK_COLORS: Record<FileCategory, string> = {
-    Video: "hsl(275, 30%, 52%)",
-    Image: "hsl(155, 28%, 42%)",
-    Audio: "hsl(28, 40%, 50%)",
-    Document: "hsl(212, 36%, 50%)",
-    Archive: "hsl(42, 38%, 46%)",
-    Code: "hsl(185, 30%, 40%)",
-    System: "hsl(0, 30%, 52%)",
-    Executable: "hsl(335, 28%, 52%)",
-    Database: "hsl(20, 30%, 44%)",
-    Font: "hsl(250, 26%, 58%)",
-    Game: "hsl(120, 26%, 46%)",
-    DiskImage: "hsl(200, 30%, 46%)",
-    Other: "hsl(220, 6%, 56%)",
+    Video: "#9f66c5",
+    Image: "#4b916e",
+    Audio: "#8d5907",
+    Document: "#1f55a6",
+    Archive: "#a57c00",
+    Code: "#007a89",
+    System: "#7a474a",
+    Executable: "#7a474a",
+    Database: "#007a89",
+    Font: "#1f55a6",
+    Game: "#7c8186",
+    DiskImage: "#a57c00",
+    Other: "#7c8186",
 };
 
 export const CATEGORY_LABEL: Record<FileCategory, string> = {
@@ -128,7 +129,7 @@ function readVar(name: string, fallback: string): string {
 
 /** Ranked ramp from the accent: index 0 is the largest item, later items fade. */
 export function getRankedColor(index: number): string {
-    return readVar(`--chart-${Math.min(Math.max(index, 0), RAMP_SIZE - 1) + 1}`, "#3F6EA3");
+    return readVar(`--chart-${Math.min(Math.max(index, 0), RAMP_SIZE - 1) + 1}`, "#1f55a6");
 }
 
 /** Dark neutral used to shade canvas fills (treemap depth); a token, never pure black. */
