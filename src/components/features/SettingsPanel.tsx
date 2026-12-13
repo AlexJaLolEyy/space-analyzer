@@ -268,16 +268,6 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         ]}
                                     />
                                 </SettingRow>
-                                <SettingRow title="Chart colours" hint="Ranked: biggest items get the first colours. By category: colour follows file type.">
-                                    <SegmentedControl
-                                        value={s.chartColors}
-                                        onChange={s.setChartColors}
-                                        options={[
-                                            { value: "ranked", label: "Ranked" },
-                                            { value: "category", label: "By category" },
-                                        ]}
-                                    />
-                                </SettingRow>
                                 <SettingRow title="Default view" hint="What the middle pane of Explore shows after a scan.">
                                     <SegmentedControl
                                         value={s.defaultViewMode}

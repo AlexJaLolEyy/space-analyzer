@@ -22,7 +22,6 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     const setTheme = useSettingsStore((s) => s.setTheme)
     const baseTone = useSettingsStore((s) => s.baseTone)
     const accentColor = useSettingsStore((s) => s.accentColor)
-    const reduceTransparency = useSettingsStore((s) => s.reduceTransparency)
     const reduceMotion = useSettingsStore((s) => s.reduceMotion)
 
     // light / dark class (follows the system when theme is "system")
@@ -41,16 +40,15 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
         return () => mq.removeEventListener("change", apply)
     }, [theme])
 
-    // base tone, accent, transparency and motion classes
+    // base tone, accent and motion classes
     useEffect(() => {
         const root = window.document.documentElement
         TONES.forEach((t) => root.classList.remove(`tone-${t}`))
         ACCENTS.forEach((a) => root.classList.remove(`accent-${a}`))
         root.classList.add(`tone-${baseTone}`, `accent-${accentColor}`)
-        root.classList.toggle("reduce-transparency", reduceTransparency)
         root.classList.toggle("reduce-motion", reduceMotion)
         resetColorCache()
-    }, [baseTone, accentColor, reduceTransparency, reduceMotion])
+    }, [baseTone, accentColor, reduceMotion])
 
     return (
         <ThemeProviderContext.Provider value={{ theme, setTheme }}>
