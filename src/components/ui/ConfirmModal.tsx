@@ -1,10 +1,8 @@
-import { motion } from "motion/react";
 import { AlertTriangle, Info, Trash2 } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
-import { popVariants } from "../../lib/motion";
-import { cn } from "../../lib/utils";
-import { Button } from "./Button";
-import { Checkbox } from "./Checkbox";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 
 interface ConfirmModalProps {
     isOpen: boolean;
@@ -19,6 +17,7 @@ interface ConfirmModalProps {
     checkbox?: { label: string; checked: boolean; onChange: (v: boolean) => void };
 }
 
+/** Confirmation dialog built on shadcn AlertDialog (focus trap, Esc, focus return come from Radix). */
 export function ConfirmModal({
     isOpen,
     title,
@@ -31,44 +30,11 @@ export function ConfirmModal({
     isLoading = false,
     checkbox,
 }: ConfirmModalProps) {
-    const titleId = useId();
-    const cancelRef = useRef<HTMLButtonElement>(null);
-
-    useEffect(() => {
-        if (!isOpen) return;
-        cancelRef.current?.focus();
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onCancel();
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [isOpen, onCancel]);
-
-    if (!isOpen) return null;
-
     const Icon = variant === "danger" ? Trash2 : variant === "warning" ? AlertTriangle : Info;
 
     return (
-        <div className="fixed inset-0 z-100 flex items-center justify-center p-4 overscroll-contain">
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                className="absolute inset-0 bg-black/50"
-                onClick={onCancel}
-            />
-
-            <motion.div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={titleId}
-                variants={popVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                className="relative w-full max-w-md rounded-xl border border-border bg-surface-1 shadow-pop p-6"
-            >
+        <AlertDialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
+            <AlertDialogContent className="max-w-md sm:max-w-md">
                 <div className="flex gap-4">
                     <div
                         className={cn(
@@ -80,17 +46,16 @@ export function ConfirmModal({
                     >
                         <Icon size={20} />
                     </div>
-
                     <div className="flex-1 min-w-0">
-                        <h2 id={titleId} className="text-lg font-semibold text-text">
-                            {title}
-                        </h2>
-                        <p className="text-sm text-text-muted mt-2 whitespace-pre-wrap">{message}</p>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>{title}</AlertDialogTitle>
+                            <AlertDialogDescription className="whitespace-pre-wrap">{message}</AlertDialogDescription>
+                        </AlertDialogHeader>
                         {checkbox && (
                             <label className="flex items-center gap-2 mt-4 text-sm cursor-pointer select-none text-text">
                                 <Checkbox
                                     checked={checkbox.checked}
-                                    onCheckedChange={checkbox.onChange}
+                                    onCheckedChange={(v) => checkbox.onChange(v === true)}
                                     aria-label={checkbox.label}
                                 />
                                 {checkbox.label}
@@ -98,16 +63,15 @@ export function ConfirmModal({
                         )}
                     </div>
                 </div>
-
-                <div className="flex items-center justify-end gap-2 mt-8">
-                    <Button ref={cancelRef} variant="ghost" onClick={onCancel} disabled={isLoading}>
+                <AlertDialogFooter className="mt-4">
+                    <AlertDialogCancel variant="ghost" size="default" disabled={isLoading}>
                         {cancelLabel}
-                    </Button>
-                    <Button variant={variant === "danger" ? "primary" : "primary"} onClick={onConfirm} disabled={isLoading}>
+                    </AlertDialogCancel>
+                    <Button variant="default" onClick={onConfirm} disabled={isLoading}>
                         {isLoading ? "Processing…" : confirmLabel}
                     </Button>
-                </div>
-            </motion.div>
-        </div>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }
