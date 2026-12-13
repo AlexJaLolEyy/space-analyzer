@@ -5,6 +5,7 @@ import { scheduleDeferredDelete } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
 import { invoke } from "../../lib/ipc";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
+import { useRowEntrance } from "../../lib/motion";
 import { rescanPath } from "../../lib/refresh";
 import { isSyntheticNode } from "../../lib/typeFilter";
 import { useScanStore } from "../../stores/scanStore";
@@ -68,6 +69,8 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
         sortedChildren.forEach((c, i) => m.set(c.path, i));
         return m;
     }, [sortedChildren]);
+
+    const rowEntrance = useRowEntrance("explore", sortedChildren.length > 0);
 
     const selectedSet = useMemo(() => new Set(selectedPaths), [selectedPaths]);
 
@@ -222,6 +225,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                             {rowVirtualizer.getVirtualItems().map((vr) => {
                                 const child = sortedChildren[vr.index];
                                 if (!child) return null;
+                                const entrance = rowEntrance(vr.index);
                                 return (
                                     <div
                                         key={child.path}
@@ -234,6 +238,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                                             transform: `translateY(${vr.start}px)`,
                                         }}
                                     >
+                                        <div className={entrance.className} style={entrance.style}>
                                         <ListItem
                                             node={child}
                                             parentSize={parentSize}
@@ -243,6 +248,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                                             isSelected={selectedSet.has(child.path)}
                                             isFocused={focusedIndex === vr.index}
                                         />
+                                        </div>
                                     </div>
                                 );
                             })}

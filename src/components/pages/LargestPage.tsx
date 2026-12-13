@@ -5,6 +5,7 @@ import { getCategoryIcon } from "../../lib/categoryIcons";
 import { getCategoryColor } from "../../lib/colors";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
+import { useRowEntrance } from "../../lib/motion";
 import { NAV_ITEMS } from "../../lib/nav";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { cn } from "../../lib/utils";
@@ -91,6 +92,7 @@ export function LargestPage() {
         scheduleDeferredDeleteMany(selectedNodes.map((n) => n.path), { nodes: selectedNodes });
         setSelected(new Set());
     };
+    const rowEntrance = useRowEntrance("largest", !loading && filtered.length > 0);
     const maxSize = filtered.length > 0 ? Math.max(1, ...filtered.map((n) => nodeSize(n, mode))) : 1;
 
     const allVisibleSelected = filtered.length > 0 && filtered.every((n) => selected.has(n.path));
@@ -209,7 +211,7 @@ export function LargestPage() {
                             <span>Name</span>
                             <span className="text-right">Size</span>
                         </div>
-                        {filtered.map((n) => {
+                        {filtered.map((n, i) => {
                             const size = nodeSize(n, mode);
                             const color = n.is_dir ? "var(--text-muted)" : getCategoryColor(n.category);
                             return (
@@ -219,7 +221,9 @@ export function LargestPage() {
                                     tabIndex={0}
                                     onClick={() => navigateTo(n)}
                                     onKeyDown={(e) => e.key === "Enter" && navigateTo(n)}
+                                    style={rowEntrance(i).style}
                                     className={cn(
+                                        rowEntrance(i).className,
                                         "relative w-full grid items-center gap-3 px-3 py-1 text-left cursor-pointer hover:bg-surface-2 transition-colors duration-120",
                                         ROW_GRID,
                                         selected.has(n.path) && "bg-brand-soft hover:bg-brand-soft"
