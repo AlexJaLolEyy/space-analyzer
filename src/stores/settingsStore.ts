@@ -2,8 +2,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type Theme = "light" | "dark" | "system";
-export type BaseTone = "graphite" | "slate" | "carbon";
-export type AccentColor = "blue" | "green" | "amber" | "violet";
+/** Warm is the default; Stone is light only (its dark theme uses the Warm dark ladder). */
+export type BaseTone = "warm" | "cool" | "neutral" | "stone";
+export type AccentColor = "neutral" | "blue" | "ocean" | "forest" | "teal" | "wine" | "pink" | "violet";
 /** windows: 1024-based but labelled KB/MB/GB like Explorer. decimal: 1000-based. binary: KiB/MiB/GiB. */
 export type SizeUnit = "windows" | "decimal" | "binary";
 export type ViewMode = "list" | "pie" | "bar" | "treemap";
@@ -64,8 +65,8 @@ export const useSettingsStore = create<SettingsState>()(
     persist(
         (set) => ({
             theme: initialTheme(),
-            baseTone: "graphite",
-            accentColor: "blue",
+            baseTone: "warm",
+            accentColor: "neutral",
             reduceTransparency: false,
             reduceMotion: false,
             mica: false,
@@ -97,7 +98,7 @@ export const useSettingsStore = create<SettingsState>()(
         }),
         {
             name: "space-analyzer-settings",
-            version: 3,
+            version: 4,
             migrate: (persisted, version) => {
                 const s = (persisted ?? {}) as Record<string, unknown>;
                 if (version < 1) {
@@ -124,7 +125,7 @@ export const useSettingsStore = create<SettingsState>()(
                     s.onboardingDone = true;
                 }
                 if (version < 3) {
-                    const accentMap: Record<string, AccentColor> = {
+                    const accentMap: Record<string, string> = {
                         steel: "blue",
                         sage: "green",
                         sand: "amber",
@@ -137,6 +138,17 @@ export const useSettingsStore = create<SettingsState>()(
                     else if (!["blue", "green", "amber", "violet"].includes(cur)) s.accentColor = "blue";
                     const tone = String(s.baseTone ?? "");
                     if (!["graphite", "slate", "carbon"].includes(tone)) s.baseTone = "graphite";
+                }
+                if (version < 4) {
+                    // New tone and accent sets: everyone moves to the new defaults once, then their pick sticks.
+                    s.baseTone = "warm";
+                    const accentMap: Record<string, AccentColor> = {
+                        blue: "neutral",
+                        green: "forest",
+                        amber: "neutral",
+                        violet: "violet",
+                    };
+                    s.accentColor = accentMap[String(s.accentColor)] ?? "neutral";
                 }
                 return s as unknown as SettingsState;
             },

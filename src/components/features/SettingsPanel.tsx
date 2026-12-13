@@ -21,18 +21,29 @@ interface SettingsPanelProps {
     onClose: () => void;
 }
 
-export const ACCENT_OPTIONS: { id: AccentColor; label: string; color: string }[] = [
-    { id: "blue", label: "Blue", color: "hsl(214, 72%, 46%)" },
-    { id: "green", label: "Green", color: "hsl(152, 55%, 34%)" },
-    { id: "amber", label: "Amber", color: "hsl(34, 85%, 42%)" },
-    { id: "violet", label: "Violet", color: "hsl(258, 55%, 54%)" },
+export const ACCENT_OPTIONS: { id: AccentColor; label: string }[] = [
+    { id: "neutral", label: "Neutral" },
+    { id: "blue", label: "Blue" },
+    { id: "ocean", label: "Ocean" },
+    { id: "forest", label: "Forest" },
+    { id: "teal", label: "Teal" },
+    { id: "wine", label: "Wine" },
+    { id: "pink", label: "Pink" },
+    { id: "violet", label: "Violet" },
 ];
 
-export const TONE_OPTIONS: { id: BaseTone; label: string; dark: string[]; light: string[] }[] = [
-    { id: "graphite", label: "Graphite", dark: ["#141416", "#1c1c1f", "#26262a"], light: ["#f4f4f5", "#ffffff", "#ececee"] },
-    { id: "slate", label: "Slate", dark: ["#111418", "#181c22", "#222830"], light: ["#f1f3f6", "#ffffff", "#e8ebf0"] },
-    { id: "carbon", label: "Carbon", dark: ["#0a0a0b", "#111113", "#1a1a1d"], light: ["#e2e2e5", "#efeff1", "#d9d9dd"] },
+export const TONE_OPTIONS: { id: BaseTone; label: string; hint?: string }[] = [
+    { id: "warm", label: "Warm" },
+    { id: "cool", label: "Cool" },
+    { id: "neutral", label: "Neutral" },
+    { id: "stone", label: "Stone", hint: "Light only" },
 ];
+
+/** True when the app currently resolves to the dark theme. */
+function useIsDark(): boolean {
+    const theme = useSettingsStore((s) => s.theme);
+    return theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+}
 
 const UNIT_OPTIONS: { id: SizeUnit; label: string; hint: string }[] = [
     { id: "windows", label: "Windows", hint: "1 KB = 1024 B, like Explorer" },
@@ -67,21 +78,23 @@ export function SettingRow({ title, hint, children }: { title: string; hint?: st
 export function AccentPicker() {
     const accentColor = useSettingsStore((s) => s.accentColor);
     const setAccentColor = useSettingsStore((s) => s.setAccentColor);
+    const isDark = useIsDark();
     return (
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
             {ACCENT_OPTIONS.map((o) => (
-                <button
-                    key={o.id}
-                    onClick={() => setAccentColor(o.id)}
-                    title={o.label}
-                    aria-label={o.label}
-                    aria-pressed={accentColor === o.id}
-                    className={cn(
-                        "w-7 h-7 rounded-full transition-transform duration-120",
-                        accentColor === o.id ? "ring-2 ring-offset-2 ring-offset-surface-1 ring-text" : "hover:scale-110"
-                    )}
-                    style={{ backgroundColor: o.color }}
-                />
+                // The wrapper carries the accent and theme class, so the swatch reads the real token.
+                <span key={o.id} className={cn("accent-" + o.id, isDark && "dark")}>
+                    <button
+                        onClick={() => setAccentColor(o.id)}
+                        title={o.label}
+                        aria-label={o.label}
+                        aria-pressed={accentColor === o.id}
+                        className={cn(
+                            "block w-7 h-7 rounded-full bg-brand transition-transform duration-120",
+                            accentColor === o.id ? "ring-2 ring-offset-2 ring-offset-surface-1 ring-text" : "hover:scale-110"
+                        )}
+                    />
+                </span>
             ))}
         </div>
     );
@@ -90,32 +103,29 @@ export function AccentPicker() {
 export function TonePicker() {
     const baseTone = useSettingsStore((s) => s.baseTone);
     const setBaseTone = useSettingsStore((s) => s.setBaseTone);
-    const theme = useSettingsStore((s) => s.theme);
-    const isLight =
-        theme === "light" || (theme === "system" && !window.matchMedia("(prefers-color-scheme: dark)").matches);
+    const isDark = useIsDark();
     return (
-        <div className="flex gap-3">
-            {TONE_OPTIONS.map((t) => {
-                const sw = isLight ? t.light : t.dark;
-                return (
-                    <button
-                        key={t.id}
-                        onClick={() => setBaseTone(t.id)}
-                        aria-pressed={baseTone === t.id}
-                        className={cn(
-                            "w-32 rounded-lg border p-2 text-left transition-colors duration-120",
-                            baseTone === t.id ? "border-brand" : "border-border hover:border-text-subtle"
-                        )}
-                    >
-                        <div className="flex h-8 rounded-md overflow-hidden mb-2 border border-border">
-                            {sw.map((c) => (
-                                <div key={c} className="flex-1" style={{ background: c }} />
-                            ))}
-                        </div>
-                        <span className="text-xs font-medium">{t.label}</span>
-                    </button>
-                );
-            })}
+        <div className="flex flex-wrap gap-3">
+            {TONE_OPTIONS.map((t) => (
+                <button
+                    key={t.id}
+                    onClick={() => setBaseTone(t.id)}
+                    aria-pressed={baseTone === t.id}
+                    className={cn(
+                        "w-32 rounded-lg border p-2 text-left transition-colors duration-120",
+                        baseTone === t.id ? "border-brand" : "border-border hover:border-text-subtle"
+                    )}
+                >
+                    {/* The wrapper carries the tone and theme class, so the swatches read the real tokens. */}
+                    <div className={cn("tone-" + t.id, isDark && "dark", "flex h-8 rounded-md overflow-hidden mb-2 border border-border")}>
+                        {["--background", "--card", "--default"].map((v) => (
+                            <div key={v} className="flex-1" style={{ background: `var(${v})` }} />
+                        ))}
+                    </div>
+                    <span className="text-xs font-medium">{t.label}</span>
+                    {t.hint && <span className="text-xs text-text-muted"> · {t.hint}</span>}
+                </button>
+            ))}
         </div>
     );
 }

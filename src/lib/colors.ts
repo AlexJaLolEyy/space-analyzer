@@ -128,7 +128,17 @@ function readVar(name: string, fallback: string): string {
 
 /** Ranked ramp from the accent: index 0 is the largest item, later items fade. */
 export function getRankedColor(index: number): string {
-    return readVar(`--chart-${Math.min(Math.max(index, 0), RAMP_SIZE - 1) + 1}`, "hsl(212, 45%, 44%)");
+    return readVar(`--chart-${Math.min(Math.max(index, 0), RAMP_SIZE - 1) + 1}`, "#3F6EA3");
+}
+
+/** Dark neutral used to shade canvas fills (treemap depth); a token, never pure black. */
+export function getShadeColor(): string {
+    return readVar("--shade", "#0C0D0F");
+}
+
+/** Surface colour used as the canvas gap/outline between cells. */
+export function getGapColor(): string {
+    return readVar("--card", "#1C1C1C");
 }
 
 /** Gray used for grouped small items. */
