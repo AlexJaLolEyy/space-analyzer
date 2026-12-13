@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
+import { useRowEntrance } from "../../lib/motion";
 import { NAV_ITEMS } from "../../lib/nav";
 import { refreshChanged } from "../../lib/refresh";
 import { cn } from "../../lib/utils";
@@ -111,6 +112,7 @@ export function CleanupPage() {
 
     const total = (cats ?? []).filter((c) => c.action !== "manual").reduce((a, c) => a + c.size, 0);
     const loading = cats === null;
+    const rowEntrance = useRowEntrance("cleanup", !loading && (cats?.length ?? 0) > 0);
     const navIcon = NAV_ITEMS.find((n) => n.id === "cleanup")?.icon;
 
     return (
@@ -145,8 +147,8 @@ export function CleanupPage() {
                         description="No known cleanup locations were found in this scan. Scan your system drive to see Windows temp files and caches."
                     />
                 ) : (
-                    cats.map((c) => (
-                        <div key={c.id} className="surface-card overflow-hidden">
+                    cats.map((c, i) => (
+                        <div key={c.id} className={cn("surface-card overflow-hidden", rowEntrance(i).className)} style={rowEntrance(i).style}>
                             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 items-center px-3 py-2">
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">

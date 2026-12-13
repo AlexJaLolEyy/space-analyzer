@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { getItemColor, getRestColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
@@ -45,13 +45,6 @@ export function PieChartView({ node }: PieChartViewProps) {
         activeIndexRef.current = index;
         setActiveIndex(index);
     }, []);
-    // play the enter animation once; later data refreshes must not replay it
-    const [animate, setAnimate] = useState(true);
-    useEffect(() => {
-        const id = window.setTimeout(() => setAnimate(false), 900);
-        return () => window.clearTimeout(id);
-    }, []);
-
     const data = useMemo(() => {
         const sorted = node.children
             .map((c) => ({ ...c, value: nodeSize(c, mode) }))
@@ -119,7 +112,7 @@ export function PieChartView({ node }: PieChartViewProps) {
                             onClick={(_: any, index: number) => handleClick(data[index])}
                             onMouseEnter={(_, index) => setHoverIndex(index)}
                             onMouseLeave={() => setHoverIndex(undefined)}
-                            isAnimationActive={animate}
+                            isAnimationActive={false}
                             className="cursor-pointer focus:outline-none"
                         >
                             {data.map((entry, index) => (

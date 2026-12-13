@@ -2,6 +2,8 @@ import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { useFormatBytes } from "../../lib/format";
+import { cn } from "../../lib/utils";
+import { useRowEntrance } from "../../lib/motion";
 import { NAV_ITEMS } from "../../lib/nav";
 import { useScanStore } from "../../stores/scanStore";
 import { useToastStore } from "../../stores/toastStore";
@@ -82,6 +84,7 @@ export function AppsPage() {
 
     const navIcon = NAV_ITEMS.find((n) => n.id === "apps")?.icon;
     const loading = apps === null;
+    const rowEntrance = useRowEntrance("apps", !loading && rows.length > 0);
 
     return (
         <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
@@ -128,13 +131,14 @@ export function AppsPage() {
                     <EmptyState title="Nothing found" description="No installed apps match this filter." />
                 ) : (
                     <div className="surface-card overflow-hidden">
-                        {rows.map((a) => (
+                        {rows.map((a, i) => (
                             <button
                                 key={`${a.source}-${a.name}`}
                                 onClick={() => void open(a)}
                                 disabled={!a.install_location}
                                 title={a.install_location || "No install folder reported"}
-                                className="relative w-full grid grid-cols-[1.75rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-3 py-1 text-left hover:bg-surface-2 transition-colors duration-120 disabled:cursor-default"
+                                style={rowEntrance(i).style}
+                                className={cn("relative w-full grid grid-cols-[1.75rem_minmax(0,1fr)_5rem_6rem] items-center gap-3 px-3 py-1 text-left hover:bg-surface-2 transition-colors duration-120 disabled:cursor-default", rowEntrance(i).className)}
                             >
                                 <InstalledAppIcon iconPath={a.icon_path} kind={a.kind} />
                                 <span className="min-w-0">

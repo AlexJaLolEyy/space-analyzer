@@ -97,10 +97,16 @@
   --radius: 8px;
   --radius-control: 6px;
   --radius-chip: 4px;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
-  --dur-fast: 120ms;
+  /* motion tokens, mirrored in src/lib/motion.ts */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease: var(--ease-out);
+  --dur-instant: 100ms;
+  --dur-fast: 150ms;
   --dur-base: 200ms;
-  --dur-page: 260ms;
+  --dur-slow: 280ms;
+  --dur-page: 220ms;
 
   /* ─── Typography ──────────────────────────────────────────────── */
   --font-sans: "Geist Variable", "Segoe UI Variable Text", system-ui, sans-serif;
@@ -510,8 +516,18 @@
 }
 @utility animate-skeleton { animation: skeleton-pulse 1.6s ease-in-out infinite; }
 
+/* ─── List entrance (first render only, see useRowEntrance) ───────── */
+@keyframes row-enter {
+  from { opacity: 0.2; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.row-enter {
+  animation: row-enter var(--dur-base) var(--ease-out) backwards;
+}
+
 /* ─── Reduced Motion ──────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
+  .row-enter { animation: none !important; }
   *,
   *::before,
   *::after {
@@ -521,6 +537,7 @@
     scroll-behavior: auto !important;
   }
 }
+.reduce-motion .row-enter { animation: none !important; }
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { cancelDuplicateScan, runDuplicateScan } from "../../lib/duplicates";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useFormatBytes } from "../../lib/format";
+import { cn } from "../../lib/utils";
+import { useRowEntrance } from "../../lib/motion";
 import { NAV_ITEMS } from "../../lib/nav";
 import { useInsightsStore } from "../../stores/insightsStore";
 import { useScanStore } from "../../stores/scanStore";
@@ -76,6 +78,7 @@ export function DuplicatesPage() {
     const totalWasted = list.reduce((acc, g) => acc + g.total_wasted, 0);
 
     const scrollRef = useRef<HTMLDivElement>(null);
+    const rowEntrance = useRowEntrance("duplicates", !loading && filteredGroups.length > 0);
     const virtualizer = useVirtualizer({
         count: filteredGroups.length,
         getScrollElement: () => scrollRef.current,
@@ -238,7 +241,7 @@ export function DuplicatesPage() {
                                         paddingBottom: 12,
                                     }}
                                 >
-                                    <div className="surface-card overflow-hidden">
+                                    <div className={cn("surface-card overflow-hidden", rowEntrance(vr.index).className)} style={rowEntrance(vr.index).style}>
                                         <div className="flex items-center justify-between px-3 py-2 border-b border-divider gap-3">
                                             <div className="min-w-0">
                                                 <p className="text-body font-medium tabular-nums">

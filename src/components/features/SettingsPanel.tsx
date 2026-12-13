@@ -90,8 +90,8 @@ export function AccentPicker() {
                         aria-label={o.label}
                         aria-pressed={accentColor === o.id}
                         className={cn(
-                            "block w-7 h-7 rounded-full bg-brand transition-transform duration-120",
-                            accentColor === o.id ? "ring-2 ring-offset-2 ring-offset-surface-1 ring-text" : "hover:scale-110"
+                            "block w-7 h-7 rounded-full bg-brand",
+                            accentColor === o.id ? "ring-2 ring-offset-2 ring-offset-surface-1 ring-text" : undefined
                         )}
                     />
                 </span>
