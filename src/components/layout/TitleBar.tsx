@@ -3,7 +3,6 @@ import { AnimatePresence } from "motion/react";
 import { Copy, Minus, Settings, Square, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AppIcon } from "../brand/AppIcon";
-import { ThemeToggle } from "../theme/ThemeToggle";
 import { SettingsPanel } from "../features/SettingsPanel";
 import { useUiStore } from "../../stores/uiStore";
 
@@ -53,7 +52,6 @@ export function TitleBar() {
                     <span className="text-meta font-semibold text-text-muted">Space Analyzer</span>
                 </div>
                 <div className="flex h-full items-center">
-                    <ThemeToggle />
                     <button
                         type="button"
                         onClick={() => setShowSettings(!showSettings)}

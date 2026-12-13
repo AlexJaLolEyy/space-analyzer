@@ -1,11 +1,14 @@
-import { Download, FolderOpen, FolderSearch, HardDrive, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Settings, Zap, type LucideIcon } from "lucide-react";
+import { Download, FolderOpen, FolderSearch, HardDrive, Moon, PanelLeftClose, PanelLeftOpen, Plus, RefreshCw, Settings, Sun, Zap, type LucideIcon } from "lucide-react";
+import { motion } from "motion/react";
 import { useState } from "react";
 import { useScanDrive } from "../../hooks/useScanDrive";
 import { useFormatBytes } from "../../lib/format";
 import { TimeAgo } from "../ui/TimeAgo";
 import { refreshChanged, smartRefresh } from "../../lib/refresh";
 import { usageFill } from "../../lib/colors";
-import { NAV_ITEMS } from "../../lib/nav";
+import { NAV_GROUPS, NAV_ITEMS } from "../../lib/nav";
+import { SPRING } from "../../lib/motion";
+import { useTheme } from "../theme/ThemeProvider";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
 import { useUiStore } from "../../stores/uiStore";
@@ -33,6 +36,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
     const scanTree = useScanStore((s) => s.scanTree);
     const scanInfo = useScanStore((s) => s.scanInfo);
     const drive = useScanDrive();
+    const { theme, setTheme } = useTheme();
 
     const [menuOpen, setMenuOpen] = useState(false);
     const [customOpen, setCustomOpen] = useState(false);
@@ -74,9 +78,9 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
     return (
         <aside
             className={cn(
-                "bg-surface shrink-0 flex flex-col border-0 border-r border-border z-20",
+                "bg-shell shrink-0 flex flex-col z-20",
                 "transition-[width] duration-[var(--dur-slow)] ease-[var(--ease-out)]",
-                collapsed ? "w-[60px]" : "w-[232px]"
+                collapsed ? "w-[72px]" : "w-[232px]"
             )}
         >
             {/* Location card */}
@@ -90,7 +94,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             aria-label={
                                 changedOnDisk ? `${name}, ${fmt(used)} used, changes on disk` : `${name}, ${fmt(used)} used`
                             }
-                            className="relative w-full h-10 rounded-lg flex items-center justify-center bg-surface-2 text-text-muted hover:text-text"
+                            className="relative w-full h-10 rounded-md flex items-center justify-center text-text-muted hover:bg-surface-2 hover:text-text transition-colors duration-120"
                         >
                             <HardDrive size={18} />
                             {total > 0 && (
@@ -185,47 +189,61 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
             </div>
 
             {/* Navigation */}
-            <nav className={cn("flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 py-1 flex flex-col gap-1", collapsed && "px-2")}>
-                {NAV_ITEMS.map((item, i) => {
-                    const Icon = item.icon;
-                    const active = page === item.id;
-                    const btn = (
-                        <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setPage(item.id)}
-                            aria-label={item.label}
-                            aria-current={active ? "page" : undefined}
-                            className={cn(
-                                "relative flex items-center gap-3 w-full rounded-md text-body font-medium transition-colors duration-120",
-                                "before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-brand",
-                                collapsed ? "h-9 justify-center" : "h-8 px-3",
-                                active
-                                    ? "bg-brand-soft text-brand-text before:opacity-100"
-                                    : "text-text-muted hover:bg-surface-2 hover:text-text before:opacity-0"
-                            )}
-                        >
-                            <Icon size={16} className="shrink-0" />
-                            {!collapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
-                        </button>
-                    );
-                    return collapsed ? (
-                        <Tooltip key={item.id}>
-                            <TooltipTrigger asChild>{btn}</TooltipTrigger>
-                            <TooltipContent side="right">
-                                {item.label} <span className="ml-1 text-text-muted">{`Ctrl+${i + 1}`}</span>
-                            </TooltipContent>
-                        </Tooltip>
-                    ) : (
-                        btn
-                    );
-                })}
+            <nav className={cn("flex-1 min-h-0 overflow-y-auto no-scrollbar px-3 py-1 flex flex-col gap-4", collapsed && "px-3")}>
+                {NAV_GROUPS.map((group, gi) => (
+                    <div key={group.label} role="group" aria-label={group.label} className="flex flex-col gap-0.5">
+                        {collapsed ? (
+                            gi > 0 && <div className="h-px mx-3 mb-1 bg-divider" aria-hidden />
+                        ) : (
+                            <div className="px-3 pb-1 text-meta font-medium text-text-subtle">{group.label}</div>
+                        )}
+                        {group.items.map((item) => {
+                            const Icon = item.icon;
+                            const active = page === item.id;
+                            const i = NAV_ITEMS.indexOf(item);
+                            const btn = (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => setPage(item.id)}
+                                    aria-label={item.label}
+                                    aria-current={active ? "page" : undefined}
+                                    className={cn(
+                                        "relative flex items-center gap-3 w-full rounded-md text-body font-medium transition-colors duration-120",
+                                        collapsed ? "h-10 justify-center" : "h-9 px-3",
+                                        active ? "text-text" : "text-text-muted hover:bg-surface-2 hover:text-text"
+                                    )}
+                                >
+                                    {active && (
+                                        <motion.span
+                                            layoutId="nav-pill"
+                                            transition={SPRING}
+                                            className="absolute inset-0 rounded-md bg-card shadow-[var(--shadow-frame)]"
+                                            aria-hidden
+                                        />
+                                    )}
+                                    <Icon size={16} className="relative shrink-0" />
+                                    {!collapsed && <span className="relative flex-1 text-left truncate">{item.label}</span>}
+                                </button>
+                            );
+                            return collapsed ? (
+                                <Tooltip key={item.id}>
+                                    <TooltipTrigger asChild>{btn}</TooltipTrigger>
+                                    <TooltipContent side="right">
+                                        {item.label} <span className="ml-1 text-text-muted">{`Ctrl+${i + 1}`}</span>
+                                    </TooltipContent>
+                                </Tooltip>
+                            ) : (
+                                btn
+                            );
+                        })}
+                    </div>
+                ))}
             </nav>
 
             {/* Footer */}
-            <div className={cn("p-3 flex flex-col gap-1 border-t border-border", collapsed && "px-2")}>
+            <div className="p-3 flex flex-col gap-0.5">
                 <FooterButton collapsed={collapsed} icon={Download} label="Export" onClick={() => setShowExport(true)} />
-                <FooterButton collapsed={collapsed} icon={Settings} label="Settings" onClick={() => setShowSettings(true)} />
                 {isElevated !== null && (
                     <FooterButton
                         collapsed={collapsed}
@@ -237,10 +255,18 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                 )}
                 <FooterButton
                     collapsed={collapsed}
+                    icon={theme === "dark" ? Sun : Moon}
+                    label={theme === "dark" ? "Light theme" : "Dark theme"}
+                    onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                />
+                <FooterButton
+                    collapsed={collapsed}
                     icon={collapsed ? PanelLeftOpen : PanelLeftClose}
                     label={collapsed ? "Expand sidebar" : "Collapse"}
                     onClick={toggleSidebar}
                 />
+                <div className="h-px my-1 bg-divider" aria-hidden />
+                <FooterButton collapsed={collapsed} icon={Settings} label="Settings" onClick={() => setShowSettings(true)} />
             </div>
         </aside>
     );
@@ -266,7 +292,7 @@ function FooterButton({
             aria-label={label}
             className={cn(
                 "flex items-center gap-3 w-full rounded-md text-body transition-colors duration-120 text-text-muted hover:bg-surface-2 hover:text-text",
-                collapsed ? "h-9 justify-center" : "h-8 px-3",
+                collapsed ? "h-10 justify-center" : "h-9 px-3",
                 active && "text-text"
             )}
         >

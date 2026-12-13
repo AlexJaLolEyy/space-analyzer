@@ -26,3 +26,9 @@ export const NAV_ITEMS: NavItem[] = [
     { id: "apps", label: "Apps and games", icon: LayoutGrid },
     { id: "cleanup", label: "Cleanup", icon: Eraser },
 ];
+
+/** Sidebar groups. Ctrl+1…n still follows NAV_ITEMS order, which is these groups in sequence. */
+export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+    { label: "Analyze", items: NAV_ITEMS.slice(0, 4) },
+    { label: "Clean up", items: NAV_ITEMS.slice(4) },
+];
