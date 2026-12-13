@@ -92,7 +92,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             type="button"
                             onClick={() => setPage("overview")}
                             aria-label={
-                                changedOnDisk ? `${name}, ${fmt(used)} used, changes on disk` : `${name}, ${fmt(used)} used`
+                                `${name}, ${fmt(used)} used${total > 0 ? `, ${Math.round(usedPct)}% of capacity` : ""}${changedOnDisk ? ", changes on disk" : ""}`
                             }
                             className="relative w-full h-10 rounded-md flex items-center justify-center text-text-muted hover:bg-surface-2 hover:text-text transition-colors duration-120"
                         >
@@ -104,10 +104,10 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                     aria-hidden
                                 />
                             )}
-                            {changedOnDisk && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-brand" />}
+                            {changedOnDisk && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-brand" aria-hidden />}
                         </button>
                         </TooltipTrigger>
-                        <TooltipContent side="right">{`${name} · ${fmt(used)}`}</TooltipContent>
+                        <TooltipContent side="right">{`${name} · ${fmt(used)}${total > 0 ? ` · ${Math.round(usedPct)}% used` : ""}`}</TooltipContent>
                     </Tooltip>
                 ) : (
                     <div className="pb-3 border-b border-divider flex flex-col gap-3">
