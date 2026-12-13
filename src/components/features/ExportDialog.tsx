@@ -63,7 +63,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
                         aria-label="Close"
                         className="p-2 hover:bg-surface-2 rounded-md text-text-muted hover:text-text transition-colors duration-120"
                     >
-                        <X size={15} />
+                        <X size={16} />
                     </button>
                 </div>
 

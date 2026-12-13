@@ -78,7 +78,7 @@ export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch
                             const Icon = item.icon;
                             return (
                                 <CommandItem key={item.id} disabled={!scanTree} onSelect={() => run(() => setPage(item.id))}>
-                                    <Icon size={14} /> {item.label}
+                                    <Icon size={16} /> {item.label}
                                     <span className="ml-auto text-caption text-text-subtle">Ctrl+{i + 1}</span>
                                 </CommandItem>
                             );
@@ -87,43 +87,43 @@ export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch
 
                     <CommandGroup heading="Explore views">
                         <CommandItem disabled={!scanTree} onSelect={() => showView("list")}>
-                            <List size={14} /> List view {viewMode === "list" && "· current"}
+                            <List size={16} /> List view {viewMode === "list" && "· current"}
                         </CommandItem>
                         <CommandItem disabled={!scanTree} onSelect={() => showView("treemap")}>
-                            <Grid2X2 size={14} /> Treemap {viewMode === "treemap" && "· current"}
+                            <Grid2X2 size={16} /> Treemap {viewMode === "treemap" && "· current"}
                         </CommandItem>
                         <CommandItem disabled={!scanTree} onSelect={() => showView("pie")}>
-                            <PieChart size={14} /> Pie chart {viewMode === "pie" && "· current"}
+                            <PieChart size={16} /> Pie chart {viewMode === "pie" && "· current"}
                         </CommandItem>
                         <CommandItem disabled={!scanTree} onSelect={() => showView("bar")}>
-                            <BarChart3 size={14} /> Bar chart {viewMode === "bar" && "· current"}
+                            <BarChart3 size={16} /> Bar chart {viewMode === "bar" && "· current"}
                         </CommandItem>
                         <CommandItem disabled={!scanTree} onSelect={() => run(onFocusSearch)}>
-                            <Keyboard size={14} /> Focus search
+                            <Keyboard size={16} /> Focus search
                         </CommandItem>
                     </CommandGroup>
 
                     <CommandGroup heading="Actions">
                         <CommandItem disabled={!scanTree} onSelect={() => run(onOpenExport)}>
-                            <Download size={14} /> Export scan…
+                            <Download size={16} /> Export scan…
                         </CommandItem>
                         <CommandItem onSelect={() => run(onBrowse)}>
-                            <FolderOpen size={14} /> Scan another folder…
+                            <FolderOpen size={16} /> Scan another folder…
                         </CommandItem>
                         <CommandItem disabled={!scanTree} onSelect={() => run(onNewScan)}>
-                            <RotateCcw size={14} /> Back to drives
+                            <RotateCcw size={16} /> Back to drives
                         </CommandItem>
                     </CommandGroup>
 
                     <CommandGroup heading="Appearance">
                         <CommandItem onSelect={() => run(() => setTheme("light"))}>
-                            <Sun size={14} /> Light theme {theme === "light" && "· on"}
+                            <Sun size={16} /> Light theme {theme === "light" && "· on"}
                         </CommandItem>
                         <CommandItem onSelect={() => run(() => setTheme("dark"))}>
-                            <Moon size={14} /> Dark theme {theme === "dark" && "· on"}
+                            <Moon size={16} /> Dark theme {theme === "dark" && "· on"}
                         </CommandItem>
                         <CommandItem onSelect={() => run(() => setTheme("system"))}>
-                            <Monitor size={14} /> System theme {theme === "system" && "· on"}
+                            <Monitor size={16} /> System theme {theme === "system" && "· on"}
                         </CommandItem>
                     </CommandGroup>
                 </CommandList>

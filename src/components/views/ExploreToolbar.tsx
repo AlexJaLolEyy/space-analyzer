@@ -13,10 +13,10 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const VIEW_OPTIONS = [
-    { value: "list" as const, label: <><LayoutList size={14} /> List</>, title: "List view (1)" },
-    { value: "pie" as const, label: <><PieChart size={14} /> Pie</>, title: "Pie view (2)" },
-    { value: "bar" as const, label: <><BarChartHorizontal size={14} /> Bar</>, title: "Bar view (3)" },
-    { value: "treemap" as const, label: <><Grid2X2 size={14} /> Map</>, title: "Treemap view (4)" },
+    { value: "list" as const, label: <><LayoutList size={16} /> List</>, title: "List view (1)" },
+    { value: "pie" as const, label: <><PieChart size={16} /> Pie</>, title: "Pie view (2)" },
+    { value: "bar" as const, label: <><BarChartHorizontal size={16} /> Bar</>, title: "Bar view (3)" },
+    { value: "treemap" as const, label: <><Grid2X2 size={16} /> Map</>, title: "Treemap view (4)" },
 ];
 
 interface ExploreToolbarProps {
@@ -76,7 +76,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                             className="p-1 rounded-md hover:bg-surface-2 text-text-muted hover:text-text transition-colors duration-120 shrink-0"
                             title="Go up (Esc, Ctrl+Backspace)"
                         >
-                            <ChevronLeft size={15} />
+                            <ChevronLeft size={16} />
                         </button>
                     )}
                     <button
@@ -84,14 +84,14 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                         className="p-1 rounded-md hover:bg-surface-2 hover:text-text transition-colors duration-120 shrink-0"
                         title="Go to root"
                     >
-                        <Home size={14} />
+                        <Home size={16} />
                     </button>
                     {currentPath.slice(1).map((segment, i) => {
                         const targetIndex = i + 1;
                         const isLast = targetIndex === currentPath.length - 1;
                         return (
                             <span key={`bc-${i}`} className="flex items-center gap-1 min-w-0">
-                                <ChevronRight size={12} className="text-text-subtle shrink-0" />
+                                <ChevronRight size={16} className="text-text-subtle shrink-0" />
                                 <button
                                     onClick={() => !isLast && setCurrentPath(currentPath.slice(0, targetIndex + 1))}
                                     className={cn(
@@ -114,7 +114,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
             <div className="flex items-center gap-3 min-w-0">
                 <SegmentedControl value={viewMode} onChange={setViewMode} options={VIEW_OPTIONS} />
                 <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border focus-within:border-brand w-72 shrink-0">
-                    <Search size={13} className="text-text-subtle shrink-0" />
+                    <Search size={16} className="text-text-subtle shrink-0" />
                     <input
                         type="text"
                         placeholder="Search files and folders"
@@ -125,14 +125,14 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <span className="text-text-subtle shrink-0 inline-flex" tabIndex={0}>
-                                <Info size={13} aria-hidden />
+                                <Info size={16} aria-hidden />
                             </span>
                         </TooltipTrigger>
                         <TooltipContent>Search tips: ext:mp4, &gt;500MB, older:1y, *.log</TooltipContent>
                     </Tooltip>
                     {searchQuery && (
                         <button onClick={() => setSearchQuery("")} className="text-text-subtle hover:text-text" aria-label="Clear search">
-                            <X size={12} />
+                            <X size={16} />
                         </button>
                     )}
                 </div>
@@ -180,7 +180,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                         )}
                         title="Remove extension filter"
                     >
-                        {extFilter ? `.${extFilter}` : "(no extension)"} <X size={11} />
+                        {extFilter ? `.${extFilter}` : "(no extension)"} <X size={16} />
                     </button>
                 )}
             </div>

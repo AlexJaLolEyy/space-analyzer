@@ -142,7 +142,7 @@ export function CleanupPage() {
                     </>
                 ) : cats.length === 0 ? (
                     <EmptyState
-                        icon={<Sparkles size={32} />}
+                        icon={<Sparkles size={20} />}
                         title="Nothing to clean here"
                         description="No known cleanup locations were found in this scan. Scan your system drive to see Windows temp files and caches."
                     />
@@ -173,7 +173,7 @@ export function CleanupPage() {
                                     {c.action === "list" && (
                                         <Button size="sm" variant="secondary" onClick={() => setOpen(open === c.id ? null : c.id)}>
                                             Review{" "}
-                                            <ChevronDown size={13} className={cn("transition-transform duration-120", open === c.id && "rotate-180")} />
+                                            <ChevronDown size={16} className={cn("transition-transform duration-120", open === c.id && "rotate-180")} />
                                         </Button>
                                     )}
                                 </div>

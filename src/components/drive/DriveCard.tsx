@@ -63,7 +63,7 @@ export function DriveCard({ drive, lastScan, isElevated, onClick, onQuickRefresh
                 </div>
                 {ntfs && (
                     <Badge variant={isElevated ? "brand" : "default"} title={isElevated ? "Fast MFT scans are on" : "Turbo needs administrator rights"}>
-                        <Zap size={10} /> Turbo
+                        <Zap size={16} /> Turbo
                     </Badge>
                 )}
             </div>
@@ -95,7 +95,7 @@ export function DriveCard({ drive, lastScan, isElevated, onClick, onQuickRefresh
                             onQuickRefresh?.(drive);
                         }}
                     >
-                        <Zap size={12} /> Quick refresh
+                        <Zap size={16} /> Quick refresh
                     </Button>
                 )}
             </div>

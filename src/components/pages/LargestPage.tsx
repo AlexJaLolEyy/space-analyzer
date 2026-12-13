@@ -135,12 +135,12 @@ export function LargestPage() {
                     value={tab}
                     onChange={setTab}
                     options={[
-                        { value: "files", label: <><File size={13} /> Files</> },
-                        { value: "folders", label: <><Folder size={13} /> Folders</> },
+                        { value: "files", label: <><File size={16} /> Files</> },
+                        { value: "folders", label: <><Folder size={16} /> Folders</> },
                     ]}
                 />
                 <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-brand">
-                    <Search size={13} className="text-text-subtle shrink-0" />
+                    <Search size={16} className="text-text-subtle shrink-0" />
                     <input
                         type="text"
                         placeholder="Filter by name…"
@@ -177,7 +177,7 @@ export function LargestPage() {
                         {selectedNodes.length} selected, {fmt(selectedSize)}
                     </span>
                     <Button variant="destructive" size="sm" className="ml-auto" onClick={trashSelected}>
-                        <Trash2 size={13} /> Move to Recycle Bin
+                        <Trash2 size={16} /> Move to Recycle Bin
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
                         Clear

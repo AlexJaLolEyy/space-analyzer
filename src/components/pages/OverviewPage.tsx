@@ -119,7 +119,7 @@ export function OverviewPage() {
                 description={drive?.name || drive?.mount_point || scanTree.name}
                 actions={
                     <Button variant="secondary" onClick={() => setPage("explore")}>
-                        Explore <ArrowRight size={14} />
+                        Explore <ArrowRight size={16} />
                     </Button>
                 }
             />
@@ -347,7 +347,7 @@ export function OverviewPage() {
                                                         aria-label="Search for duplicates"
                                                         onClick={() => setPage("duplicates")}
                                                     >
-                                                        <Search size={14} />
+                                                        <Search size={16} />
                                                     </Button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>Search for duplicates</TooltipContent>

@@ -106,7 +106,7 @@ export function AppsPage() {
                     ]}
                 />
                 <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border w-64 focus-within:border-brand">
-                    <Search size={13} className="text-text-subtle shrink-0" />
+                    <Search size={16} className="text-text-subtle shrink-0" />
                     <input
                         type="text"
                         placeholder="Filter by name…"

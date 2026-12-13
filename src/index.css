@@ -381,6 +381,12 @@
 }
 
 /* ─── Component Styles ────────────────────────────────────────────── */
+@layer base {
+  .lucide {
+    stroke-width: 1.75;
+  }
+}
+
 @layer components {
   /* Resting card: fill and hairline border, no shadow */
   .surface-card {
