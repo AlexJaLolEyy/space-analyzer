@@ -67,7 +67,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
     };
 
     return (
-        <div className="frost border-0 border-b border-border shrink-0 flex flex-col gap-2 px-4 py-2.5 z-10">
+        <div className="bg-surface border-0 border-b border-border shrink-0 flex flex-col gap-2 px-4 py-2.5 z-10">
             <div className="flex items-center gap-3 min-w-0">
                 <div className="flex items-center gap-1 text-sm text-text-muted overflow-hidden flex-1 min-w-0">
                     {canGoBack && (
