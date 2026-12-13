@@ -214,10 +214,7 @@ export function LargestPage() {
                             return (
                                 <div
                                     key={n.path}
-                                    role="button"
-                                    tabIndex={0}
                                     onClick={() => navigateTo(n)}
-                                    onKeyDown={(e) => e.key === "Enter" && navigateTo(n)}
                                     style={rowEntrance(i).style}
                                     className={cn(
                                         rowEntrance(i).className,
@@ -239,14 +236,21 @@ export function LargestPage() {
                                     >
                                         {getCategoryIcon(n.category, n.is_dir)}
                                     </span>
-                                    <span className="min-w-0">
+                                    <button
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigateTo(n);
+                                        }}
+                                        className="min-w-0 text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                                    >
                                         <span className="text-body text-text truncate block" title={n.name}>
                                             {n.name}
                                         </span>
                                         <span className="block text-meta text-text-subtle truncate mono mt-1" title={n.path}>
                                             {n.path}
                                         </span>
-                                    </span>
+                                    </button>
                                     <span className="text-body text-text tabular-nums text-right">{fmt(size)}</span>
                                     <span
                                         className="absolute left-0 bottom-0 h-0.5 bg-brand/40"
