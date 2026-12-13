@@ -46,7 +46,7 @@ export function TitleBar() {
         <>
             <div
                 data-tauri-drag-region
-                className="frost flex items-center justify-between h-10 border-0 border-b border-border select-none z-30"
+                className="bg-surface flex items-center justify-between h-10 border-0 border-b border-border select-none z-30"
             >
                 <div className="flex items-center gap-2 px-4 pointer-events-auto">
                     <AppIcon size={16} />

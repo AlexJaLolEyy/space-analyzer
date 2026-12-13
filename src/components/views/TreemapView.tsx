@@ -52,7 +52,7 @@ function TreemapTooltip({
     return (
         <div
             ref={elRef}
-            className="fixed top-0 left-0 pointer-events-none frost shadow-pop p-3 rounded-lg z-50 text-sm max-w-64"
+            className="fixed top-0 left-0 pointer-events-none surface-overlay p-3 rounded-lg z-50 text-sm max-w-64"
             style={{ transform: "translate(0, 0)" }}
         >
             <p className="font-semibold truncate">{d.name}</p>

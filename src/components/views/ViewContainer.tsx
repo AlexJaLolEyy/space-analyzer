@@ -209,7 +209,7 @@ export function ViewContainer() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1, transition: tBase }}
                     exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.2, 0, 0, 1] } }}
-                    className="flex-1 overflow-hidden relative surface-card m-4 flex flex-col min-h-0"
+                    className="flex-1 overflow-hidden relative flex flex-col min-h-0"
                 >
                     <motion.div
                         key={currentNode.path}

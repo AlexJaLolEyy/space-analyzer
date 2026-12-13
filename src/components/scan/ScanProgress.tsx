@@ -65,7 +65,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
             className="relative flex-1 flex items-center justify-center p-8"
         >
             <ScanBackdrop pct={known || building ? (building ? 100 : pct) : null} />
-            <div className="relative w-full max-w-2xl surface-card rounded-xl shadow-pop p-8 flex flex-col gap-6">
+            <div className="relative w-full max-w-2xl surface-card rounded-xl p-8 flex flex-col gap-6">
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                         <h2 className="text-lg font-semibold text-text truncate">Scanning {rootName}</h2>

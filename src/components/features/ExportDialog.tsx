@@ -51,7 +51,7 @@ export function ExportDialog({ onClose }: ExportDialogProps) {
 
     return (
         <Dialog open onOpenChange={(open) => !open && onClose()}>
-            <DialogContent showCloseButton={false} aria-describedby={undefined} className="surface-card shadow-pop p-6 w-full max-w-md sm:max-w-md">
+            <DialogContent showCloseButton={false} aria-describedby={undefined} className="surface-overlay p-6 w-full max-w-md sm:max-w-md">
                 <div className="flex items-center justify-between mb-5">
                     <DialogTitle className="font-semibold text-base flex items-center gap-2">
                         <Download size={16} className="text-text-muted" />

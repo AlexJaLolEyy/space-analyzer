@@ -74,7 +74,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
     return (
         <aside
             className={cn(
-                "frost shrink-0 flex flex-col border-0 border-r border-border z-20",
+                "bg-surface shrink-0 flex flex-col border-0 border-r border-border z-20",
                 "transition-[width] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)]",
                 collapsed ? "w-[60px]" : "w-[232px]"
             )}
@@ -106,7 +106,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                         <TooltipContent side="right">{`${name} · ${fmt(used)}`}</TooltipContent>
                     </Tooltip>
                 ) : (
-                    <div className="surface-card p-3 flex flex-col gap-2.5">
+                    <div className="pb-3 border-b border-divider flex flex-col gap-2.5">
                         <div className="flex items-center gap-2 min-w-0">
                             <HardDrive size={15} className="text-text-muted shrink-0" />
                             <span className="text-sm font-semibold text-text truncate" title={scanTree.path}>

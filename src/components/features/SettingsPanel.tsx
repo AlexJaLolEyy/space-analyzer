@@ -180,7 +180,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
             <DialogContent
                 showCloseButton={false}
                 aria-describedby={undefined}
-                className="surface-card w-full max-w-3xl sm:max-w-3xl h-[34rem] max-h-[88vh] overflow-hidden flex gap-0 p-0 shadow-pop"
+                className="surface-overlay w-full max-w-3xl sm:max-w-3xl h-[34rem] max-h-[88vh] overflow-hidden flex gap-0 p-0"
             >
                 <DialogTitle className="sr-only">Settings</DialogTitle>
                 <nav className="w-52 shrink-0 border-r border-border p-3 flex flex-col gap-0.5 bg-surface-0/50">
@@ -228,9 +228,6 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                 </SettingRow>
                                 <SettingRow title="Accent" hint="Used for selection, progress and primary actions.">
                                     <AccentPicker />
-                                </SettingRow>
-                                <SettingRow title="Reduce transparency" hint="Make sidebar, menus and the title bar opaque.">
-                                    <Switch checked={s.reduceTransparency} onCheckedChange={s.setReduceTransparency} aria-label="Reduce transparency" />
                                 </SettingRow>
                                 <SettingRow title="Reduce motion" hint="Turn off transitions and animations.">
                                     <Switch checked={s.reduceMotion} onCheckedChange={s.setReduceMotion} aria-label="Reduce motion" />
