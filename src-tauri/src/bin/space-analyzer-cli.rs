@@ -72,7 +72,7 @@ fn real_main() -> i32 {
     };
     let cancel = Arc::new(AtomicBool::new(false));
     let progress = |p: Progress| eprint!("\r{}: {} files   ", p.phase, p.files);
-    let outcome = match scan_path(&canonical, None, &cancel, &progress, &excluded) {
+    let outcome = match scan_path(&canonical, None, &cancel, &progress, None, &excluded) {
         Ok(o) => o,
         Err(e) => {
             eprintln!("\nscan failed: {e}");

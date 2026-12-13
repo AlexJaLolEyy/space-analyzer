@@ -88,7 +88,7 @@ pub fn run_snapshot(path: &str, excluded: &[String]) -> i32 {
     };
     let cancel = Arc::new(AtomicBool::new(false));
     let noop = |_p: crate::scan::Progress| {};
-    match scan_path(&canonical, None, &cancel, &noop, excluded) {
+    match scan_path(&canonical, None, &cancel, &noop, None, excluded) {
         Ok(outcome) => match write_snapshot(&outcome.arena, ORIGIN_HEADLESS) {
             Ok(file) => {
                 log(&format!(

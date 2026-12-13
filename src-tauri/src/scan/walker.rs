@@ -3,11 +3,14 @@
 //! attributes and mtime together. Directories are processed by a work-stealing pool and
 //! results are collected in per-directory batches that are merged into columns at the end.
 
-use super::partial::{reason_from_code, SkippedPath, MAX_SKIPPED};
+use super::partial::{
+    dir_percent, reason_from_code, top_folders, Gauge, Partial, PartialFn, PartialFolder, SkipReason, SkippedPath, MAX_SKIPPED,
+    TOP_N,
+};
 use super::{clean_path, denied, is_cancelled, norm_path_lower, Excluded, Progress, ProgressFn, RawScan, F_DIR, F_USED, NONE};
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Storage::FileSystem::{
@@ -38,6 +41,33 @@ struct Batch {
     names: Vec<u8>,
 }
 
+/// One top-level folder of the scan root, tracked for the live "largest folders" list.
+struct TopSlot {
+    name: String,
+    path: String,
+    bytes: AtomicU64,
+    files: AtomicU64,
+    /// Folders in this subtree that are still queued or being listed (itself included).
+    pending: AtomicU32,
+}
+
+/// Counts a folder as done when dropped, so every early return of `walk` is covered.
+struct DoneGuard<'a> {
+    ctx: &'a Ctx<'a>,
+    top: u32,
+}
+
+impl Drop for DoneGuard<'_> {
+    fn drop(&mut self) {
+        self.ctx.dirs_done.fetch_add(1, Ordering::Relaxed);
+        if self.top != NONE
+            && let Some(slot) = self.ctx.tops.get().and_then(|t| t.get(self.top as usize))
+        {
+            slot.pending.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+}
+
 struct Ctx<'a> {
     excluded: &'a Excluded,
     cancel: Arc<AtomicBool>,
@@ -50,6 +80,10 @@ struct Ctx<'a> {
     skipped_total: AtomicU32,
     /// Windows error code when the scan root itself couldn't be read.
     root_error: Mutex<Option<u32>>,
+    /// Folders found (queued for listing) and fully listed, for a percentage without a drive total.
+    dirs_found: AtomicU64,
+    dirs_done: AtomicU64,
+    tops: OnceLock<Vec<TopSlot>>,
 }
 
 fn filetime_to_unix(ft: i64) -> u32 {
@@ -230,7 +264,8 @@ fn list_dir(wide_dir: &[u16], ex: &Excluded) -> (Batch, Vec<(u32, Vec<u16>)>, Op
     (batch, subdirs, error)
 }
 
-fn walk<'s>(scope: &rayon::Scope<'s>, ctx: &'s Ctx<'s>, wide_dir: Vec<u16>, dir_id: u32) {
+fn walk<'s>(scope: &rayon::Scope<'s>, ctx: &'s Ctx<'s>, wide_dir: Vec<u16>, dir_id: u32, top: u32) {
+    let _guard = DoneGuard { ctx, top };
     if is_cancelled(&ctx.cancel) {
         return;
     }
@@ -261,15 +296,33 @@ fn walk<'s>(scope: &rayon::Scope<'s>, ctx: &'s Ctx<'s>, wide_dir: Vec<u16>, dir_
     }
     ctx.files.fetch_add(files, Ordering::Relaxed);
     ctx.bytes.fetch_add(bytes, Ordering::Relaxed);
+    ctx.dirs_found.fetch_add(subdirs.len() as u64, Ordering::Relaxed);
+    if top == NONE {
+        // the scan root: its subfolders are the top-level slots
+        let slots = subdirs
+            .iter()
+            .map(|(_, wide)| {
+                let path = clean_path(&String::from_utf16_lossy(wide));
+                let name = path.rsplit('\\').next().unwrap_or(&path).to_string();
+                TopSlot { name, path, bytes: AtomicU64::new(0), files: AtomicU64::new(0), pending: AtomicU32::new(1) }
+            })
+            .collect();
+        let _ = ctx.tops.set(slots);
+    } else if let Some(slot) = ctx.tops.get().and_then(|t| t.get(top as usize)) {
+        slot.files.fetch_add(files, Ordering::Relaxed);
+        slot.bytes.fetch_add(bytes, Ordering::Relaxed);
+        slot.pending.fetch_add(subdirs.len() as u32, Ordering::Relaxed);
+    }
 
     let base = ctx.next_id.fetch_add(count, Ordering::Relaxed);
     batch.base_id = base;
     batch.parent = dir_id;
     ctx.batches.lock().unwrap_or_else(|e| e.into_inner()).push(batch);
 
-    for (idx, wide) in subdirs {
+    for (pos, (idx, wide)) in subdirs.into_iter().enumerate() {
         let id = base + idx;
-        scope.spawn(move |s| walk(s, ctx, wide, id));
+        let child_top = if top == NONE { pos as u32 } else { top };
+        scope.spawn(move |s| walk(s, ctx, wide, id, child_top));
     }
 }
 
@@ -279,6 +332,7 @@ pub fn scan(
     progress: ProgressFn,
     start: Instant,
     excluded: &Excluded,
+    partial: Option<PartialFn>,
 ) -> Result<RawScan, String> {
     let root_path = path.to_string();
     let ctx = Ctx {
@@ -291,6 +345,9 @@ pub fn scan(
         skipped: Mutex::new(Vec::new()),
         skipped_total: AtomicU32::new(0),
         root_error: Mutex::new(None),
+        dirs_found: AtomicU64::new(1),
+        dirs_done: AtomicU64::new(0),
+        tops: OnceLock::new(),
     };
 
     let threads = (std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4) * 2).clamp(8, 32);
@@ -307,28 +364,55 @@ pub fn scan(
         0
     };
 
+    let gauge = Gauge::new();
+    let build_partial = || -> Option<Partial> {
+        let tops = ctx.tops.get()?;
+        let folders = tops
+            .iter()
+            .map(|t| PartialFolder {
+                name: t.name.clone(),
+                path: t.path.clone(),
+                bytes: t.bytes.load(Ordering::Relaxed),
+                files: t.files.load(Ordering::Relaxed),
+                done: t.pending.load(Ordering::Relaxed) == 0,
+            })
+            .collect();
+        let (folders, other_count, other_bytes) = top_folders(folders, TOP_N);
+        Some(Partial { folders, other_count, other_bytes, skipped_count: ctx.skipped_total.load(Ordering::Relaxed) })
+    };
+
     std::thread::scope(|s| {
         s.spawn(|| {
+            // fixed 100 ms clock: progress every 2nd tick, the folder list every 4th
+            let mut tick = 0u32;
             while !done.load(Ordering::Relaxed) {
-                let bytes = ctx.bytes.load(Ordering::Relaxed);
-                let percent = if used_bytes > 0 {
-                    (bytes as f64 / used_bytes as f64 * 100.0).min(99.0) as f32
-                } else {
-                    0.0
-                };
-                progress(Progress {
-                    phase: "Scanning folders",
-                    engine: "Standard",
-                    files: ctx.files.load(Ordering::Relaxed),
-                    bytes,
-                    percent,
-                    elapsed_ms: start.elapsed().as_millis() as u64,
-                });
-                std::thread::sleep(Duration::from_millis(150));
+                if tick.is_multiple_of(2) {
+                    let bytes = ctx.bytes.load(Ordering::Relaxed);
+                    let raw_pct = if used_bytes > 0 {
+                        (bytes as f64 / used_bytes as f64 * 100.0) as f32
+                    } else {
+                        dir_percent(ctx.dirs_done.load(Ordering::Relaxed), ctx.dirs_found.load(Ordering::Relaxed))
+                    };
+                    progress(Progress {
+                        phase: "Scanning folders",
+                        engine: "Standard",
+                        files: ctx.files.load(Ordering::Relaxed),
+                        bytes,
+                        percent: gauge.bump(raw_pct),
+                        elapsed_ms: start.elapsed().as_millis() as u64,
+                    });
+                }
+                if tick.is_multiple_of(4)
+                    && let (Some(send), Some(p)) = (partial, build_partial())
+                {
+                    send(p);
+                }
+                tick = tick.wrapping_add(1);
+                std::thread::sleep(Duration::from_millis(100));
             }
         });
         pool.install(|| {
-            rayon::scope(|sc| walk(sc, &ctx, root_wide, 0));
+            rayon::scope(|sc| walk(sc, &ctx, root_wide, 0, NONE));
         });
         done.store(true, Ordering::Relaxed);
     });
@@ -338,11 +422,14 @@ pub fn scan(
     }
 
     if let Some(code) = ctx.root_error.lock().unwrap_or_else(|e| e.into_inner()).take() {
-        return Err(if reason_from_code(code) == Some(super::partial::SkipReason::AccessDenied) {
+        return Err(if reason_from_code(code) == Some(SkipReason::AccessDenied) {
             denied(&root_path)
         } else {
             format!("Can't read {root_path} (Windows error {code})")
         });
+    }
+    if let (Some(send), Some(p)) = (partial, build_partial()) {
+        send(p);
     }
     let skipped = std::mem::take(&mut *ctx.skipped.lock().unwrap_or_else(|e| e.into_inner()));
     let skipped_total = ctx.skipped_total.load(Ordering::Relaxed);

@@ -1,5 +1,6 @@
 use crate::errors::AppError;
 use crate::models::scan::ScanNode;
+use crate::scan::partial::{Partial, SkippedPath};
 use crate::scan::{scan_path, Progress};
 use crate::scan_session::ScanSession;
 use crate::scan_stream::ScanStreamMsg;
@@ -21,6 +22,8 @@ pub struct ScanResult {
     pub root: ScanNode,
     pub engine: String,
     pub elapsed_ms: u64,
+    pub skipped: Vec<SkippedPath>,
+    pub skipped_total: u32,
 }
 
 #[derive(serde::Serialize)]
@@ -64,9 +67,11 @@ pub async fn start_scan(
     let scan_path_str = crate::scan::clean_path(&canonical.to_string_lossy());
 
     let outcome = tauri::async_runtime::spawn_blocking(move || {
-        let ch = Mutex::new(stream);
+        // one channel shared by the progress and partial callbacks, so messages keep their order
+        let ch = Arc::new(Mutex::new(stream));
+        let progress_ch = Arc::clone(&ch);
         let progress = move |p: Progress| {
-            let guard = ch.lock().unwrap_or_else(|e| e.into_inner());
+            let guard = progress_ch.lock().unwrap_or_else(|e| e.into_inner());
             let _ = guard.send(ScanStreamMsg::Progress {
                 files_scanned: p.files,
                 bytes_scanned: p.bytes,
@@ -76,7 +81,16 @@ pub async fn start_scan(
                 engine: p.engine.to_string(),
             });
         };
-        scan_path(&scan_path_str, None, &cancel_flag, &progress, &excluded)
+        let partial = move |p: Partial| {
+            let guard = ch.lock().unwrap_or_else(|e| e.into_inner());
+            let _ = guard.send(ScanStreamMsg::Partial {
+                folders: p.folders,
+                other_count: p.other_count,
+                other_bytes: p.other_bytes,
+                skipped_count: p.skipped_count,
+            });
+        };
+        scan_path(&scan_path_str, None, &cancel_flag, &progress, Some(&partial), &excluded)
     })
     .await
     .map_err(|e| AppError::Internal {
@@ -92,6 +106,7 @@ pub async fn start_scan(
 
     let engine = outcome.engine.label().to_string();
     let elapsed_ms = outcome.elapsed_ms;
+    let (skipped, skipped_total) = (outcome.skipped, outcome.skipped_total);
     session.replace(outcome.arena);
     let root = session.with_arena(|a| Ok(a.root_shallow(2)))?;
 
@@ -102,7 +117,7 @@ pub async fn start_scan(
         let _ = app.emit("deltas-ready", ());
     });
 
-    Ok(ScanResult { root, engine, elapsed_ms })
+    Ok(ScanResult { root, engine, elapsed_ms, skipped, skipped_total })
 }
 
 /// Re-reads one folder from disk and splices the result into the loaded scan. Files resolve to
@@ -146,7 +161,7 @@ pub async fn rescan_subtree(
     let scan_dir = full_path.clone();
     let raw = tauri::async_runtime::spawn_blocking(move || {
         let progress = |_p: Progress| {};
-        crate::scan::walker::scan(&scan_dir, &cancel, &progress, std::time::Instant::now(), &excluded)
+        crate::scan::walker::scan(&scan_dir, &cancel, &progress, std::time::Instant::now(), &excluded, None)
     })
     .await
     .map_err(|e| AppError::Internal { message: e.to_string() })?
@@ -224,6 +239,8 @@ pub async fn quick_open_snapshot(
         root,
         engine: "Turbo".to_string(),
         elapsed_ms: started.elapsed().as_millis() as u64,
+        skipped: Vec::new(),
+        skipped_total: 0,
     })
 }
 
