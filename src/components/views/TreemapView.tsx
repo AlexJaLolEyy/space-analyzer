@@ -1,12 +1,22 @@
 import { invoke } from "../../lib/ipc";
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from "d3-hierarchy";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCategoryColor, getGapColor, getRankedColor, getShadeColor } from "../../lib/colors";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+    getCategoryColor,
+    getFontSans,
+    getGapColor,
+    getHeaderColor,
+    pickInk,
+    getShadeColor,
+    getToken,
+} from "../../lib/colors";
+import { DURATION, EASE_OUT } from "../../lib/motion";
+import { useSettingsStore } from "../../stores/settingsStore";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { filterActive, isSyntheticNode } from "../../lib/typeFilter";
 import { useScanStore } from "../../stores/scanStore";
-import type { ScanNode } from "../../types/scan";
+import type { FileCategory, ScanNode } from "../../types/scan";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "../ui/ErrorState";
 import { Reveal } from "../ui/Reveal";
@@ -18,7 +28,18 @@ interface TreemapViewProps {
 
 type RNode = HierarchyRectangularNode<ScanNode>;
 
-const HEADER_H = 17;
+const HEADER_H = 18;
+/** Cells smaller than this in either direction are not drawn. */
+const MIN_CELL = 4;
+/** A label needs at least this much room. */
+const LABEL_MIN_W = 48;
+const LABEL_MIN_H = 24;
+/** Depth shading never goes past this. */
+const MAX_SHADE = 0.3;
+const CELL_RADIUS = 2;
+const ZOOM_MS = DURATION.base * 0.9 * 1000; // 180 ms
+const FADE_MS = 150;
+const CSS_EASE_OUT = `cubic-bezier(${EASE_OUT.join(", ")})`;
 
 /** Six static blocks in a squarified arrangement, same box as the canvas. */
 function TreemapSkeleton() {
@@ -70,6 +91,10 @@ function TreemapTooltip({
         return () => cancelAnimationFrame(raf);
     }, [hover, mouseRef]);
 
+    const parentValue = hover.parent?.value ?? 0;
+    const own = hover.value ?? nodeSize(d, sizeMode);
+    const pct = parentValue > 0 ? (own / parentValue) * 100 : rootTotal > 0 ? (own / rootTotal) * 100 : 0;
+
     return (
         <div
             ref={elRef}
@@ -77,22 +102,21 @@ function TreemapTooltip({
             style={{ transform: "translate(0, 0)" }}
         >
             <p className="font-semibold truncate">{d.name}</p>
-            <p className="text-text-muted">
+            <p className="font-mono text-meta text-text-muted break-all line-clamp-2">{d.path}</p>
+            <p className="text-text-muted mt-1">
                 {fmt(nodeSize(d, sizeMode))}
-                {rootTotal > 0 && (
-                    <span className="ml-1.5 text-meta">
-                        ({(((hover.value ?? nodeSize(d, sizeMode)) / rootTotal) * 100).toFixed(1)}%)
-                    </span>
-                )}
+                <span className="ml-1.5 text-meta">({pct.toFixed(1)}% of {hover.parent ? "parent" : "total"})</span>
             </p>
             {d.file_count > 0 && (
                 <p className="text-meta text-text-muted">{d.file_count.toLocaleString()} items</p>
             )}
-            {(d.is_dir && !synthetic) || synthetic ? (
-                <p className="text-meta text-brand-text mt-1">
-                    {synthetic ? "Click to show in list" : "Click to open"}
-                </p>
-            ) : null}
+            {synthetic ? (
+                <p className="text-meta text-brand-text mt-1">Click to show in list</p>
+            ) : d.is_dir ? (
+                <p className="text-meta text-brand-text mt-1">Click to open</p>
+            ) : (
+                <p className="text-meta text-brand-text mt-1">Click to select</p>
+            )}
         </div>
     );
 }
@@ -112,6 +136,14 @@ export function TreemapView({ node }: TreemapViewProps) {
     const setViewMode = useScanStore((s) => s.setViewMode);
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
     const currentPath = useScanStore((s) => s.currentPath);
+    const selectRowClick = useScanStore((s) => s.selectRowClick);
+    const setHoveredPath = useScanStore((s) => s.setHoveredPath);
+    const hoveredPath = useScanStore((s) => s.hoveredPath);
+    const selectedPaths = useScanStore((s) => s.selectedPaths);
+    const reduceMotion = useSettingsStore((s) => s.reduceMotion);
+    const drillRef = useRef<{ path: string; rect: { x: number; y: number; w: number; h: number } } | null>(null);
+    // Bumped when theme classes change so cached canvas colours are read again.
+    const [themeTick, setThemeTick] = useState(0);
 
     const [data, setData] = useState<ScanNode | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -122,6 +154,12 @@ export function TreemapView({ node }: TreemapViewProps) {
     const [focusPath, setFocusPath] = useState<string | null>(null);
     const [hasFocus, setHasFocus] = useState(false);
     const mouseRef = useRef({ x: 0, y: 0 });
+
+    useEffect(() => {
+        const mo = new MutationObserver(() => setThemeTick((t) => t + 1));
+        mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+        return () => mo.disconnect();
+    }, []);
 
     const filtering = filterActive(categoryFilter, extFilter);
 
@@ -180,11 +218,32 @@ export function TreemapView({ node }: TreemapViewProps) {
 
     nodesRef.current = layout;
 
-    const topIndex = useMemo(() => {
-        const m = new Map<ScanNode, number>();
-        layout[0]?.children?.forEach((c, i) => {
-            c.descendants().forEach((d) => m.set(d.data, i));
-        });
+    /** Folder colour: the category holding most bytes in its returned subtree, else Other. */
+    const domCat = useMemo(() => {
+        const m = new Map<ScanNode, FileCategory>();
+        const walk = (d: ScanNode): Map<FileCategory, number> => {
+            const w = new Map<FileCategory, number>();
+            if (!d.children.length) {
+                if (!d.is_dir) w.set(d.category, nodeSize(d, sizeMode));
+            } else {
+                for (const c of d.children) {
+                    if (isSyntheticNode(c)) continue;
+                    for (const [k, v] of walk(c)) w.set(k, (w.get(k) ?? 0) + v);
+                }
+            }
+            let best: FileCategory = "Other";
+            let bv = 0;
+            for (const [k, v] of w) if (v > bv) ((best = k), (bv = v));
+            m.set(d, best);
+            return w;
+        };
+        if (data) walk(data);
+        return m;
+    }, [data, sizeMode]);
+
+    const byPath = useMemo(() => {
+        const m = new Map<string, RNode>();
+        for (const n of layout) m.set(n.data.path, n);
         return m;
     }, [layout]);
 
@@ -205,12 +264,6 @@ export function TreemapView({ node }: TreemapViewProps) {
         return `${n.data.name}, ${fmt(nodeSize(n.data, sizeMode))}, ${pct}% of parent`;
     };
 
-    const targetAtDepth1 = (n: RNode): RNode | null => {
-        let t: RNode | null = n;
-        while (t && t.depth > 1) t = t.parent;
-        return t && t.depth === 1 ? t : null;
-    };
-
     const draw = useCallback(() => {
         const canvas = canvasRef.current;
         if (!canvas || size.w < 10) return;
@@ -222,10 +275,13 @@ export function TreemapView({ node }: TreemapViewProps) {
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, size.w, size.h);
-        ctx.textBaseline = "middle";
         const gap = getGapColor();
+        ctx.fillStyle = gap;
+        ctx.fillRect(0, 0, size.w, size.h);
+        ctx.textBaseline = "middle";
         const shadeColor = getShadeColor();
+        const headerColor = getHeaderColor();
+        const sans = getFontSans();
 
         const clip = (text: string, maxW: number) => {
             if (ctx.measureText(text).width <= maxW) return text;
@@ -238,64 +294,86 @@ export function TreemapView({ node }: TreemapViewProps) {
             if (n.depth === 0) continue;
             const w = n.x1 - n.x0;
             const h = n.y1 - n.y0;
-            if (w < 2 || h < 2) continue;
+            if (w < MIN_CELL || h < MIN_CELL) continue;
             const d = n.data;
             const hasKids = !!n.children;
-            const base = d.is_dir
-                ? getRankedColor(topIndex.get(d) ?? 0)
-                : isSyntheticNode(d)
-                  ? getCategoryColor("Other")
-                  : getCategoryColor(d.category);
-
-            ctx.globalAlpha = 1;
+            const base = getCategoryColor(isSyntheticNode(d) ? "Other" : (domCat.get(d) ?? d.category));
+            // Depth shading, lightened step by step until the label reaches 4.5:1.
+            const wanted = Math.min(MAX_SHADE, (n.depth - 1) * 0.1 + (hasKids ? 0.05 : 0));
+            const headerLayer = hasKids ? [{ color: headerColor, alpha: 1 }] : [];
+            let shade = wanted;
+            let layers: { color: string; alpha: number }[] = [];
+            for (const f of [1, 0.66, 0.33, 0]) {
+                shade = wanted * f;
+                layers = [{ color: base, alpha: 1 }];
+                if (shade > 0) layers.push({ color: shadeColor, alpha: shade });
+                if (pickInk([...layers, ...headerLayer]).ratio >= 4.5) break;
+            }
+            ctx.beginPath();
+            ctx.roundRect(n.x0, n.y0, w, h, CELL_RADIUS);
             ctx.fillStyle = base;
-            ctx.fillRect(n.x0, n.y0, w, h);
-            const shade = Math.min(0.5, (n.depth - 1) * 0.13 + (hasKids ? 0.1 : 0));
+            ctx.fill();
             if (shade > 0) {
-                ctx.fillStyle = shadeColor;
                 ctx.globalAlpha = shade;
-                ctx.fillRect(n.x0, n.y0, w, h);
-                ctx.globalAlpha = 1;
-            }
-            if (isSyntheticNode(d)) {
                 ctx.fillStyle = shadeColor;
-                ctx.globalAlpha = 0.25;
-                ctx.fillRect(n.x0, n.y0, w, h);
+                ctx.fill();
                 ctx.globalAlpha = 1;
             }
+            let headerH = 0;
             if (hasKids) {
-                ctx.fillStyle = shadeColor;
-                ctx.globalAlpha = 0.28;
-                ctx.fillRect(n.x0, n.y0, w, Math.min(HEADER_H, h));
-                ctx.globalAlpha = 1;
+                headerH = Math.min(HEADER_H, h);
+                ctx.save();
+                ctx.clip();
+                ctx.fillStyle = headerColor;
+                ctx.fillRect(n.x0, n.y0, w, headerH);
+                ctx.restore();
+                layers = [...layers, ...headerLayer];
             }
-            ctx.strokeStyle = gap;
-            ctx.lineWidth = 1;
-            ctx.strokeRect(n.x0 + 0.5, n.y0 + 0.5, w - 1, h - 1);
 
+            if (w < LABEL_MIN_W || h < LABEL_MIN_H) continue;
+            ctx.fillStyle = pickInk(layers).ink;
             if (hasKids) {
-                if (w > 36 && h > HEADER_H) {
-                    ctx.font = "600 11px system-ui, sans-serif";
-                    ctx.fillStyle = "rgba(255,255,255,0.95)";
+                if (headerH >= HEADER_H) {
+                    ctx.font = `600 12px ${sans}`;
                     const label = `${d.name}  ${fmt(nodeSize(d, sizeMode))}`;
-                    ctx.fillText(clip(label, w - 8), n.x0 + 4, n.y0 + HEADER_H / 2 + 1);
+                    ctx.fillText(clip(label, w - 8), n.x0 + 4, n.y0 + headerH / 2 + 0.5);
                 }
-            } else if (w > 46 && h > 20) {
-                ctx.font = "600 11px system-ui, sans-serif";
-                ctx.fillStyle = "rgba(255,255,255,0.92)";
-                ctx.fillText(clip(d.name, w - 8), n.x0 + 4, n.y0 + 10);
-                if (h > 34) {
-                    ctx.font = "10px system-ui, sans-serif";
-                    ctx.fillStyle = "rgba(255,255,255,0.7)";
-                    ctx.fillText(clip(fmt(nodeSize(d, sizeMode)), w - 8), n.x0 + 4, n.y0 + 24);
+            } else {
+                ctx.font = `600 12px ${sans}`;
+                ctx.fillText(clip(d.name, w - 8), n.x0 + 4, n.y0 + 11);
+                if (h > 38) {
+                    ctx.font = `12px ${sans}`;
+                    ctx.fillText(clip(fmt(nodeSize(d, sizeMode)), w - 8), n.x0 + 4, n.y0 + 27);
                 }
             }
         }
-    }, [layout, size, topIndex, fmt, sizeMode]);
+    }, [layout, size, domCat, fmt, sizeMode, themeTick]);
 
-    useEffect(() => {
+    // Layout effect so a drill-down animation starts on the frame the new cells are drawn.
+    useLayoutEffect(() => {
         draw();
     }, [draw]);
+
+    useLayoutEffect(() => {
+        const drill = drillRef.current;
+        const canvas = canvasRef.current;
+        if (!drill || !canvas || !data || data.path !== drill.path || size.w < 10) return;
+        drillRef.current = null;
+        const motionOff = reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const anim = motionOff
+            ? canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE_MS, easing: CSS_EASE_OUT })
+            : canvas.animate(
+                  [
+                      {
+                          transformOrigin: "0 0",
+                          transform: `translate(${drill.rect.x}px, ${drill.rect.y}px) scale(${drill.rect.w / size.w}, ${drill.rect.h / size.h})`,
+                      },
+                      { transformOrigin: "0 0", transform: "translate(0px, 0px) scale(1, 1)" },
+                  ],
+                  { duration: ZOOM_MS, easing: CSS_EASE_OUT }
+              );
+        return () => anim.cancel();
+    }, [data, size.w, size.h, reduceMotion]);
 
     useEffect(() => {
         const o = overlayRef.current;
@@ -309,24 +387,44 @@ export function TreemapView({ node }: TreemapViewProps) {
         if (!ctx) return;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, size.w, size.h);
-        if (hover) {
-            ctx.strokeStyle = "rgba(255,255,255,0.95)";
-            ctx.lineWidth = 2;
-            ctx.strokeRect(hover.x0 + 1, hover.y0 + 1, hover.x1 - hover.x0 - 2, hover.y1 - hover.y0 - 2);
+        const bg = getToken("--background");
+        const ring = (c: RNode, color: string, width: number) => {
+            const x = c.x0 + width / 2;
+            const y = c.y0 + width / 2;
+            const w = c.x1 - c.x0 - width;
+            const h = c.y1 - c.y0 - width;
+            if (w <= 0 || h <= 0) return;
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, CELL_RADIUS);
+            ctx.lineWidth = width;
+            ctx.strokeStyle = color;
+            ctx.stroke();
+        };
+        const brand = getToken("--brand");
+        for (const p of selectedPaths) {
+            const c = byPath.get(p);
+            if (!c) continue;
+            ring(c, bg, 4);
+            ring(c, brand, 2);
+        }
+        // hoveredPath is written by this view and by the table, so either pane can drive it.
+        const hovered = hoveredPath ? byPath.get(hoveredPath) : null;
+        if (hovered) {
+            ring(hovered, bg, 4);
+            ring(hovered, getToken("--foreground"), 2);
         }
         if (focusCell && hasFocus) {
-            const css = getComputedStyle(document.documentElement);
             const w = focusCell.x1 - focusCell.x0;
             const h = focusCell.y1 - focusCell.y0;
             // Background-coloured halo under the 2px accent ring keeps it visible on any data fill.
             ctx.lineWidth = 4;
-            ctx.strokeStyle = css.getPropertyValue("--background").trim() || "#fff";
+            ctx.strokeStyle = bg;
             ctx.strokeRect(focusCell.x0 + 2, focusCell.y0 + 2, w - 4, h - 4);
             ctx.lineWidth = 2;
-            ctx.strokeStyle = css.getPropertyValue("--brand").trim() || "#000";
+            ctx.strokeStyle = brand;
             ctx.strokeRect(focusCell.x0 + 2, focusCell.y0 + 2, w - 4, h - 4);
         }
-    }, [hover, size, focusCell, hasFocus]);
+    }, [size, focusCell, hasFocus, selectedPaths, hoveredPath, byPath, themeTick]);
 
     const hit = (e: React.MouseEvent): RNode | null => {
         const r = canvasRef.current?.getBoundingClientRect();
@@ -344,25 +442,30 @@ export function TreemapView({ node }: TreemapViewProps) {
     const onMove = (e: React.MouseEvent) => {
         const n = hit(e);
         setHover((prev) => (prev === n ? prev : n));
+        setHoveredPath(n ? n.data.path : null);
         mouseRef.current.x = e.clientX;
         mouseRef.current.y = e.clientY;
-        const t = n ? targetAtDepth1(n) : null;
-        const nav =
-            !!t &&
-            (isSyntheticNode(t.data) || (t.data.is_dir && !isSyntheticNode(t.data)));
-        setPointerNav(nav);
+        setPointerNav(!!n);
     };
 
-    const activate = (n: RNode) => {
-        const t = targetAtDepth1(n);
-        if (!t) return;
-        if (isSyntheticNode(t.data)) setViewMode("list");
-        else if (t.data.is_dir) navigateToAbsolutePath(t.data.path);
+    const activate = (n: RNode, mods?: { ctrlOrMeta: boolean; shift: boolean }) => {
+        const d = n.data;
+        if (isSyntheticNode(d)) {
+            setViewMode("list");
+        } else if (d.is_dir) {
+            drillRef.current = {
+                path: d.path,
+                rect: { x: n.x0, y: n.y0, w: n.x1 - n.x0, h: n.y1 - n.y0 },
+            };
+            navigateToAbsolutePath(d.path);
+        } else {
+            selectRowClick(d.path, [d.path], { ctrlOrMeta: !!mods?.ctrlOrMeta, shift: !!mods?.shift, isDir: false });
+        }
     };
 
     const onClick = (e: React.MouseEvent) => {
         const n = hit(e);
-        if (n) activate(n);
+        if (n) activate(n, { ctrlOrMeta: e.ctrlKey || e.metaKey, shift: e.shiftKey });
     };
 
     const goUp = () => setCurrentPath(currentPath.slice(0, -1));
@@ -405,7 +508,10 @@ export function TreemapView({ node }: TreemapViewProps) {
             moveFocus(dirs[e.key]);
         } else if (e.key === "Enter") {
             e.preventDefault();
-            if (focusCell) activate(focusCell);
+            if (focusCell) activate(focusCell, { ctrlOrMeta: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+        } else if (e.key === " ") {
+            e.preventDefault();
+            if (focusCell && !focusCell.data.is_dir) activate(focusCell, { ctrlOrMeta: true, shift: false });
         } else if (e.key === "Backspace") {
             e.preventDefault();
             goUp();
@@ -446,6 +552,7 @@ export function TreemapView({ node }: TreemapViewProps) {
                     onMouseMove={onMove}
                     onMouseLeave={() => {
                         setHover(null);
+                        setHoveredPath(null);
                         setPointerNav(false);
                     }}
                     onClick={onClick}

@@ -128,13 +128,6 @@ function readVar(name: string, fallback: string): string {
     return v;
 }
 
-const RAMP_SIZE = 8;
-
-/** Ranked ramp from the accent: index 0 is the largest item, later items fade. */
-export function getRankedColor(index: number): string {
-    return readVar(`--chart-${Math.min(Math.max(index, 0), RAMP_SIZE - 1) + 1}`, "#1f55a6");
-}
-
 /** Dark neutral used to shade canvas fills (treemap depth); a token, never pure black. */
 export function getShadeColor(): string {
     return readVar("--treemap-shade", "#0C0D0F");
@@ -156,12 +149,12 @@ export function getFontSans(): string {
 }
 
 /** Any CSS colour token, resolved and cached. */
-export function getToken(name: string, fallback: string): string {
+export function getToken(name: string, fallback = "currentcolor"): string {
     return readVar(name, fallback);
 }
 
 let probe: CanvasRenderingContext2D | null = null;
-const inkCache = new Map<string, string>();
+const inkCache = new Map<string, { ink: string; ratio: number }>();
 
 function srgbOf(layers: { color: string; alpha: number }[]): [number, number, number] {
     if (!probe) {
@@ -189,10 +182,11 @@ const lum = ([r, g, b]: [number, number, number]) => 0.2126 * lin(r) + 0.7152 * 
 
 /**
  * Label colour for a fill built from layers (base colour, then shade or header bands on top).
- * Picks --data-paper or --data-ink, whichever has the higher contrast on the composited fill, and caches it.
+ * Picks --data-paper or --data-ink, whichever has the higher contrast on the composited fill.
+ * Returns the ratio too, so callers can lighten shading until it reaches 4.5:1. Cached.
  */
-export function getInkFor(layers: { color: string; alpha: number }[]): string {
-    if (typeof document === "undefined") return "#101214";
+export function pickInk(layers: { color: string; alpha: number }[]): { ink: string; ratio: number } {
+    if (typeof document === "undefined") return { ink: "#101214", ratio: 21 };
     const key = layers.map((l) => `${l.color}@${l.alpha}`).join("|");
     const hit = inkCache.get(key);
     if (hit) return hit;
@@ -203,9 +197,11 @@ export function getInkFor(layers: { color: string; alpha: number }[]): string {
         const l = lum(srgbOf([{ color: c, alpha: 1 }]));
         return (Math.max(bg, l) + 0.05) / (Math.min(bg, l) + 0.05);
     };
-    const pick = contrast(paper) >= contrast(ink) ? paper : ink;
-    inkCache.set(key, pick);
-    return pick;
+    const cp = contrast(paper);
+    const ci = contrast(ink);
+    const res = cp >= ci ? { ink: paper, ratio: cp } : { ink, ratio: ci };
+    inkCache.set(key, res);
+    return res;
 }
 
 /** Grouped small items ("N more items"): the faint text token, never the accent ramp. */
