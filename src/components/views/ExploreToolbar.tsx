@@ -67,9 +67,9 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
     };
 
     return (
-        <div className="bg-surface border-0 border-b border-border shrink-0 flex flex-col gap-2 px-4 py-2.5 z-10">
+        <div className="bg-surface border-0 border-b border-border shrink-0 flex flex-col gap-2 px-3 py-2 z-10">
             <div className="flex items-center gap-3 min-w-0">
-                <div className="flex items-center gap-1 text-sm text-text-muted overflow-hidden flex-1 min-w-0">
+                <div className="flex items-center gap-1 text-body text-text-muted overflow-hidden flex-1 min-w-0">
                     {canGoBack && (
                         <button
                             onClick={() => setCurrentPath(currentPath.slice(0, -1))}
@@ -120,7 +120,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                         placeholder="Search files and folders"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="bg-transparent border-none outline-none text-sm w-full placeholder:text-text-subtle"
+                        className="bg-transparent border-none outline-none text-body w-full placeholder:text-text-subtle"
                     />
                     <Tooltip>
                         <TooltipTrigger asChild>
@@ -153,7 +153,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                         <DropdownMenuRadioGroup value={categoryFilter} onValueChange={(v) => setCategoryFilter(v as typeof categoryFilter)}>
                             <DropdownMenuRadioItem value="all">All types</DropdownMenuRadioItem>
                             {types.length === 0 && (
-                                <p className="px-2 py-3 text-xs text-text-muted">{breakdown === null ? "Loading…" : "No matching files"}</p>
+                                <p className="px-2 py-3 text-meta text-text-muted">{breakdown === null ? "Loading…" : "No matching files"}</p>
                             )}
                             {types.map((c) => (
                                 <DropdownMenuRadioItem key={c.category} value={c.category} className="justify-between">
@@ -164,7 +164,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                                         />
                                         <span className="truncate">{CATEGORY_LABEL[c.category as FileCategory] ?? c.category}</span>
                                     </span>
-                                    <span className="text-xs text-text-muted tabular-nums shrink-0">{fmt(c.size)}</span>
+                                    <span className="text-meta text-text-muted tabular-nums shrink-0">{fmt(c.size)}</span>
                                 </DropdownMenuRadioItem>
                             ))}
                         </DropdownMenuRadioGroup>
@@ -175,7 +175,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                     <button
                         onClick={() => setExtFilter(null)}
                         className={cn(
-                            "inline-flex items-center gap-1 h-6 px-2 rounded-[6px] text-xs font-medium mono",
+                            "inline-flex items-center gap-1 h-6 px-2 rounded-md text-meta font-medium mono",
                             "bg-brand-soft text-brand-text"
                         )}
                         title="Remove extension filter"

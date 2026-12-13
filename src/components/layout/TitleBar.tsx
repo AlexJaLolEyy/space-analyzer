@@ -50,7 +50,7 @@ export function TitleBar() {
             >
                 <div className="flex items-center gap-2 px-4 pointer-events-auto">
                     <AppIcon size={16} />
-                    <span className="text-xs font-semibold text-text-muted">Space Analyzer</span>
+                    <span className="text-meta font-semibold text-text-muted">Space Analyzer</span>
                 </div>
                 <div className="flex h-full items-center">
                     <ThemeToggle />

@@ -337,7 +337,7 @@ export function MainWorkspace() {
                 <FolderSearch className="w-9 h-9 text-text-subtle" />
                 <div>
                     <h2 className="text-lg font-semibold text-text mb-1">The scan failed</h2>
-                    <p className="text-text-muted break-all max-w-xl text-sm">{error}</p>
+                    <p className="text-text-muted break-all max-w-xl text-body">{error}</p>
                 </div>
                 <Button variant="secondary" onClick={handleReset}>
                     Go back
@@ -352,7 +352,7 @@ export function MainWorkspace() {
                 <div className="fixed inset-0 z-[60] pointer-events-none flex items-center justify-center border-2 border-dashed border-brand bg-brand-soft">
                     <div className="text-center space-y-1 px-6 py-4 rounded-xl surface-overlay max-w-sm">
                         <p className="text-base font-semibold text-text">Drop to scan</p>
-                        <p className="text-sm text-text-muted">Release the mouse to scan that folder</p>
+                        <p className="text-body text-text-muted">Release the mouse to scan that folder</p>
                     </div>
                 </div>
             )}

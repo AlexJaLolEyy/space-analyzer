@@ -31,7 +31,7 @@ function CellView({ c, i, selected, onClick }: { c: Cell; i: number; selected: b
         <button
             type="button"
             onClick={onClick}
-            className="absolute overflow-hidden p-1.5 text-left text-[11px] leading-tight"
+            className="absolute overflow-hidden p-2 text-left text-caption leading-tight"
             style={{
                 left: c.x,
                 top: c.y,

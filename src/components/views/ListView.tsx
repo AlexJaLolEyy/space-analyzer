@@ -201,7 +201,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
     return (
         <div className="flex-1 flex flex-col w-full overflow-hidden">
             <div
-                className="grid items-center gap-3 px-6 h-9 border-b border-border text-xs font-medium text-text-subtle select-none shrink-0"
+                className="grid items-center gap-3 px-6 h-9 border-b border-border text-meta font-medium text-text-subtle select-none shrink-0"
                 style={{ gridTemplateColumns: LIST_COLUMNS }}
             >
                 <button onClick={() => handleSortToggle("name")} className="hover:text-text transition-colors flex items-center group text-left">

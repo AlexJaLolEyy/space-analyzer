@@ -54,7 +54,7 @@ function MockFrame({ inset }: { inset: boolean }) {
         : { borderTop: "1px solid var(--border)" };
     return (
         <div className="flex h-56 flex-col" style={{ background: "var(--shell)" }}>
-            <div className="flex h-7 shrink-0 items-center px-3 text-[11px] text-text-muted">Space Analyzer</div>
+            <div className="flex h-7 shrink-0 items-center px-3 text-caption text-text-muted">Space Analyzer</div>
             <div className="flex min-h-0 flex-1">
                 <div className="flex w-28 shrink-0 flex-col gap-1 p-2 text-xs text-text-muted">
                     <span className="rounded-sm bg-brand-soft px-2 py-1 text-foreground">Explore</span>
@@ -75,13 +75,13 @@ function InputRow({ border }: { border: string }) {
             <input
                 readOnly
                 value="C:\Users\alex\Videos"
-                className="h-8 rounded-md bg-card px-2.5 text-sm outline-none"
+                className="h-8 rounded-md bg-card px-3 text-sm outline-none"
                 style={{ border: `1px solid ${border}` }}
             />
             <input
                 readOnly
                 placeholder="Filter by name"
-                className="h-8 rounded-md bg-card px-2.5 text-sm outline-none placeholder:text-text-subtle"
+                className="h-8 rounded-md bg-card px-3 text-sm outline-none placeholder:text-text-subtle"
                 style={{ border: `1px solid ${border}` }}
             />
         </div>
