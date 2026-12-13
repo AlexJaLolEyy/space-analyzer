@@ -3,7 +3,6 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { useScanDrive } from "../../hooks/useScanDrive";
 import { useFormatBytes } from "../../lib/format";
-import { TimeAgo } from "../ui/TimeAgo";
 import { refreshChanged, smartRefresh } from "../../lib/refresh";
 import { usageFill } from "../../lib/colors";
 import { NAV_GROUPS, NAV_ITEMS } from "../../lib/nav";
@@ -34,7 +33,6 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
     const setShowElevationDialog = useUiStore((s) => s.setShowElevationDialog);
     const changedOnDisk = useUiStore((s) => s.changedOnDisk);
     const scanTree = useScanStore((s) => s.scanTree);
-    const scanInfo = useScanStore((s) => s.scanInfo);
     const drive = useScanDrive();
     const { theme, setTheme } = useTheme();
 
@@ -131,15 +129,6 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                 {fmt(used)}
                                 {total > 0 ? ` of ${fmt(total)} used · ${Math.round(usedPct)}%` : " scanned"}
                             </span>
-                        </div>
-                        <div className="text-meta text-text-subtle leading-snug">
-                            {scanTree.file_count.toLocaleString()} files
-                            {scanInfo && (
-                                <>
-                                    <br />
-                                    {scanInfo.engine} · scanned <TimeAgo ts={scanInfo.scannedAt} />
-                                </>
-                            )}
                         </div>
                         {changedOnDisk && (
                             <div className="flex items-center justify-between gap-2 text-meta text-text">
