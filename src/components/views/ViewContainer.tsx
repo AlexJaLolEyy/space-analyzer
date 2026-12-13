@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { lazy, Profiler, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "../../lib/ipc";
-import { tBase } from "../../lib/motion";
+import { exitTransition, DURATION, tFast, tBase } from "../../lib/motion";
 import { recordRender } from "../../lib/perf";
 import { filterActive, isSyntheticNode } from "../../lib/typeFilter";
 import { findNodeByPath, useScanStore } from "../../stores/scanStore";
@@ -208,13 +208,13 @@ export function ViewContainer() {
                     key={viewMode}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1, transition: tBase }}
-                    exit={{ opacity: 0, transition: { duration: 0.14, ease: [0.2, 0, 0, 1] } }}
+                    exit={{ opacity: 0, transition: exitTransition(DURATION.base) }}
                     className="flex-1 overflow-hidden relative flex flex-col min-h-0"
                 >
                     <motion.div
                         key={currentNode.path}
                         initial={{ opacity: 0 }}
-                        animate={{ opacity: 1, transition: tBase }}
+                        animate={{ opacity: 1, transition: { ...tFast, duration: 0.12 } }}
                         className="flex-1 flex flex-col min-h-0 overflow-hidden"
                     >
                         {viewMode === "list" && (

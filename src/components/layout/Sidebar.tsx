@@ -75,7 +75,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
         <aside
             className={cn(
                 "bg-surface shrink-0 flex flex-col border-0 border-r border-border z-20",
-                "transition-[width] duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)]",
+                "transition-[width] duration-[var(--dur-slow)] ease-[var(--ease-out)]",
                 collapsed ? "w-[60px]" : "w-[232px]"
             )}
         >
