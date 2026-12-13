@@ -45,6 +45,9 @@
   /* ─── Overlay and shadows ─────────────────────────────────────── */
   --scrim: hsl(220 12% 8% / 0.45);
   --shade: #0C0D0F;
+  /* treemap canvas: depth shading and the folder header band */
+  --treemap-shade: var(--shade);
+  --treemap-header: color-mix(in srgb, var(--shade) 18%, transparent);
   --shadow-overlay: 0 8px 24px hsl(220 14% 8% / 0.14), 0 1px 3px hsl(220 14% 8% / 0.08);
   --shadow-frame: 0 0 0 1px var(--border);
   --shadow-pop: var(--shadow-overlay);
