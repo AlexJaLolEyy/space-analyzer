@@ -11,6 +11,7 @@ import { useScanStore } from "../../stores/scanStore";
 import { useUiStore } from "../../stores/uiStore";
 import type { ExtDrill, ExtStat, FileCategory } from "../../types/scan";
 import { EmptyState } from "../ui/EmptyState";
+import { ListSkeleton } from "../ui/ListSkeleton";
 import { PageHeader } from "../ui/PageHeader";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -110,7 +111,7 @@ export function TypesPage() {
             />
             <div className="flex-1 min-h-0 px-3 pb-3 grid grid-cols-[18rem_minmax(0,1fr)] gap-3">
                 <div className="surface-card overflow-y-auto p-2 flex flex-col gap-1">
-                    {categoriesData === undefined ? (
+                    {categoriesData === null ? (
                         <div className="p-2 space-y-2">
                             {Array.from({ length: 8 }).map((_, i) => (
                                 <Skeleton key={i} className="h-10 w-full" />
@@ -204,11 +205,7 @@ export function TypesPage() {
                                 />
                             </div>
                             {drillData == null ? (
-                                <div className="p-4 space-y-2">
-                                    {Array.from({ length: 6 }).map((_, i) => (
-                                        <Skeleton key={i} className="h-10 w-full" />
-                                    ))}
-                                </div>
+                                <ListSkeleton bare />
                             ) : drillTab === "folders" ? (
                                 drillData.folders.length === 0 ? (
                                     <EmptyState title="No folders with this extension" />
@@ -291,12 +288,8 @@ export function TypesPage() {
                                 </>
                             )}
                         </>
-                    ) : extsData === undefined ? (
-                        <div className="p-4 space-y-2">
-                            {Array.from({ length: 10 }).map((_, i) => (
-                                <Skeleton key={i} className="h-10 w-full" />
-                            ))}
-                        </div>
+                    ) : extsData === null ? (
+                        <ListSkeleton bare />
                     ) : rows.length === 0 ? (
                         <EmptyState title="No files of this type" />
                     ) : (
