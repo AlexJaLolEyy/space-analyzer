@@ -13,6 +13,7 @@ import { Sidebar } from "./components/layout/Sidebar";
 import { NAV_ITEMS } from "./lib/nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScanProgress } from "./components/scan/ScanProgress";
+import { SkippedNotice } from "./components/scan/SkippedNotice";
 import { Button } from "@/components/ui/button";
 import { CommandPalette } from "./components/ui/CommandPalette";
 import { ConfirmModal } from "./components/ui/ConfirmModal";
@@ -402,6 +403,7 @@ export function MainWorkspace() {
                             <Sidebar onBrowse={handleBrowse} onCustomPath={scanCustomPath} onNewScan={handleReset} />
                         </Profiler>
                         <div className="flex-1 min-w-0 flex flex-col min-h-0">
+                            <SkippedNotice />
                             <AnimatePresence mode="wait">
                                 <motion.div
                                     key={page}
