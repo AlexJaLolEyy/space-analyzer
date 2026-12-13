@@ -7,6 +7,7 @@ import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { isSyntheticNode } from "../../lib/typeFilter";
 import { cn } from "../../lib/utils";
 import type { ScanNode } from "../../types/scan";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export const LIST_ROW_HEIGHT = 28;
 
@@ -108,15 +109,20 @@ export const ListItem = memo(function ListItem({
                 {node.last_modified ? formatDate(node.last_modified * 1000) : "—"}
             </span>
             <div role="gridcell" className="flex justify-end">
-                <button
-                    type="button"
-                    disabled={isBlockedDelete}
-                    onClick={(e) => onDeleteRequest(node, "recycle", e)}
-                    title={isProtected ? "System-protected file — deletion disabled" : "Move to Recycle Bin"}
-                    className="p-1 rounded-sm text-text-subtle hover:text-danger hover:bg-surface-3 transition-colors duration-120 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0"
-                >
-                    <Trash2 size={16} />
-                </button>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <button
+                            type="button"
+                            disabled={isBlockedDelete}
+                            onClick={(e) => onDeleteRequest(node, "recycle", e)}
+                            aria-label={`Move ${node.name} to Recycle Bin`}
+                            className="inline-flex size-6 items-center justify-center rounded-sm text-text-subtle hover:text-danger hover:bg-surface-3 transition-colors duration-120 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:opacity-0"
+                        >
+                            <Trash2 size={16} aria-hidden />
+                        </button>
+                    </TooltipTrigger>
+                    <TooltipContent>{isProtected ? "System-protected file — deletion disabled" : "Move to Recycle Bin"}</TooltipContent>
+                </Tooltip>
             </div>
 
             <div className="absolute left-3 right-3 bottom-0 h-px bg-surface-3/70 rounded-full overflow-hidden">
