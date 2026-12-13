@@ -50,7 +50,7 @@ export function FirstRun() {
             >
                 <DialogTitle className="sr-only">Welcome to Space Analyzer</DialogTitle>
                 <div className="flex items-center justify-between mb-6">
-                    <div className="flex gap-2" aria-label={`Step ${step + 1} of ${STEPS}`}>
+                    <div role="img" className="flex gap-2" aria-label={`Step ${step + 1} of ${STEPS}`}>
                         {Array.from({ length: STEPS }).map((_, i) => (
                             <span
                                 key={i}

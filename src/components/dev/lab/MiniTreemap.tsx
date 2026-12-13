@@ -38,14 +38,14 @@ function CellView({ c, i, selected, onClick }: { c: Cell; i: number; selected: b
                 width: c.w,
                 height: c.h,
                 background: `var(--chart-${Math.min(i + 1, 8)})`,
-                color: i < 4 ? "var(--brand-fg)" : "var(--foreground)",
+                color: `var(--on-chart-${Math.min(i + 1, 8)})`,
                 cursor: c.node.children ? "pointer" : "default",
                 // the selection outline: accent ring over a card-coloured keyline so it reads on any fill
                 boxShadow: selected ? "inset 0 0 0 2px var(--card), inset 0 0 0 4px var(--brand-text, var(--brand))" : undefined,
             }}
         >
             <span className="block truncate font-medium">{c.node.name}</span>
-            <span className="block truncate opacity-80 tabular-nums">{formatBytes(totalSize(c.node))}</span>
+            <span className="block truncate tabular-nums">{formatBytes(totalSize(c.node))}</span>
         </button>
     );
 }
