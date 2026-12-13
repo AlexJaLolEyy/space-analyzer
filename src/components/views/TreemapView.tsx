@@ -1,7 +1,7 @@
 import { invoke } from "../../lib/ipc";
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from "d3-hierarchy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCategoryColor, getRankedColor } from "../../lib/colors";
+import { getCategoryColor, getGapColor, getRankedColor, getShadeColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { filterActive, isSyntheticNode } from "../../lib/typeFilter";
@@ -172,7 +172,8 @@ export function TreemapView({ node }: TreemapViewProps) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, size.w, size.h);
         ctx.textBaseline = "middle";
-        const gap = getComputedStyle(document.documentElement).getPropertyValue("--surface-1").trim() || "#1c1c1f";
+        const gap = getGapColor();
+        const shadeColor = getShadeColor();
 
         const clip = (text: string, maxW: number) => {
             if (ctx.measureText(text).width <= maxW) return text;
@@ -199,19 +200,19 @@ export function TreemapView({ node }: TreemapViewProps) {
             ctx.fillRect(n.x0, n.y0, w, h);
             const shade = Math.min(0.5, (n.depth - 1) * 0.13 + (hasKids ? 0.1 : 0));
             if (shade > 0) {
-                ctx.fillStyle = "#000";
+                ctx.fillStyle = shadeColor;
                 ctx.globalAlpha = shade;
                 ctx.fillRect(n.x0, n.y0, w, h);
                 ctx.globalAlpha = 1;
             }
             if (isSyntheticNode(d)) {
-                ctx.fillStyle = "#000";
+                ctx.fillStyle = shadeColor;
                 ctx.globalAlpha = 0.25;
                 ctx.fillRect(n.x0, n.y0, w, h);
                 ctx.globalAlpha = 1;
             }
             if (hasKids) {
-                ctx.fillStyle = "#000";
+                ctx.fillStyle = shadeColor;
                 ctx.globalAlpha = 0.28;
                 ctx.fillRect(n.x0, n.y0, w, Math.min(HEADER_H, h));
                 ctx.globalAlpha = 1;
