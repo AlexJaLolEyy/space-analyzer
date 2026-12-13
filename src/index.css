@@ -4,59 +4,84 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
-  Token layers
-  1. Base tone   (.tone-graphite | .tone-slate)  -> surfaces, text, accent-independent
-  2. Accent      (.accent-blue | green | amber | violet) -> accent, accent-text, accent-fg
-  3. Theme       (.light | .dark) -> picks the light or dark values of both layers
-  The classes sit on <html>. Graphite + Blue + light are the defaults on :root.
+  Token layers (classes sit on <html>)
+  1. Tone    .tone-warm (default) | .tone-cool | .tone-neutral | .tone-stone (light only)
+             -> shell, surfaces, borders, text
+  2. Accent  .accent-neutral (default) | blue | ocean | forest | teal | wine | pink | violet
+             -> --brand, --brand-fg, --brand-text
+  3. Theme   .light | .dark picks the light or dark values of both layers
+  :root holds Warm + neutral accent, light. Order matters: tones, then .dark, then .dark.tone-*,
+  then accents (light), then .dark.accent-*.
+  No token is pure #FFFFFF or #000000 (DEFAULTS section 2).
 */
 
 :root {
   color-scheme: light;
-  /* ─── Surfaces: Graphite, light ("soft paper", never near-white) ── */
-  --surface-0: hsl(0 0% 93%);
-  --surface-1: hsl(0 0% 97%);
-  --surface-2: hsl(0 0% 90%);
-  --surface-3: hsl(0 0% 85%);
 
-  /* ─── Text ────────────────────────────────────────────────────── */
-  --text: hsl(0 0% 11%);
-  --text-muted: hsl(0 0% 34%);
-  --text-subtle: hsl(0 0% 40%);
+  /* ─── Surface ladder: Warm (DEFAULTS palette B), light ────────── */
+  --shell: #F1F0EE;
+  --background: #F9F8F6;
+  --surface: #FDFCFA;
+  --card: #FEFDFB;
+  --elevated: #FEFDFB;
+  --default: #F0EFEC;
+  --default-hover: #E7E6E2;
+  --border: #E4E2DE;
+  --border-strong: #D3D1CC;
+  --divider: #EDECE8;
+  --foreground: #18181A;
+  --muted-foreground: #5C5C5F;
+  --faint: #6B6B6E;
 
-  /* ─── Lines, frost, shadow ────────────────────────────────────── */
-  --border: hsl(0 0% 0% / 0.11);
-  --frost-bg: color-mix(in srgb, var(--surface-1) 86%, transparent);
-  --frost-border: hsl(0 0% 0% / 0.09);
-  --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.06), 0 2px 8px hsl(0 0% 0% / 0.04);
-  --shadow-pop: 0 4px 24px hsl(0 0% 0% / 0.14);
+  /* Old names, kept as aliases for existing components */
+  --surface-0: var(--background);
+  --surface-1: var(--card);
+  --surface-2: var(--default);
+  --surface-3: var(--default-hover);
+  --text: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --text-subtle: var(--faint);
 
-  /* ─── Accent: Blue, light ─────────────────────────────────────── */
-  --brand: hsl(214 72% 46%);
-  --brand-fg: hsl(0 0% 100%);
-  --brand-text: hsl(214 75% 36%);
-  --brand-soft: color-mix(in srgb, var(--brand) 14%, transparent);
+  /* ─── Overlay, shadows, frost (frost and shadow-card go in T2) ── */
+  --scrim: hsl(220 12% 8% / 0.45);
+  --shade: #0C0D0F;
+  --frost-bg: color-mix(in srgb, var(--card) 86%, transparent);
+  --frost-border: var(--border);
+  --shadow-card: 0 1px 2px hsl(220 14% 8% / 0.06), 0 2px 8px hsl(220 14% 8% / 0.04);
+  --shadow-overlay: 0 8px 24px hsl(220 14% 8% / 0.14), 0 1px 3px hsl(220 14% 8% / 0.08);
+  --shadow-frame: 0 0 0 1px var(--border);
+  --shadow-pop: var(--shadow-overlay);
 
-  /* ─── Status: muted, used only for meaning ────────────────────── */
-  --warn: hsl(34 70% 31%);
-  --ok: hsl(150 40% 27%);
-  --danger: hsl(0 55% 42%);
-  --ok-fill: hsl(152 55% 38%);
-  --warn-fill: hsl(36 90% 48%);
-  --danger-fill: hsl(0 70% 52%);
+  /* ─── Accent: neutral (default), light ─────────────────────────── */
+  --brand: #2A2E35;
+  --brand-fg: #F5F6F8;
+  --brand-text: var(--foreground);
+  --brand-soft: color-mix(in srgb, var(--brand) 12%, transparent);
+
+  /* ─── Status (DEFAULTS), light ─────────────────────────────────── */
+  --success: #3F7D5B;
+  --warning: #946520;
+  --danger: #B4433E;
+  --info: #3A6EA5;
+  --on-danger: #FCFCFD;
+  --ok: var(--success);
+  --warn: var(--warning);
+  --ok-fill: var(--success);
+  --warn-fill: var(--warning);
+  --danger-fill: var(--danger);
 
   /* ─── Charts: ranked ramp from the accent, plus a gray for grouped items */
-  --chart-1: color-mix(in oklab, var(--brand) 100%, var(--surface-3));
-  --chart-2: color-mix(in oklab, var(--brand) 86%, var(--surface-3));
-  --chart-3: color-mix(in oklab, var(--brand) 74%, var(--surface-3));
-  --chart-4: color-mix(in oklab, var(--brand) 63%, var(--surface-3));
-  --chart-5: color-mix(in oklab, var(--brand) 53%, var(--surface-3));
-  --chart-6: color-mix(in oklab, var(--brand) 44%, var(--surface-3));
-  --chart-7: color-mix(in oklab, var(--brand) 36%, var(--surface-3));
-  --chart-8: color-mix(in oklab, var(--brand) 29%, var(--surface-3));
-  --chart-rest: hsl(0 0% 62%);
+  --chart-1: color-mix(in oklab, var(--brand) 100%, var(--default-hover));
+  --chart-2: color-mix(in oklab, var(--brand) 86%, var(--default-hover));
+  --chart-3: color-mix(in oklab, var(--brand) 74%, var(--default-hover));
+  --chart-4: color-mix(in oklab, var(--brand) 63%, var(--default-hover));
+  --chart-5: color-mix(in oklab, var(--brand) 53%, var(--default-hover));
+  --chart-6: color-mix(in oklab, var(--brand) 44%, var(--default-hover));
+  --chart-7: color-mix(in oklab, var(--brand) 36%, var(--default-hover));
+  --chart-8: color-mix(in oklab, var(--brand) 29%, var(--default-hover));
+  --chart-rest: hsl(40 4% 60%);
 
-  /* ─── File categories: low saturation, same family as the palette ── */
+  /* ─── File categories: low saturation (replaced in T16) ───────── */
   --cat-video:      hsl(275 30% 52%);
   --cat-image:      hsl(155 28% 42%);
   --cat-audio:      hsl(28 40% 50%);
@@ -84,83 +109,117 @@
   --font-sans: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
   --font-mono: "Cascadia Mono", "JetBrains Mono", "Fira Code", Consolas, monospace;
 
-  /* ─── Compatibility aliases (existing components use these names) ── */
-  --background: var(--surface-0);
-  --foreground: var(--text);
-  --card: var(--surface-1);
-  --card-foreground: var(--text);
-  --popover: var(--surface-1);
-  --popover-foreground: var(--text);
+  /* ─── shadcn variables, mapped onto the tokens above ─────────────
+     shadcn's --accent is a hover fill, not the brand (that is --brand). */
+  --card-foreground: var(--foreground);
+  --popover: var(--elevated);
+  --popover-foreground: var(--foreground);
   --primary: var(--brand);
   --primary-foreground: var(--brand-fg);
-  --secondary: var(--surface-2);
-  --secondary-foreground: var(--text);
-  --muted: var(--surface-2);
-  --muted-foreground: var(--text-muted);
-  --accent: var(--surface-2);
-  --accent-foreground: var(--text);
+  --secondary: var(--default);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--default);
+  --accent: var(--default);
+  --accent-foreground: var(--foreground);
   --destructive: var(--danger);
-  --destructive-foreground: hsl(0 0% 100%);
-  --input: var(--border);
+  --destructive-foreground: var(--on-danger);
+  --input: var(--border-strong);
   --ring: var(--brand);
-  --success: var(--ok);
-  --warning: var(--warn);
-  --info: var(--brand-text);
 }
 
-/* ─── Base tone: Slate (subtle blue-gray), light ───────────────────── */
-.tone-carbon {
-  --surface-0: hsl(240 5% 89%);
-  --surface-1: hsl(240 5% 94%);
-  --surface-2: hsl(240 5% 86%);
-  --surface-3: hsl(240 4% 80%);
-  --text: hsl(240 10% 9%);
-  --text-muted: hsl(240 5% 32%);
-  --text-subtle: hsl(240 4% 40%);
-  --border: hsl(240 10% 10% / 0.12);
-  --frost-border: hsl(240 10% 10% / 0.09);
-  --chart-rest: hsl(240 4% 60%);
+/* ─── Tones, light ─────────────────────────────────────────────────── */
+.tone-warm {
+  /* same values as :root; kept so the class is explicit */
+  --shell: #F1F0EE;
+  --background: #F9F8F6;
 }
 
-.tone-slate {
-  --surface-0: hsl(215 12% 93%);
-  --surface-1: hsl(215 14% 97%);
-  --surface-2: hsl(215 12% 90%);
-  --surface-3: hsl(215 11% 85%);
-  --text: hsl(215 25% 12%);
-  --text-muted: hsl(215 14% 34%);
-  --text-subtle: hsl(215 12% 40%);
-  --border: hsl(215 30% 15% / 0.12);
-  --frost-border: hsl(215 30% 15% / 0.09);
+/* Cool: the brief's blue-grey */
+.tone-cool {
+  --shell: #ECEEF1;
+  --background: #F5F6F8;
+  --surface: #FAFBFC;
+  --card: #FCFCFD;
+  --elevated: #FCFCFD;
+  --default: #ECEFF2;
+  --default-hover: #E2E6EA;
+  --border: #E0E3E8;
+  --border-strong: #CDD2D8;
+  --divider: #EAECEF;
+  --foreground: #17191C;
+  --muted-foreground: #5A5F66;
+  --faint: #666B72;
   --chart-rest: hsl(215 8% 62%);
 }
 
-/* ─── Dark: Graphite ───────────────────────────────────────────────── */
+/* Neutral: DEFAULTS palette A (near-white cards instead of pure white) */
+.tone-neutral {
+  --shell: #EFEFEE;
+  --background: #F8F8F7;
+  --surface: #FBFBFA;
+  --card: #FDFDFC;
+  --elevated: #FDFDFC;
+  --default: #EDEFF1;
+  --default-hover: #E3E6E9;
+  --border: #E2E4E6;
+  --border-strong: #D0D3D6;
+  --divider: #ECEDEF;
+  --foreground: #18181A;
+  --muted-foreground: #5C5C5F;
+  --faint: #6B6B6E;
+  --chart-rest: hsl(0 0% 62%);
+}
+
+/* Stone: DEFAULTS palette D, light only (dark falls back to Warm) */
+.tone-stone {
+  --shell: #DEDBD4;
+  --background: #EAE8E3;
+  --surface: #F0EEE9;
+  --card: #F4F2EE;
+  --elevated: #F4F2EE;
+  --default: #E0DDD6;
+  --default-hover: #D6D3CB;
+  --border: #D3D0C8;
+  --border-strong: #BFBBB2;
+  --divider: #E1DED8;
+  --foreground: #1C1B19;
+  --muted-foreground: #54524C;
+  --faint: #605E58;
+  --chart-rest: hsl(40 6% 58%);
+}
+
+/* ─── Dark: Warm (the default dark ladder) ─────────────────────────── */
 .dark {
   color-scheme: dark;
-  --surface-0: hsl(0 0% 10%);
-  --surface-1: hsl(0 0% 13%);
-  --surface-2: hsl(0 0% 17%);
-  --surface-3: hsl(0 0% 22%);
-  --text: hsl(0 0% 94%);
-  --text-muted: hsl(0 0% 68%);
-  --text-subtle: hsl(0 0% 58%);
-  --border: hsl(0 0% 100% / 0.1);
-  --frost-bg: color-mix(in srgb, var(--surface-1) 82%, transparent);
-  --frost-border: hsl(0 0% 100% / 0.08);
-  --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.35), 0 2px 8px hsl(0 0% 0% / 0.2);
-  --shadow-pop: 0 4px 24px hsl(0 0% 0% / 0.5);
+  --shell: #0C0C0C;
+  --background: #121212;
+  --surface: #171717;
+  --card: #1C1C1C;
+  --elevated: #232323;
+  --default: #262626;
+  --default-hover: #2E2E2E;
+  --border: #2C2C2C;
+  --border-strong: #3C3C3C;
+  --divider: #222222;
+  --foreground: #EDEDED;
+  --muted-foreground: #A1A1A1;
+  --faint: #909090;
 
-  --brand: hsl(214 90% 64%);
-  --brand-fg: hsl(0 0% 6%);
-  --brand-text: hsl(214 95% 76%);
+  --scrim: hsl(220 14% 3% / 0.6);
+  --shade: #0C0C0C;
+  --shadow-card: 0 1px 2px hsl(220 14% 3% / 0.35), 0 2px 8px hsl(220 14% 3% / 0.2);
+  --shadow-overlay: 0 8px 24px hsl(220 14% 3% / 0.5), 0 1px 3px hsl(220 14% 3% / 0.35);
+  --shadow-frame: none;
 
-  --warn: hsl(38 62% 66%);
-  --ok: hsl(150 32% 62%);
-  --danger: hsl(0 62% 68%);
-  --ok-fill: hsl(152 50% 48%);
-  --warn-fill: hsl(38 90% 56%);
-  --danger-fill: hsl(0 75% 62%);
+  --brand: #E4E6EA;
+  --brand-fg: #101214;
+  --brand-text: var(--foreground);
+
+  --success: #4E9A73;
+  --warning: #D09A4C;
+  --danger: #D0625C;
+  --info: #6A9BD1;
+  --on-danger: #101214;
 
   --chart-rest: hsl(0 0% 40%);
 
@@ -179,74 +238,119 @@
   --cat-other:      hsl(220 6% 56%);
 }
 
-/* ─── Dark: Slate ──────────────────────────────────────────────────── */
-.dark.tone-carbon {
-  --surface-0: hsl(240 6% 4%);
-  --surface-1: hsl(240 5% 7%);
-  --surface-2: hsl(240 4% 11%);
-  --surface-3: hsl(240 4% 16%);
-  --text: hsl(0 0% 96%);
-  --text-muted: hsl(240 4% 66%);
-  --text-subtle: hsl(240 4% 52%);
-  --border: hsl(0 0% 100% / 0.08);
-  --frost-border: hsl(0 0% 100% / 0.07);
-  --chart-rest: hsl(240 4% 34%);
-}
-
-.dark.tone-slate {
-  --surface-0: hsl(215 14% 10%);
-  --surface-1: hsl(215 14% 13%);
-  --surface-2: hsl(215 13% 17%);
-  --surface-3: hsl(215 12% 22%);
-  --text: hsl(215 20% 94%);
-  --text-muted: hsl(215 12% 68%);
-  --text-subtle: hsl(215 10% 58%);
-  --border: hsl(215 40% 90% / 0.1);
-  --frost-border: hsl(215 40% 90% / 0.08);
+.dark.tone-cool {
+  --shell: #0C0D0F;
+  --background: #101214;
+  --surface: #16191C;
+  --card: #1B1F23;
+  --elevated: #22272C;
+  --default: #262B31;
+  --default-hover: #2E343B;
+  --border: #2B3036;
+  --border-strong: #3B4148;
+  --divider: #20252A;
+  --foreground: #EDEEF0;
+  --muted-foreground: #A1A6AD;
+  --faint: #8F959C;
   --chart-rest: hsl(215 8% 40%);
 }
 
-/* ─── Accents (muted; accent-text passes WCAG AA on the surfaces) ──── */
-/* Blue is the default on :root and .dark. Order matters: light, then .dark.* */
+.dark.tone-neutral {
+  --shell: #0A0A0B;
+  --background: #0F0F10;
+  --surface: #141415;
+  --card: #19191A;
+  --elevated: #202021;
+  --default: #252526;
+  --default-hover: #2D2D2E;
+  --border: #2A2A2B;
+  --border-strong: #3A3A3B;
+  --divider: #202021;
+  --foreground: #EDEDED;
+  --muted-foreground: #A1A1A1;
+  --faint: #909090;
+}
+
+/* ─── Accents. Light first, then .dark.* ───────────────────────────── */
+.accent-neutral {
+  --brand: #2A2E35;
+  --brand-fg: #F5F6F8;
+  --brand-text: var(--foreground);
+}
 .accent-blue {
-  --brand: hsl(214 72% 46%);
-  --brand-fg: hsl(0 0% 100%);
-  --brand-text: hsl(214 75% 36%);
+  --brand: #2D6BE6;
+  --brand-fg: #FCFCFD;
+  --brand-text: #235BC8;
 }
-.accent-green {
-  --brand: hsl(152 55% 34%);
-  --brand-fg: hsl(0 0% 100%);
-  --brand-text: hsl(152 60% 26%);
+.accent-ocean {
+  --brand: #3470AE;
+  --brand-fg: #FCFCFD;
+  --brand-text: #2D6196;
 }
-.accent-amber {
-  --brand: hsl(34 85% 42%);
-  --brand-fg: hsl(0 0% 100%);
-  --brand-text: hsl(30 85% 32%);
+.accent-forest {
+  --brand: #3A7455;
+  --brand-fg: #FCFCFD;
+  --brand-text: #326549;
+}
+.accent-teal {
+  --brand: #267A7A;
+  --brand-fg: #FCFCFD;
+  --brand-text: #226B6B;
+}
+.accent-wine {
+  --brand: #913644;
+  --brand-fg: #FCFCFD;
+  --brand-text: #913644;
+}
+.accent-pink {
+  --brand: #A44E6C;
+  --brand-fg: #FCFCFD;
+  --brand-text: #944560;
 }
 .accent-violet {
-  --brand: hsl(258 55% 54%);
-  --brand-fg: hsl(0 0% 100%);
-  --brand-text: hsl(258 55% 44%);
+  --brand: #6E5EBA;
+  --brand-fg: #FCFCFD;
+  --brand-text: #6050AA;
+}
+.dark.accent-neutral {
+  --brand: #E4E6EA;
+  --brand-fg: #101214;
+  --brand-text: var(--foreground);
 }
 .dark.accent-blue {
-  --brand: hsl(214 90% 64%);
-  --brand-fg: hsl(0 0% 6%);
-  --brand-text: hsl(214 95% 76%);
+  --brand: #6EA0FF;
+  --brand-fg: #101214;
+  --brand-text: #6EA0FF;
 }
-.dark.accent-green {
-  --brand: hsl(152 55% 52%);
-  --brand-fg: hsl(0 0% 6%);
-  --brand-text: hsl(152 60% 68%);
+.dark.accent-ocean {
+  --brand: #5B9BDB;
+  --brand-fg: #0F0F10;
+  --brand-text: #5B9BDB;
 }
-.dark.accent-amber {
-  --brand: hsl(38 92% 58%);
-  --brand-fg: hsl(0 0% 6%);
-  --brand-text: hsl(40 95% 70%);
+.dark.accent-forest {
+  --brand: #54A07A;
+  --brand-fg: #0F0F10;
+  --brand-text: #54A07A;
+}
+.dark.accent-teal {
+  --brand: #44AFAF;
+  --brand-fg: #0F0F10;
+  --brand-text: #44AFAF;
+}
+.dark.accent-wine {
+  --brand: #C25A69;
+  --brand-fg: #0F0F10;
+  --brand-text: #D97987;
+}
+.dark.accent-pink {
+  --brand: #DB86A6;
+  --brand-fg: #0F0F10;
+  --brand-text: #DB86A6;
 }
 .dark.accent-violet {
-  --brand: hsl(258 85% 72%);
-  --brand-fg: hsl(0 0% 6%);
-  --brand-text: hsl(258 90% 82%);
+  --brand: #978ADB;
+  --brand-fg: #0F0F10;
+  --brand-text: #978ADB;
 }
 
 /* ─── Base Styles ─────────────────────────────────────────────────── */
@@ -297,8 +401,12 @@
     box-shadow: var(--shadow-card);
   }
 
+  .shadow-overlay,
   .shadow-pop {
-    box-shadow: var(--shadow-pop);
+    box-shadow: var(--shadow-overlay);
+  }
+  .shadow-frame {
+    box-shadow: var(--shadow-frame);
   }
   .shadow-card {
     box-shadow: var(--shadow-card);
@@ -331,15 +439,24 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-info: var(--info);
+  /* Token ladder */
+  --color-shell: var(--shell);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-default: var(--default);
+  --color-default-hover: var(--default-hover);
+  --color-border-strong: var(--border-strong);
+  --color-divider: var(--divider);
+  --color-faint: var(--faint);
+  --color-scrim: var(--scrim);
+  --color-shade: var(--shade);
 
-  /* New tokens */
+  /* Old names (aliases) */
   --color-surface-0: var(--surface-0);
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
@@ -347,13 +464,25 @@
   --color-text: var(--text);
   --color-text-muted: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
+
+  /* Brand accent */
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-fg);
   --color-brand-text: var(--brand-text);
   --color-brand-soft: var(--brand-soft);
-  --color-warn: var(--warn);
-  --color-ok: var(--ok);
+
+  /* Status, with 12% soft fills */
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-on-danger: var(--on-danger);
+  --color-success-soft: color-mix(in srgb, var(--success) 12%, transparent);
+  --color-warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
+  --color-danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
+  --color-info-soft: color-mix(in srgb, var(--info) 12%, transparent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
   --color-ok-fill: var(--ok-fill);
   --color-warn-fill: var(--warn-fill);
   --color-danger-fill: var(--danger-fill);
@@ -364,6 +493,15 @@
 
   --font-mono: var(--font-mono);
 }
+
+/* ─── z-index scale ───────────────────────────────────────────────── */
+@utility z-sticky { z-index: 10; }
+@utility z-sidebar { z-index: 20; }
+@utility z-header { z-index: 30; }
+@utility z-popover { z-index: 40; }
+@utility z-modal { z-index: 50; }
+@utility z-toast { z-index: 60; }
+@utility z-skip { z-index: 70; }
 
 /* ─── Reduced Motion ──────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
