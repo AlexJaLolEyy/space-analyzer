@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "check:contrast": "node scripts/check-contrast.mjs",
     "tauri": "tauri"
   },
   "dependencies": {
