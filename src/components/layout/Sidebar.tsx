@@ -146,8 +146,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             </div>
                         )}
                         <div className="flex items-center gap-2">
-                            <Button size="sm" variant={changedOnDisk ? "default" : "secondary"} className="flex-1" onClick={() => void rescan()} disabled={refreshing}>
-                                <RefreshCw size={12} className={refreshing ? "animate-spin" : undefined} />
+                            <Button size="sm" variant={changedOnDisk ? "default" : "secondary"} className="flex-1" onClick={() => void rescan()} pending={refreshing} icon={<RefreshCw size={16} />}>
                                 {changedOnDisk ? "Refresh" : "Rescan"}
                             </Button>
                             <DropdownMenu open={menuOpen} onOpenChange={(o) => (o ? setMenuOpen(true) : closeMenu())}>
