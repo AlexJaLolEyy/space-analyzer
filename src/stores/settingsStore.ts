@@ -10,7 +10,6 @@ export type SizeUnit = "windows" | "decimal" | "binary";
 /** What the middle Explore pane draws; the folder tree and the table are always shown. */
 export type ViewMode = "treemap" | "pie" | "bar";
 export type SizeMode = "logical" | "disk";
-export type ChartColors = "ranked" | "category";
 
 /** Resizable columns of the file table (Name takes the remaining width). */
 export type ListColumnKey = "size" | "share" | "items" | "change" | "modified" | "type";
@@ -28,6 +27,7 @@ interface SettingsState {
     theme: Theme;
     baseTone: BaseTone;
     accentColor: AccentColor;
+    /** Kept so saved settings stay valid; nothing reads it any more. */
     reduceTransparency: boolean;
     reduceMotion: boolean;
     /** Windows 11 Mica backdrop on the window chrome. */
@@ -35,7 +35,6 @@ interface SettingsState {
     sizeUnit: SizeUnit;
     /** Show logical size or size on disk (allocated clusters). */
     sizeMode: SizeMode;
-    chartColors: ChartColors;
     defaultViewMode: ViewMode;
     excludedPaths: string[];
     skipElevationPrompt: boolean;
@@ -54,7 +53,6 @@ interface SettingsState {
     setMica: (v: boolean) => void;
     setSizeUnit: (unit: SizeUnit) => void;
     setSizeMode: (mode: SizeMode) => void;
-    setChartColors: (mode: ChartColors) => void;
     setDefaultViewMode: (mode: ViewMode) => void;
     addExcludedPath: (path: string) => void;
     removeExcludedPath: (path: string) => void;
@@ -88,7 +86,6 @@ export const useSettingsStore = create<SettingsState>()(
             mica: false,
             sizeUnit: "windows",
             sizeMode: "logical",
-            chartColors: "ranked",
             defaultViewMode: "treemap",
             excludedPaths: [],
             skipElevationPrompt: false,
@@ -111,7 +108,6 @@ export const useSettingsStore = create<SettingsState>()(
             setMica: (mica) => set({ mica }),
             setSizeUnit: (sizeUnit) => set({ sizeUnit }),
             setSizeMode: (sizeMode) => set({ sizeMode }),
-            setChartColors: (chartColors) => set({ chartColors }),
             setDefaultViewMode: (defaultViewMode) => set({ defaultViewMode }),
             addExcludedPath: (path) => set((state) => ({ excludedPaths: [...state.excludedPaths, path] })),
             removeExcludedPath: (path) => set((state) => ({ excludedPaths: state.excludedPaths.filter((p) => p !== path) })),

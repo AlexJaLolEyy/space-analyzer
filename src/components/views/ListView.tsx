@@ -306,12 +306,12 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
             <div
                 role="row"
                 aria-rowindex={1}
-                className="grid items-center gap-3 pl-6 pr-[30px] h-9 border-b border-border text-meta font-medium text-text-subtle select-none shrink-0"
+                className="grid items-center gap-3 pl-6 pr-[30px] h-8 border-b border-border text-meta font-medium text-text-subtle select-none shrink-0"
                 style={{ gridTemplateColumns: gridTemplate }}
             >
                 {header("name", "Name")}
                 {header("size", "Size", "size")}
-                {header("share", "% of parent", "share")}
+                {header("share", "Share", "share")}
                 {header("count", "Items", "items")}
                 <span role="columnheader" className="relative text-right">
                     Change

@@ -63,14 +63,14 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 /** One settings row: label and description on the left, control on the right. */
-export function SettingRow({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+export function SettingRow({ title, hint, stacked, children }: { title: string; hint?: string; stacked?: boolean; children: ReactNode }) {
     return (
-        <div className="flex items-center justify-between gap-6 py-3 border-b border-border last:border-0">
+        <div className={cn("py-3 border-b border-border last:border-0", stacked ? "flex flex-col gap-3" : "flex items-center justify-between gap-6")}>
             <div className="min-w-0">
                 <p className="text-body font-medium">{title}</p>
                 {hint && <p className="text-meta text-text-muted mt-1 leading-relaxed">{hint}</p>}
             </div>
-            <div className="shrink-0">{children}</div>
+            <div className={stacked ? undefined : "shrink-0"}>{children}</div>
         </div>
     );
 }
@@ -105,14 +105,14 @@ export function TonePicker() {
     const setBaseTone = useSettingsStore((s) => s.setBaseTone);
     const isDark = useIsDark();
     return (
-        <div className="flex flex-wrap gap-3">
+        <div className="grid grid-cols-4 gap-3">
             {TONE_OPTIONS.map((t) => (
                 <button
                     key={t.id}
                     onClick={() => setBaseTone(t.id)}
                     aria-pressed={baseTone === t.id}
                     className={cn(
-                        "w-32 rounded-lg border p-2 text-left transition-colors duration-120",
+                        "flex flex-col justify-start rounded-lg border p-2 text-left transition-colors duration-120",
                         baseTone === t.id ? "border-brand" : "border-border hover:border-text-subtle"
                     )}
                 >
@@ -123,7 +123,7 @@ export function TonePicker() {
                         ))}
                     </div>
                     <span className="text-meta font-medium">{t.label}</span>
-                    {t.hint && <span className="text-meta text-text-muted"> · {t.hint}</span>}
+                    {t.hint && <span className="block text-meta text-text-muted">{t.hint}</span>}
                 </button>
             ))}
         </div>
@@ -223,7 +223,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                 <SettingRow title="Theme">
                                     <ThemePicker />
                                 </SettingRow>
-                                <SettingRow title="Base tone" hint="The neutral colour of surfaces and text.">
+                                <SettingRow stacked title="Base tone" hint="The neutral colour of surfaces and text.">
                                     <TonePicker />
                                 </SettingRow>
                                 <SettingRow title="Accent" hint="Used for selection, progress and primary actions.">
@@ -265,16 +265,6 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         options={[
                                             { value: "logical", label: "Logical" },
                                             { value: "disk", label: "On disk" },
-                                        ]}
-                                    />
-                                </SettingRow>
-                                <SettingRow title="Chart colours" hint="Ranked: biggest items get the first colours. By category: colour follows file type.">
-                                    <SegmentedControl
-                                        value={s.chartColors}
-                                        onChange={s.setChartColors}
-                                        options={[
-                                            { value: "ranked", label: "Ranked" },
-                                            { value: "category", label: "By category" },
                                         ]}
                                     />
                                 </SettingRow>
