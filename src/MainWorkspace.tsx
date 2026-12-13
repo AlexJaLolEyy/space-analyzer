@@ -32,7 +32,7 @@ import type { DriveInfo } from "./types/drive";
 // Dev-only design lab (Ctrl+Shift+L). Tree-shaken from production builds.
 const LabPage = import.meta.env.DEV ? lazy(() => import("./components/dev/lab/LabPage")) : null;
 
-const VIEW_KEYS = ["list", "pie", "bar", "treemap"] as const;
+const VIEW_KEYS = ["treemap", "pie", "bar"] as const;
 
 const OverviewPage = lazy(() => import("./components/pages/OverviewPage").then((m) => ({ default: m.OverviewPage })));
 const TypesPage = lazy(() => import("./components/pages/TypesPage").then((m) => ({ default: m.TypesPage })));

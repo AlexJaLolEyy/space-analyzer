@@ -278,15 +278,14 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         ]}
                                     />
                                 </SettingRow>
-                                <SettingRow title="Default view" hint="What Explore opens with after a scan.">
+                                <SettingRow title="Default view" hint="What the middle pane of Explore shows after a scan.">
                                     <SegmentedControl
                                         value={s.defaultViewMode}
                                         onChange={s.setDefaultViewMode}
                                         options={[
-                                            { value: "list", label: "List" },
+                                            { value: "treemap", label: "Map" },
                                             { value: "pie", label: "Pie" },
                                             { value: "bar", label: "Bar" },
-                                            { value: "treemap", label: "Map" },
                                         ]}
                                     />
                                 </SettingRow>

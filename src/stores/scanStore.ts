@@ -129,7 +129,7 @@ export const useScanStore = create<ScanState>()(
     immer((set) => ({
         scanTree: null,
         currentPath: [],
-        viewMode: "list",
+        viewMode: "treemap",
         sortBy: "size",
         sortOrder: "desc",
         searchQuery: "",

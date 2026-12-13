@@ -7,7 +7,8 @@ export type BaseTone = "warm" | "cool" | "neutral" | "stone";
 export type AccentColor = "neutral" | "blue" | "ocean" | "forest" | "teal" | "wine" | "pink" | "violet";
 /** windows: 1024-based but labelled KB/MB/GB like Explorer. decimal: 1000-based. binary: KiB/MiB/GiB. */
 export type SizeUnit = "windows" | "decimal" | "binary";
-export type ViewMode = "list" | "pie" | "bar" | "treemap";
+/** What the middle Explore pane draws; the folder tree and the table are always shown. */
+export type ViewMode = "treemap" | "pie" | "bar";
 export type SizeMode = "logical" | "disk";
 export type ChartColors = "ranked" | "category";
 
@@ -88,7 +89,7 @@ export const useSettingsStore = create<SettingsState>()(
             sizeUnit: "windows",
             sizeMode: "logical",
             chartColors: "ranked",
-            defaultViewMode: "list",
+            defaultViewMode: "treemap",
             excludedPaths: [],
             skipElevationPrompt: false,
             liveUpdates: true,
@@ -121,7 +122,7 @@ export const useSettingsStore = create<SettingsState>()(
         }),
         {
             name: "space-analyzer-settings",
-            version: 4,
+            version: 5,
             // new fields (listColumnWidths) take their defaults; a stored partial map is filled in on load
             merge: (persisted, current) => {
                 const p = (persisted ?? {}) as Partial<SettingsState>;
@@ -136,6 +137,10 @@ export const useSettingsStore = create<SettingsState>()(
                         s.excludedPaths = [];
                     }
                     if (s.defaultViewMode === "sunburst") s.defaultViewMode = "list";
+                }
+                if (version < 5 && (s.defaultViewMode === "list" || s.defaultViewMode === undefined)) {
+                    // Explore always shows the table now; the middle pane defaults to the treemap
+                    s.defaultViewMode = "treemap";
                 }
                 if (version < 2) {
                     // "binary" used to mean Explorer-style sizes (1024 with KB/MB/GB labels)

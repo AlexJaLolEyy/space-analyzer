@@ -1,4 +1,4 @@
-import { BarChartHorizontal, ChevronLeft, Grid2X2, Home, Info, LayoutList, PieChart, RefreshCw, Search, X } from "lucide-react";
+import { BarChartHorizontal, ChevronLeft, Grid2X2, Home, Info, PanelLeft, PieChart, RefreshCw, Search, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useCachedInvoke } from "../../lib/queryCache";
 import { CATEGORY_LABEL, getCategoryColor, sortCategoriesOtherLast } from "../../lib/colors";
@@ -6,6 +6,7 @@ import { useFormatBytes } from "../../lib/format";
 import { smartRefresh } from "../../lib/refresh";
 import { cn } from "../../lib/utils";
 import { useScanStore } from "../../stores/scanStore";
+import { useUiStore } from "../../stores/uiStore";
 import type { FileCategory } from "../../types/scan";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,14 +15,15 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const VIEW_OPTIONS = [
-    { value: "list" as const, label: <><LayoutList size={16} /> List</>, title: "List view (1)" },
-    { value: "pie" as const, label: <><PieChart size={16} /> Pie</>, title: "Pie view (2)" },
-    { value: "bar" as const, label: <><BarChartHorizontal size={16} /> Bar</>, title: "Bar view (3)" },
-    { value: "treemap" as const, label: <><Grid2X2 size={16} /> Map</>, title: "Treemap view (4)" },
+    { value: "treemap" as const, label: <><Grid2X2 size={16} /> Map</>, title: "Treemap (1)" },
+    { value: "pie" as const, label: <><PieChart size={16} /> Pie</>, title: "Pie chart (2)" },
+    { value: "bar" as const, label: <><BarChartHorizontal size={16} /> Bar</>, title: "Bar chart (3)" },
 ];
 
 interface ExploreToolbarProps {
     folderPath: string;
+    /** Window is under 1280 px: the folder tree sits behind a toggle. */
+    narrow?: boolean;
 }
 
 interface CategoryRow {
@@ -29,7 +31,7 @@ interface CategoryRow {
     size: number;
 }
 
-export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
+export function ExploreToolbar({ folderPath, narrow = false }: ExploreToolbarProps) {
     const fmt = useFormatBytes();
     const [typeOpen, setTypeOpen] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -37,6 +39,8 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
     const setCurrentPath = useScanStore((s) => s.setCurrentPath);
     const viewMode = useScanStore((s) => s.viewMode);
     const setViewMode = useScanStore((s) => s.setViewMode);
+    const treeOpen = useUiStore((s) => s.treeOpen);
+    const setTreeOpen = useUiStore((s) => s.setTreeOpen);
     const searchQuery = useScanStore((s) => s.searchQuery);
     const setSearchQuery = useScanStore((s) => s.setSearchQuery);
     const categoryFilter = useScanStore((s) => s.categoryFilter);
@@ -140,6 +144,21 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
             </div>
 
             <div className="flex items-center gap-3 min-w-0">
+                {narrow && (
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button
+                                size="sm"
+                                variant="secondary"
+                                aria-label="Folder tree"
+                                aria-pressed={treeOpen}
+                                onClick={() => setTreeOpen(!treeOpen)}
+                                icon={<PanelLeft size={16} />}
+                            />
+                        </TooltipTrigger>
+                        <TooltipContent>{treeOpen ? "Hide folder tree" : "Show folder tree"}</TooltipContent>
+                    </Tooltip>
+                )}
                 <SegmentedControl value={viewMode} onChange={setViewMode} options={VIEW_OPTIONS} />
                 <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border focus-within:border-brand w-72 shrink-0">
                     <Search size={16} className="text-text-subtle shrink-0" />
