@@ -9,7 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import { Stat } from "../ui/Stat";
-import { ScanBackdrop } from "./ScanBackdrop";
 
 interface ScanProgressProps {
     progress: ProgressType | null;
@@ -64,7 +63,6 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
             exit="exit"
             className="relative flex-1 flex items-center justify-center p-8"
         >
-            <ScanBackdrop pct={known || building ? (building ? 100 : pct) : null} />
             <div className="relative w-full max-w-2xl surface-card rounded-lg p-6 flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -82,7 +80,7 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                             {known ? `${Math.floor(pct)}%` : building ? "100%" : "—"}
                         </span>
                         <span className="text-meta text-text-muted" aria-live="polite">
-                            {building ? "Finishing up…" : progress ? "Reading…" : "Starting…"}
+                            {building ? "Finishing up…" : known ? "Reading…" : progress ? "Counting files…" : "Starting…"}
                         </span>
                     </div>
                     <div
@@ -93,16 +91,10 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                         aria-valuemax={100}
                         aria-valuenow={known || building ? (building ? 100 : Math.floor(pct)) : undefined}
                     >
-                        {known || building ? (
+                        {(known || building) && (
                             <div
-                                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-200 ease-[var(--ease-out)]"
                                 style={{ width: `${building ? 100 : pct}%` }}
-                            />
-                        ) : (
-                            <motion.div
-                                className="absolute inset-y-0 w-1/3 rounded-full bg-brand"
-                                animate={{ left: ["-33%", "100%"] }}
-                                transition={{ repeat: Infinity, duration: 1.4, ease: "linear" }}
                             />
                         )}
                     </div>
