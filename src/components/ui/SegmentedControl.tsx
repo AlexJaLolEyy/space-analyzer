@@ -32,7 +32,7 @@ export function SegmentedControl<T extends string>({ value, onChange, options, s
                     title={o.title}
                     className={cn(
                         "gap-1.5 !rounded-[5px] font-medium text-text-muted hover:bg-transparent hover:text-text",
-                        "data-[state=on]:bg-surface-1 data-[state=on]:text-text data-[state=on]:shadow-sm",
+                        "data-[state=on]:bg-card data-[state=on]:border data-[state=on]:border-border data-[state=on]:text-text",
                         size === "sm" ? "h-6 min-w-0 px-2 text-xs" : "h-7 min-w-0 px-2.5 text-sm"
                     )}
                 >

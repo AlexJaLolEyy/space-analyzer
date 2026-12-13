@@ -177,7 +177,7 @@ export function CleanupPage() {
                                 </div>
                             </div>
                             {c.action === "list" && open === c.id && (
-                                <div className="border-t border-border">
+                                <div className="border-t border-divider">
                                     <div className="max-h-64 overflow-y-auto">
                                         {c.items.map((i) => (
                                             <label key={i.path} className="flex items-center gap-3 px-4 h-9 text-sm hover:bg-surface-2 cursor-pointer">

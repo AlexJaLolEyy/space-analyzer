@@ -239,7 +239,7 @@ export function DuplicatesPage() {
                                     }}
                                 >
                                     <div className="surface-card overflow-hidden">
-                                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border gap-3">
+                                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-divider gap-3">
                                             <div className="min-w-0">
                                                 <p className="text-sm font-medium tabular-nums">
                                                     {fmt(group.size)} each
