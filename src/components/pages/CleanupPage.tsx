@@ -212,7 +212,7 @@ export function CleanupPage() {
                 message={confirm ? `${fmt(confirm.size)} will be removed permanently.${confirm.note ? `\n\n${confirm.note}` : ""}` : ""}
                 confirmLabel="Clean"
                 variant="warning"
-                isLoading={busy === confirm?.id}
+                pending={busy === confirm?.id}
                 onConfirm={() => confirm && void clean(confirm)}
                 onCancel={() => setConfirm(null)}
             />
@@ -222,7 +222,7 @@ export function CleanupPage() {
                 message={`${fmt(safeTotal)} across ${safeOnes.length} categories will be removed permanently. This cannot be undone.`}
                 confirmLabel="Clean all"
                 variant="warning"
-                isLoading={busy !== null}
+                pending={busy !== null}
                 onConfirm={() => void cleanAllSafe()}
                 onCancel={() => setConfirmAllSafe(false)}
             />

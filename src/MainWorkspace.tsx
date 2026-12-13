@@ -458,7 +458,7 @@ export function MainWorkspace() {
                 confirmLabel="Run Elevated"
                 cancelLabel="Continue Standard"
                 variant="info"
-                isLoading={elevateLoading}
+                pending={elevateLoading}
                 checkbox={{ label: "Don't ask again", checked: dontAskAgain, onChange: setDontAskAgain }}
                 onConfirm={async () => {
                     try {
