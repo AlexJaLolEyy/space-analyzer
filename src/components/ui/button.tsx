@@ -73,7 +73,7 @@ function Button({
         children
       ) : (
         <>
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : icon}
+          {pending ? <Loader2 className="animate-spin spin-always" aria-hidden /> : icon}
           {children}
         </>
       )}
