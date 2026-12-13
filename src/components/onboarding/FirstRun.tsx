@@ -46,7 +46,7 @@ export function FirstRun() {
                 aria-describedby={undefined}
                 onEscapeKeyDown={(e) => e.preventDefault()}
                 onInteractOutside={(e) => e.preventDefault()}
-                className="surface-card shadow-pop w-full max-w-lg sm:max-w-lg p-8"
+                className="surface-overlay rounded-xl w-full max-w-lg sm:max-w-lg p-8"
             >
                 <DialogTitle className="sr-only">Welcome to Space Analyzer</DialogTitle>
                 <div className="flex items-center justify-between mb-6">

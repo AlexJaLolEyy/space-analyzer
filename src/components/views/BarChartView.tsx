@@ -149,7 +149,7 @@ export function BarChartView({ node }: BarChartViewProps) {
 
             <div
                 ref={tooltipRef}
-                className="fixed pointer-events-none z-50 frost shadow-pop p-3 rounded-lg border-border/50 text-sm max-w-64"
+                className="fixed pointer-events-none z-50 surface-overlay p-3 rounded-lg text-sm max-w-64"
                 style={{ visibility: "hidden", left: 0, top: 0 }}
             >
                 <p ref={nameRef} className="font-semibold truncate text-text" />

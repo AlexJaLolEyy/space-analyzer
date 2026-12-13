@@ -63,7 +63,7 @@ export function SelectionActionBar() {
     };
     return (
         <>
-            <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-popover/95 backdrop-blur-md shadow-xl">
+            <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-2.5 rounded-xl surface-overlay">
                 <span className="text-sm font-medium text-foreground pr-2 border-r border-border">
                     {selectedPaths.length} selected
                 </span>

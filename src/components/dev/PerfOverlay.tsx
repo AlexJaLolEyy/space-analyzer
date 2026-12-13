@@ -46,7 +46,7 @@ export function PerfOverlay({ open, onClose }: { open: boolean; onClose: () => v
     const ipcRows = Object.entries(snap.ipc).sort((a, b) => b[1].avg - a[1].avg);
 
     return (
-        <div className="fixed bottom-3 right-3 z-[200] w-[min(420px,calc(100vw-24px))] surface-card shadow-pop text-xs flex flex-col max-h-[min(70vh,520px)]">
+        <div className="fixed bottom-3 right-3 z-[200] w-[min(420px,calc(100vw-24px))] surface-overlay text-xs flex flex-col max-h-[min(70vh,520px)]">
             <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border shrink-0">
                 <span className="font-semibold text-text text-sm">Performance</span>
                 <div className="flex items-center gap-1">
