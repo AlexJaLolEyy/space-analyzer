@@ -97,50 +97,45 @@ export function ExploreToolbar({ folderPath, narrow = false }: ExploreToolbarPro
     };
 
     return (
-        <div className="bg-surface border-0 border-b border-border shrink-0 flex flex-col gap-2 px-3 py-2 z-10">
-            <div className="flex items-center gap-3 min-w-0">
-                <div ref={crumbRef} className="flex items-center gap-1 text-body text-text-muted overflow-hidden flex-1 min-w-0">
-                    {canGoBack && (
-                        <button
-                            onClick={() => setCurrentPath(currentPath.slice(0, -1))}
-                            className="p-1 rounded-md hover:bg-surface-2 text-text-muted hover:text-text transition-colors duration-120 shrink-0"
-                            title="Go up (Esc, Ctrl+Backspace)"
-                        >
-                            <ChevronLeft size={16} />
-                        </button>
-                    )}
+        <div className="bg-surface border-0 border-b border-border shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 z-10">
+            <div ref={crumbRef} className="flex items-center gap-1 text-body text-text-muted overflow-hidden flex-1 basis-60 min-w-48">
+                {canGoBack && (
                     <button
-                        onClick={() => setCurrentPath([currentPath[0]])}
-                        className="p-1 rounded-md hover:bg-surface-2 hover:text-text transition-colors duration-120 shrink-0"
-                        title="Go to root"
+                        onClick={() => setCurrentPath(currentPath.slice(0, -1))}
+                        className="p-1 rounded-md hover:bg-surface-2 text-text-muted hover:text-text transition-colors duration-120 shrink-0"
+                        title="Go up (Esc, Ctrl+Backspace)"
                     >
-                        <Home size={16} />
+                        <ChevronLeft size={16} />
                     </button>
-                    {segments.map((_, i) => {
-                        const targetIndex = i + 1;
-                        if (i < hidden) {
-                            if (i > 0) return null;
-                            return (
-                                <CollapsedSegments
-                                    key="bc-collapsed"
-                                    paths={Array.from({ length: hidden }, (_, k) => currentPath.slice(0, k + 2))}
-                                    onNavigate={setCurrentPath}
-                                />
-                            );
-                        }
+                )}
+                <button
+                    onClick={() => setCurrentPath([currentPath[0]])}
+                    className="p-1 rounded-md hover:bg-surface-2 hover:text-text transition-colors duration-120 shrink-0"
+                    title="Go to root"
+                >
+                    <Home size={16} />
+                </button>
+                {segments.map((_, i) => {
+                    const targetIndex = i + 1;
+                    if (i < hidden) {
+                        if (i > 0) return null;
                         return (
-                            <BreadcrumbSegment
-                                key={`bc-${i}`}
-                                path={currentPath.slice(0, targetIndex + 1)}
-                                isLast={targetIndex === currentPath.length - 1}
+                            <CollapsedSegments
+                                key="bc-collapsed"
+                                paths={Array.from({ length: hidden }, (_, k) => currentPath.slice(0, k + 2))}
                                 onNavigate={setCurrentPath}
                             />
                         );
-                    })}
-                </div>
-                <Button size="sm" variant="secondary" onClick={() => void rescan()} pending={busy} icon={<RefreshCw size={16} />}>
-                    Rescan
-                </Button>
+                    }
+                    return (
+                        <BreadcrumbSegment
+                            key={`bc-${i}`}
+                            path={currentPath.slice(0, targetIndex + 1)}
+                            isLast={targetIndex === currentPath.length - 1}
+                            onNavigate={setCurrentPath}
+                        />
+                    );
+                })}
             </div>
 
             <div className="flex items-center gap-3 min-w-0">
@@ -160,7 +155,7 @@ export function ExploreToolbar({ folderPath, narrow = false }: ExploreToolbarPro
                     </Tooltip>
                 )}
                 <SegmentedControl value={viewMode} onChange={setViewMode} options={VIEW_OPTIONS} />
-                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border focus-within:border-brand w-72 shrink-0">
+                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border focus-within:border-brand w-60 shrink-0">
                     <Search size={16} className="text-text-subtle shrink-0" />
                     <input
                         type="text"
@@ -230,6 +225,9 @@ export function ExploreToolbar({ folderPath, narrow = false }: ExploreToolbarPro
                         {extFilter ? `.${extFilter}` : "(no extension)"} <X size={16} />
                     </button>
                 )}
+                <Button size="sm" variant="secondary" onClick={() => void rescan()} pending={busy} icon={<RefreshCw size={16} />}>
+                    Rescan
+                </Button>
             </div>
         </div>
     );
