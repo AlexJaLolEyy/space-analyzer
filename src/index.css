@@ -67,31 +67,44 @@
   --warn-fill: var(--warning);
   --danger-fill: var(--danger);
 
-  /* ─── Charts: ranked ramp from the accent, plus a gray for grouped items */
-  --chart-1: color-mix(in oklab, var(--brand) 100%, var(--default-hover));
-  --chart-2: color-mix(in oklab, var(--brand) 86%, var(--default-hover));
-  --chart-3: color-mix(in oklab, var(--brand) 74%, var(--default-hover));
-  --chart-4: color-mix(in oklab, var(--brand) 63%, var(--default-hover));
-  --chart-5: color-mix(in oklab, var(--brand) 53%, var(--default-hover));
-  --chart-6: color-mix(in oklab, var(--brand) 44%, var(--default-hover));
-  --chart-7: color-mix(in oklab, var(--brand) 36%, var(--default-hover));
-  --chart-8: color-mix(in oklab, var(--brand) 29%, var(--default-hover));
+  /* ─── Data colours: 8 slots, independent of the accent ────────────
+     Hues follow the plan (within 10 degrees); L and C are tuned per slot because
+     equal L and C cannot reach dE 0.08 under deuteranopia. Light stays <= L .61 so
+     every slot clears 3:1 even on Stone. check-contrast.mjs asserts both. */
+  --data-video:    oklch(0.61 0.150 310);
+  --data-image:    oklch(0.60 0.090 160);
+  --data-audio:    oklch(0.51 0.108 70);
+  --data-archive:  oklch(0.61 0.125 85);
+  --data-document: oklch(0.46 0.143 259);
+  --data-code:     oklch(0.53 0.092 210);
+  --data-system:   oklch(0.46 0.070 17);
+  --data-other:    oklch(0.60 0.01 250);
+
+  /* Ranked ramp (largest first) walks the slots, so charts never depend on --brand. */
+  --chart-1: var(--data-document);
+  --chart-2: var(--data-image);
+  --chart-3: var(--data-audio);
+  --chart-4: var(--data-video);
+  --chart-5: var(--data-code);
+  --chart-6: var(--data-archive);
+  --chart-7: var(--data-system);
+  --chart-8: var(--data-other);
   --chart-rest: hsl(40 4% 60%);
 
-  /* ─── File categories: low saturation (replaced in T16) ───────── */
-  --cat-video:      hsl(275 30% 52%);
-  --cat-image:      hsl(155 28% 42%);
-  --cat-audio:      hsl(28 40% 50%);
-  --cat-document:   hsl(212 36% 50%);
-  --cat-archive:    hsl(42 38% 46%);
-  --cat-code:       hsl(185 30% 40%);
-  --cat-system:     hsl(0 30% 52%);
-  --cat-executable: hsl(335 28% 52%);
-  --cat-database:   hsl(20 30% 44%);
-  --cat-font:       hsl(250 26% 58%);
-  --cat-game:       hsl(120 26% 46%);
-  --cat-diskimage:  hsl(200 30% 46%);
-  --cat-other:      hsl(220 6% 56%);
+  /* ─── File categories map onto the slots (labels and icons stay distinct) */
+  --cat-video:      var(--data-video);
+  --cat-image:      var(--data-image);
+  --cat-audio:      var(--data-audio);
+  --cat-document:   var(--data-document);
+  --cat-archive:    var(--data-archive);
+  --cat-code:       var(--data-code);
+  --cat-system:     var(--data-system);
+  --cat-executable: var(--data-system);
+  --cat-database:   var(--data-code);
+  --cat-font:       var(--data-document);
+  --cat-game:       var(--data-other);
+  --cat-diskimage:  var(--data-archive);
+  --cat-other:      var(--data-other);
 
   /* ─── Shape and motion ────────────────────────────────────────── */
   --radius: 8px;
@@ -225,19 +238,14 @@
 
   --chart-rest: hsl(0 0% 40%);
 
-  --cat-video:      hsl(275 30% 66%);
-  --cat-image:      hsl(155 26% 56%);
-  --cat-audio:      hsl(28 42% 62%);
-  --cat-document:   hsl(212 40% 64%);
-  --cat-archive:    hsl(42 40% 60%);
-  --cat-code:       hsl(185 30% 56%);
-  --cat-system:     hsl(0 34% 66%);
-  --cat-executable: hsl(335 30% 66%);
-  --cat-database:   hsl(20 32% 58%);
-  --cat-font:       hsl(250 30% 72%);
-  --cat-game:       hsl(120 26% 60%);
-  --cat-diskimage:  hsl(200 32% 62%);
-  --cat-other:      hsl(220 6% 56%);
+  --data-video:    oklch(0.62 0.109 318);
+  --data-image:    oklch(0.75 0.080 160);
+  --data-audio:    oklch(0.71 0.150 70);
+  --data-archive:  oklch(0.84 0.150 91);
+  --data-document: oklch(0.74 0.140 241);
+  --data-code:     oklch(0.84 0.137 210);
+  --data-system:   oklch(0.62 0.101 32);
+  --data-other:    oklch(0.72 0.01 250);
 }
 
 .dark.tone-cool {
