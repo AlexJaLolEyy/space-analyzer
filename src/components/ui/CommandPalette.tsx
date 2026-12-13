@@ -1,4 +1,4 @@
-import { Command } from "cmdk";
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useEffect, useState } from "react";
 import {
     BarChart3,
@@ -11,7 +11,6 @@ import {
     Moon,
     PieChart,
     RotateCcw,
-    Search,
     Sun,
 } from "lucide-react";
 import { useScanStore } from "../../stores/scanStore";
@@ -27,9 +26,6 @@ export interface CommandPaletteProps {
     onBrowse: () => void;
     onNewScan: () => void;
 }
-
-const ITEM = "flex items-center gap-2 rounded-md px-2 py-2 text-sm cursor-pointer aria-selected:bg-surface-2 data-[disabled=true]:opacity-40";
-const GROUP = "text-[11px] font-semibold text-text-subtle px-2 py-1.5";
 
 export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch, onBrowse, onNewScan }: CommandPaletteProps) {
     const { theme, setTheme } = useTheme();
@@ -54,20 +50,6 @@ export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch
         return () => window.removeEventListener("keydown", onKey);
     }, [open, onOpenChange]);
 
-    useEffect(() => {
-        if (!open) return;
-        const onEsc = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
-                e.preventDefault();
-                onOpenChange(false);
-            }
-        };
-        window.addEventListener("keydown", onEsc);
-        return () => window.removeEventListener("keydown", onEsc);
-    }, [open, onOpenChange]);
-
-    if (!open) return null;
-
     const run = (fn: () => void) => {
         fn();
         onOpenChange(false);
@@ -79,86 +61,73 @@ export function CommandPalette({ open, onOpenChange, onOpenExport, onFocusSearch
         });
 
     return (
-        <div
-            className="fixed inset-0 z-[100] flex items-start justify-center pt-[12vh] px-4 bg-surface-0/70 backdrop-blur-sm"
-            onClick={(e) => {
-                if (e.target === e.currentTarget) onOpenChange(false);
-            }}
+        <CommandDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title="Command palette"
+            description="Search for a page, view or action"
+            showCloseButton={false}
+            className="top-[14vh] translate-y-0 max-w-lg sm:max-w-lg"
         >
-            <Command
-                className="w-full max-w-lg rounded-xl frost shadow-pop text-text overflow-hidden"
-                label="Command palette"
-                shouldFilter
-            >
-                <div className="flex items-center gap-2 border-b border-border px-3">
-                    <Search size={16} className="text-text-subtle shrink-0" />
-                    <Command.Input
-                        value={search}
-                        onValueChange={setSearch}
-                        placeholder="Search commands…"
-                        className="flex-1 py-3 text-sm bg-transparent outline-none placeholder:text-text-subtle"
-                    />
-                    <kbd className="hidden sm:inline text-[10px] text-text-muted border border-border rounded px-1.5 py-0.5">Esc</kbd>
-                </div>
-                <Command.List className="max-h-72 overflow-y-auto p-2">
-                    <Command.Empty className="py-6 text-center text-sm text-text-muted">No matches.</Command.Empty>
+            <CommandInput value={search} onValueChange={setSearch} placeholder="Search commands…" aria-label="Search commands" />
+            <CommandList className="max-h-72">
+                    <CommandEmpty className="text-text-muted">No matches.</CommandEmpty>
 
-                    <Command.Group heading="Pages" className={GROUP}>
+                    <CommandGroup heading="Pages">
                         {NAV_ITEMS.map((item, i) => {
                             const Icon = item.icon;
                             return (
-                                <Command.Item key={item.id} disabled={!scanTree} onSelect={() => run(() => setPage(item.id))} className={ITEM}>
+                                <CommandItem key={item.id} disabled={!scanTree} onSelect={() => run(() => setPage(item.id))}>
                                     <Icon size={14} /> {item.label}
                                     <span className="ml-auto text-[11px] text-text-subtle">Ctrl+{i + 1}</span>
-                                </Command.Item>
+                                </CommandItem>
                             );
                         })}
-                    </Command.Group>
+                    </CommandGroup>
 
-                    <Command.Group heading="Explore views" className={GROUP}>
-                        <Command.Item disabled={!scanTree} onSelect={() => showView("list")} className={ITEM}>
+                    <CommandGroup heading="Explore views">
+                        <CommandItem disabled={!scanTree} onSelect={() => showView("list")}>
                             <List size={14} /> List view {viewMode === "list" && "· current"}
-                        </Command.Item>
-                        <Command.Item disabled={!scanTree} onSelect={() => showView("treemap")} className={ITEM}>
+                        </CommandItem>
+                        <CommandItem disabled={!scanTree} onSelect={() => showView("treemap")}>
                             <Grid2X2 size={14} /> Treemap {viewMode === "treemap" && "· current"}
-                        </Command.Item>
-                        <Command.Item disabled={!scanTree} onSelect={() => showView("pie")} className={ITEM}>
+                        </CommandItem>
+                        <CommandItem disabled={!scanTree} onSelect={() => showView("pie")}>
                             <PieChart size={14} /> Pie chart {viewMode === "pie" && "· current"}
-                        </Command.Item>
-                        <Command.Item disabled={!scanTree} onSelect={() => showView("bar")} className={ITEM}>
+                        </CommandItem>
+                        <CommandItem disabled={!scanTree} onSelect={() => showView("bar")}>
                             <BarChart3 size={14} /> Bar chart {viewMode === "bar" && "· current"}
-                        </Command.Item>
-                        <Command.Item disabled={!scanTree} onSelect={() => run(onFocusSearch)} className={ITEM}>
+                        </CommandItem>
+                        <CommandItem disabled={!scanTree} onSelect={() => run(onFocusSearch)}>
                             <Keyboard size={14} /> Focus search
-                        </Command.Item>
-                    </Command.Group>
+                        </CommandItem>
+                    </CommandGroup>
 
-                    <Command.Group heading="Actions" className={GROUP}>
-                        <Command.Item disabled={!scanTree} onSelect={() => run(onOpenExport)} className={ITEM}>
+                    <CommandGroup heading="Actions">
+                        <CommandItem disabled={!scanTree} onSelect={() => run(onOpenExport)}>
                             <Download size={14} /> Export scan…
-                        </Command.Item>
-                        <Command.Item onSelect={() => run(onBrowse)} className={ITEM}>
+                        </CommandItem>
+                        <CommandItem onSelect={() => run(onBrowse)}>
                             <FolderOpen size={14} /> Scan another folder…
-                        </Command.Item>
-                        <Command.Item disabled={!scanTree} onSelect={() => run(onNewScan)} className={ITEM}>
+                        </CommandItem>
+                        <CommandItem disabled={!scanTree} onSelect={() => run(onNewScan)}>
                             <RotateCcw size={14} /> Back to drives
-                        </Command.Item>
-                    </Command.Group>
+                        </CommandItem>
+                    </CommandGroup>
 
-                    <Command.Group heading="Appearance" className={GROUP}>
-                        <Command.Item onSelect={() => run(() => setTheme("light"))} className={ITEM}>
+                    <CommandGroup heading="Appearance">
+                        <CommandItem onSelect={() => run(() => setTheme("light"))}>
                             <Sun size={14} /> Light theme {theme === "light" && "· on"}
-                        </Command.Item>
-                        <Command.Item onSelect={() => run(() => setTheme("dark"))} className={ITEM}>
+                        </CommandItem>
+                        <CommandItem onSelect={() => run(() => setTheme("dark"))}>
                             <Moon size={14} /> Dark theme {theme === "dark" && "· on"}
-                        </Command.Item>
-                        <Command.Item onSelect={() => run(() => setTheme("system"))} className={ITEM}>
+                        </CommandItem>
+                        <CommandItem onSelect={() => run(() => setTheme("system"))}>
                             <Monitor size={14} /> System theme {theme === "system" && "· on"}
-                        </Command.Item>
-                    </Command.Group>
-                </Command.List>
-                <div className="border-t border-border px-3 py-2 text-[11px] text-text-subtle">Ctrl+K to toggle · Enter runs · Esc closes</div>
-            </Command>
-        </div>
+                        </CommandItem>
+                    </CommandGroup>
+                </CommandList>
+            <div className="border-t border-border px-3 py-2 text-[11px] text-text-subtle">Ctrl+K to toggle · Enter runs · Esc closes</div>
+        </CommandDialog>
     );
 }
