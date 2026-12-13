@@ -14,8 +14,8 @@ type ThemeProviderState = {
 
 const ThemeProviderContext = createContext<ThemeProviderState | undefined>(undefined)
 
-const TONES = ["graphite", "slate", "carbon"] as const
-const ACCENTS = ["blue", "green", "amber", "violet"] as const
+export const TONES = ["warm", "cool", "neutral", "stone"] as const
+export const ACCENTS = ["neutral", "blue", "ocean", "forest", "teal", "wine", "pink", "violet"] as const
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
     const theme = useSettingsStore((s) => s.theme)
