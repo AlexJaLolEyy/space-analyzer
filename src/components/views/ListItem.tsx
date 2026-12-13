@@ -89,7 +89,7 @@ export const ListItem = memo(function ListItem({
                         </span>
                     )}
                     <span className="truncate">{node.name}</span>
-                    {extBadge && <span className="mono text-caption text-text-subtle shrink-0">{extBadge}</span>}
+                    {extBadge && <span className="mono text-caption text-text-muted shrink-0">{extBadge}</span>}
                 </p>
             </div>
 

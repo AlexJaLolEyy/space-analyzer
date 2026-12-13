@@ -82,7 +82,7 @@ export function SelectionActionBar() {
                     type="button"
                     disabled={deletable.length === 0}
                     onClick={confirmBatchDelete}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive/15 hover:bg-destructive/25 text-destructive text-body font-medium transition-colors disabled:opacity-40"
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-danger/10 hover:bg-danger/20 text-danger text-body font-medium transition-colors disabled:opacity-40"
                 >
                     <Trash2 size={16} /> Delete
                 </button>
