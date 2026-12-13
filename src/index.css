@@ -42,12 +42,9 @@
   --text-muted: var(--muted-foreground);
   --text-subtle: var(--faint);
 
-  /* ─── Overlay, shadows, frost (frost and shadow-card go in T2) ── */
+  /* ─── Overlay and shadows ─────────────────────────────────────── */
   --scrim: hsl(220 12% 8% / 0.45);
   --shade: #0C0D0F;
-  --frost-bg: color-mix(in srgb, var(--card) 86%, transparent);
-  --frost-border: var(--border);
-  --shadow-card: 0 1px 2px hsl(220 14% 8% / 0.06), 0 2px 8px hsl(220 14% 8% / 0.04);
   --shadow-overlay: 0 8px 24px hsl(220 14% 8% / 0.14), 0 1px 3px hsl(220 14% 8% / 0.08);
   --shadow-frame: 0 0 0 1px var(--border);
   --shadow-pop: var(--shadow-overlay);
@@ -207,7 +204,6 @@
 
   --scrim: hsl(220 14% 3% / 0.6);
   --shade: #0C0C0C;
-  --shadow-card: 0 1px 2px hsl(220 14% 3% / 0.35), 0 2px 8px hsl(220 14% 3% / 0.2);
   --shadow-overlay: 0 8px 24px hsl(220 14% 3% / 0.5), 0 1px 3px hsl(220 14% 3% / 0.35);
   --shadow-frame: none;
 
@@ -380,25 +376,18 @@
 
 /* ─── Component Styles ────────────────────────────────────────────── */
 @layer components {
-  /* Frost: translucent chrome only (sidebar, title bar, sticky toolbars, popovers, modals) */
-  .frost {
-    background: var(--frost-bg);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
-    border: 1px solid var(--frost-border);
-  }
-  .reduce-transparency .frost {
-    background: var(--surface-1);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+  /* Resting card: fill and hairline border, no shadow */
+  .surface-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
   }
 
-  /* Solid card surface: hairline border plus one soft shadow */
-  .surface-card {
-    background: var(--surface-1);
+  /* Floating layer: tooltip, popover, menu, palette, toast, selection bar */
+  .surface-overlay {
+    background: var(--elevated);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-card);
+    box-shadow: var(--shadow-overlay);
   }
 
   .shadow-overlay,
@@ -407,9 +396,6 @@
   }
   .shadow-frame {
     box-shadow: var(--shadow-frame);
-  }
-  .shadow-card {
-    box-shadow: var(--shadow-card);
   }
 
   /* No scrollbars but still scrollable */
