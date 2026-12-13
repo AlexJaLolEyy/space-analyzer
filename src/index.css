@@ -50,6 +50,9 @@
   --shadow-pop: var(--shadow-overlay);
 
   /* ─── Accent: neutral (default), light ─────────────────────────── */
+  /* Size bar behind the size text in the file table */
+  --size-ramp: hsl(215 25% 85%);
+
   --brand: #2A2E35;
   --brand-fg: #F5F6F8;
   --brand-text: var(--foreground);
@@ -227,6 +230,7 @@
 /* ─── Dark: Warm (the default dark ladder) ─────────────────────────── */
 .dark {
   color-scheme: dark;
+  --size-ramp: hsl(215 20% 28%);
   --shell: #0C0C0C;
   --background: #121212;
   --surface: #171717;
@@ -442,6 +446,21 @@
   }
   .shadow-frame {
     box-shadow: var(--shadow-frame);
+  }
+
+  /* Slim 6 px scrollbar for long lists */
+  .scrollbar-slim {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--foreground) 15%, transparent) transparent;
+    overscroll-behavior: contain;
+  }
+  .scrollbar-slim::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-slim::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--foreground) 15%, transparent);
+    border-radius: 3px;
   }
 
   /* No scrollbars but still scrollable */
