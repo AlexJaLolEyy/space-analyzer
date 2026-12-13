@@ -2,12 +2,10 @@ import { invoke } from "../../lib/ipc";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { Download, Trash2, X } from "lucide-react";
-import { useState } from "react";
 import { findNodeByAbsolutePath, useScanStore } from "../../stores/scanStore";
 import { scheduleDeferredDeleteMany } from "../../lib/deferredDelete";
 import { useToastStore } from "../../stores/toastStore";
 import type { ScanNode } from "../../types/scan";
-import { ConfirmModal } from "./ConfirmModal";
 
 export function SelectionActionBar() {
     const scanTree = useScanStore((s) => s.scanTree);
@@ -15,7 +13,6 @@ export function SelectionActionBar() {
     const clearSelection = useScanStore((s) => s.clearSelection);
     const addToast = useToastStore((s) => s.addToast);
 
-    const [deleteOpen, setDeleteOpen] = useState(false);
 
     if (!scanTree || selectedPaths.length === 0) return null;
 
@@ -58,7 +55,6 @@ export function SelectionActionBar() {
 
     const confirmBatchDelete = () => {
         if (deletable.length === 0) return;
-        setDeleteOpen(false);
         scheduleDeferredDeleteMany(deletable, { permanent: false });
     };
     return (
@@ -85,7 +81,7 @@ export function SelectionActionBar() {
                 <button
                     type="button"
                     disabled={deletable.length === 0}
-                    onClick={() => setDeleteOpen(true)}
+                    onClick={confirmBatchDelete}
                     className="flex items-center gap-2 px-3 py-2 rounded-lg bg-destructive/15 hover:bg-destructive/25 text-destructive text-body font-medium transition-colors disabled:opacity-40"
                 >
                     <Trash2 size={14} /> Delete
@@ -99,17 +95,6 @@ export function SelectionActionBar() {
                     <X size={16} />
                 </button>
             </div>
-
-            <ConfirmModal
-                isOpen={deleteOpen}
-                title="Move selected to Recycle Bin?"
-                message={`Move ${deletable.length} item(s) to the Recycle Bin?`}
-                confirmLabel="Move to Bin"
-                variant="warning"
-                isLoading={false}
-                onConfirm={confirmBatchDelete}
-                onCancel={() => setDeleteOpen(false)}
-            />
         </>
     );
 }
