@@ -8,6 +8,9 @@ import { filterActive, isSyntheticNode } from "../../lib/typeFilter";
 import { useScanStore } from "../../stores/scanStore";
 import type { ScanNode } from "../../types/scan";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorState } from "../ui/ErrorState";
+import { Reveal } from "../ui/Reveal";
+import { errorMessage } from "../../lib/errors";
 
 interface TreemapViewProps {
     node: ScanNode;
@@ -16,6 +19,24 @@ interface TreemapViewProps {
 type RNode = HierarchyRectangularNode<ScanNode>;
 
 const HEADER_H = 17;
+
+/** Six static blocks in a squarified arrangement, same box as the canvas. */
+function TreemapSkeleton() {
+    return (
+        <div className="flex-1 min-h-0 p-4" aria-busy="true">
+            <div className="h-full min-h-[200px] grid grid-cols-[3fr_2fr] grid-rows-[3fr_2fr] gap-px">
+                <Skeleton className="row-span-2 rounded-sm" />
+                <Skeleton className="rounded-sm" />
+                <div className="grid grid-cols-2 grid-rows-2 gap-px">
+                    <Skeleton className="rounded-sm" />
+                    <Skeleton className="rounded-sm" />
+                    <Skeleton className="rounded-sm" />
+                    <Skeleton className="rounded-sm" />
+                </div>
+            </div>
+        </div>
+    );
+}
 
 function TreemapTooltip({
     hover,
@@ -93,6 +114,8 @@ export function TreemapView({ node }: TreemapViewProps) {
     const currentPath = useScanStore((s) => s.currentPath);
 
     const [data, setData] = useState<ScanNode | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [retryTick, setRetryTick] = useState(0);
     const [size, setSize] = useState({ w: 0, h: 0 });
     const [hover, setHover] = useState<RNode | null>(null);
     const [pointerNav, setPointerNav] = useState(false);
@@ -102,7 +125,12 @@ export function TreemapView({ node }: TreemapViewProps) {
 
     useEffect(() => {
         const seq = ++seqRef.current;
-        invoke<ScanNode>("get_treemap", {
+        setLoadError(null);
+        (async () => {
+            if (import.meta.env.DEV && localStorage.getItem("failTreemap")) {
+                throw new Error("failTreemap dev flag is set");
+            }
+            return invoke<ScanNode>("get_treemap", {
             path: node.path,
             depth: 3,
             minFraction: 0.0005,
@@ -110,12 +138,16 @@ export function TreemapView({ node }: TreemapViewProps) {
             onDisk: sizeMode === "disk",
             category: filtering && categoryFilter !== "all" ? categoryFilter : null,
             ext: filtering ? extFilter : null,
-        })
+            });
+        })()
             .then((d) => {
                 if (seq === seqRef.current) setData(d);
             })
-            .catch((e) => console.error("get_treemap failed:", e));
-    }, [node.path, sizeMode, node.size, node.alloc, categoryFilter, extFilter, filtering]);
+            .catch((e) => {
+                console.error("get_treemap failed:", e);
+                if (seq === seqRef.current) setLoadError(errorMessage(e));
+            });
+    }, [node.path, sizeMode, node.size, node.alloc, categoryFilter, extFilter, filtering, retryTick]);
 
     useEffect(() => {
         const el = containerRef.current;
@@ -304,12 +336,23 @@ export function TreemapView({ node }: TreemapViewProps) {
 
     const rootTotal = layout[0]?.value ?? 0;
 
-    if (!data) {
-        return <Skeleton className="flex-1 m-4 min-h-[200px]" />;
+    if (loadError) {
+        return (
+            <ErrorState
+                title="the treemap"
+                detail={loadError}
+                onRetry={() => {
+                    setData(null);
+                    setRetryTick((t) => t + 1);
+                }}
+            />
+        );
     }
 
+    if (!data) return <TreemapSkeleton />;
+
     return (
-        <div className="flex-1 flex flex-col w-full overflow-hidden min-h-0">
+        <Reveal className="flex-1 flex flex-col w-full overflow-hidden min-h-0">
             <div className="flex-1 relative min-h-0" ref={containerRef}>
                 <canvas
                     ref={canvasRef}
@@ -336,6 +379,6 @@ export function TreemapView({ node }: TreemapViewProps) {
                     <TreemapTooltip hover={hover} rootTotal={rootTotal} sizeMode={sizeMode} fmt={fmt} mouseRef={mouseRef} />
                 )}
             </div>
-        </div>
+        </Reveal>
     );
 }

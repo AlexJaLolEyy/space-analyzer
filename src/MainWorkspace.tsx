@@ -2,7 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { open } from "@tauri-apps/plugin-dialog";
 import { AnimatePresence, motion } from "motion/react";
-import { FolderSearch } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
 import { lazy, Profiler, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { NavTimer } from "./components/dev/NavTimer";
 import { PerfOverlay } from "./components/dev/PerfOverlay";
@@ -332,16 +332,25 @@ export function MainWorkspace() {
             <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-5"
+                role="alert"
+                className="flex-1 flex flex-col items-center justify-center p-8 text-center gap-2"
             >
-                <FolderSearch className="w-9 h-9 text-text-subtle" />
-                <div>
-                    <h2 className="text-lg font-semibold text-text mb-1">The scan failed</h2>
-                    <p className="text-text-muted break-all max-w-xl text-body">{error}</p>
+                <TriangleAlert size={20} className="text-text-subtle mb-1" />
+                <h2 className="text-body font-medium text-text">The scan failed</h2>
+                {targetPath && (
+                    <p className="font-mono text-meta text-text-muted break-all max-w-xl">{targetPath}</p>
+                )}
+                <p className="text-body text-text-muted break-words max-w-xl">{error}</p>
+                <div className="flex items-center gap-2 mt-2">
+                    {targetPath && (
+                        <Button variant="default" onClick={() => startScan(targetPath)}>
+                            Retry
+                        </Button>
+                    )}
+                    <Button variant="secondary" onClick={handleReset}>
+                        Back to drives
+                    </Button>
                 </div>
-                <Button variant="secondary" onClick={handleReset}>
-                    Go back
-                </Button>
             </motion.div>
         );
     }

@@ -9,6 +9,8 @@ import { useRowEntrance } from "../../lib/motion";
 import { rescanPath } from "../../lib/refresh";
 import { isSyntheticNode } from "../../lib/typeFilter";
 import { useScanStore } from "../../stores/scanStore";
+import { filterActive } from "../../lib/typeFilter";
+import { Button } from "@/components/ui/button";
 import { useToastStore } from "../../stores/toastStore";
 import type { ScanNode } from "../../types/scan";
 import { ConfirmModal } from "../ui/ConfirmModal";
@@ -26,6 +28,9 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
     const fmt = useFormatBytes();
     const mode = useSizeMode();
     const parentSize = nodeSize(node, mode);
+    const categoryFilter = useScanStore((s) => s.categoryFilter);
+    const extFilter = useScanStore((s) => s.extFilter);
+    const hasActiveFilter = searchMode || filterActive(categoryFilter, extFilter);
     const sortBy = useScanStore((s) => s.sortBy);
     const sortOrder = useScanStore((s) => s.sortOrder);
     const setSort = useScanStore((s) => s.setSort);
@@ -254,7 +259,29 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                             })}
                         </div>
                     ) : (
-                        <EmptyState title="Nothing to show here" description="This folder is empty, or nothing matches the current filter." />
+                        <EmptyState
+                            title={hasActiveFilter ? "Nothing matches" : "Nothing to show here"}
+                            description={
+                                hasActiveFilter
+                                    ? "No items in this folder match the current search or filters."
+                                    : "This folder is empty."
+                            }
+                            action={
+                                hasActiveFilter ? (
+                                    <Button
+                                        variant="secondary"
+                                        onClick={() => {
+                                            const st = useScanStore.getState();
+                                            st.setSearchQuery("");
+                                            st.setCategoryFilter("all");
+                                            st.setExtFilter(null);
+                                        }}
+                                    >
+                                        Clear filters
+                                    </Button>
+                                ) : undefined
+                            }
+                        />
                     )}
                 </div>
                 </ContextMenuTrigger>
