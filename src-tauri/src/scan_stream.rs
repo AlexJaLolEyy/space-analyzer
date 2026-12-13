@@ -1,3 +1,4 @@
+use crate::scan::partial::PartialFolder;
 use serde::Serialize;
 
 #[derive(Clone, Serialize)]
@@ -10,5 +11,11 @@ pub enum ScanStreamMsg {
         percent: f32,
         elapsed_ms: u64,
         engine: String,
+    },
+    Partial {
+        folders: Vec<PartialFolder>,
+        other_count: u32,
+        other_bytes: u64,
+        skipped_count: u32,
     },
 }

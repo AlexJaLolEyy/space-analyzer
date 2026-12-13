@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { immer } from "zustand/middleware/immer";
-import type { ScanNode } from "../types/scan";
+import type { ScanNode, SkippedPath } from "../types/scan";
 import { useSettingsStore, type ViewMode } from "./settingsStore";
 
 export interface ScanInfo {
@@ -29,12 +29,18 @@ interface ScanState {
     hoveredPath: string | null;
     selectionAnchorPath: string | null;
     scanInfo: ScanInfo | null;
+    /** Folders the last scan couldn't open, and how many there were in all. */
+    skipped: SkippedPath[];
+    skippedTotal: number;
+    skippedDismissed: boolean;
     /** Bumped when background deltas finish so panels can refetch. */
     deltasVersion: number;
     /** Bumped when scan tree content changes; invalidates cached IPC queries. */
     scanVersion: number;
     setScanTree: (tree: ScanNode) => void;
     setScanInfo: (info: ScanInfo | null) => void;
+    setSkipped: (list: SkippedPath[], total: number) => void;
+    dismissSkipped: () => void;
     bumpDeltasVersion: () => void;
     patchNode: (path: string, info: ScanNode) => void;
     invalidatePath: (path: string) => void;
@@ -140,12 +146,27 @@ export const useScanStore = create<ScanState>()(
         hoveredPath: null,
         selectionAnchorPath: null,
         scanInfo: null,
+        skipped: [],
+        skippedTotal: 0,
+        skippedDismissed: false,
         deltasVersion: 0,
         scanVersion: 0,
 
         setScanInfo: (scanInfo) =>
             set((state) => {
                 state.scanInfo = scanInfo;
+            }),
+
+        setSkipped: (list, total) =>
+            set((state) => {
+                state.skipped = list;
+                state.skippedTotal = total;
+                state.skippedDismissed = false;
+            }),
+
+        dismissSkipped: () =>
+            set((state) => {
+                state.skippedDismissed = true;
             }),
 
         bumpDeltasVersion: () =>
@@ -349,6 +370,9 @@ export const useScanStore = create<ScanState>()(
                 state.selectedPaths = [];
                 state.selectionAnchorPath = null;
                 state.scanInfo = null;
+                state.skipped = [];
+                state.skippedTotal = 0;
+                state.skippedDismissed = false;
             }),
     }))
 );

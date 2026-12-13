@@ -2,12 +2,14 @@
 //! which is turned into a [`ScanArena`] by `ScanArena::build`.
 
 pub mod ntfs;
+pub mod partial;
 pub mod walker;
 
 use crate::models::flat_scan::ScanArena;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Arc;
-use std::time::Instant;
+use partial::{PartialFn, SkippedPath};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 pub const NONE: u32 = u32::MAX;
 pub const F_DIR: u8 = 1;
@@ -26,6 +28,9 @@ pub struct RawScan {
     pub root: u32,
     pub root_path: String,
     pub mft_meta: Option<MftMeta>,
+    /// Folders the engine couldn't open (capped at `MAX_SKIPPED`).
+    pub skipped: Vec<SkippedPath>,
+    pub skipped_total: u32,
 }
 
 /// Raw-MFT state needed to refresh a drive-root scan through the USN journal.
@@ -66,6 +71,13 @@ pub struct Progress {
 }
 
 pub type ProgressFn<'a> = &'a (dyn Fn(Progress) + Send + Sync);
+
+/// Prefix of the error returned when the scan root itself can't be read.
+pub const DENIED_PREFIX: &str = "Permission denied: ";
+
+pub fn denied(path: &str) -> String {
+    format!("{DENIED_PREFIX}{path}")
+}
 
 pub fn cancelled() -> String {
     "Scan cancelled".to_string()
@@ -168,14 +180,18 @@ pub struct ScanOutcome {
     pub arena: ScanArena,
     pub engine: Engine,
     pub elapsed_ms: u64,
+    pub skipped: Vec<SkippedPath>,
+    pub skipped_total: u32,
 }
 
 /// Choose an engine (or use `force`) and run it; build the arena afterwards.
+/// `partial` receives the largest top-level folders while a Standard scan runs.
 pub fn scan_path(
     path: &str,
     force: Option<Engine>,
     cancel: &Arc<AtomicBool>,
     progress: ProgressFn,
+    partial: Option<PartialFn>,
     excluded: &[String],
 ) -> Result<ScanOutcome, String> {
     let ex = Excluded::new(excluded);
@@ -193,44 +209,83 @@ pub fn scan_path(
         }
     };
 
-    // remember the last counters so the "Building index" message doesn't reset them
-    let last_files = AtomicU64::new(0);
-    let last_bytes = AtomicU64::new(0);
+    // remember the last message so the "Building index" message doesn't reset the counters and a
+    // heartbeat can repeat it while an engine is busy without reporting
+    let last: Mutex<Option<(Progress, Instant)>> = Mutex::new(None);
     let tracked = |p: Progress| {
-        last_files.store(p.files, Ordering::Relaxed);
-        last_bytes.store(p.bytes, Ordering::Relaxed);
+        *last.lock().unwrap_or_else(|e| e.into_inner()) = Some((p.clone(), Instant::now()));
         progress(p);
     };
+    let done = AtomicBool::new(false);
 
-    let (raw, used) = match engine {
-        Engine::Mft => match ntfs::scan(&path, cancel, &tracked, start) {
-            Ok(r) => (r, Engine::Mft),
-            Err(e) if is_cancelled(cancel) => return Err(e),
-            Err(e) => {
-                eprintln!("MFT scan failed ({e}); falling back to walker");
-                (walker::scan(&path, cancel, &tracked, start, &ex)?, Engine::Walker)
+    let built = std::thread::scope(|s| {
+        s.spawn(|| {
+            while !done.load(Ordering::Relaxed) {
+                std::thread::sleep(Duration::from_millis(100));
+                let msg = {
+                    let mut guard = last.lock().unwrap_or_else(|e| e.into_inner());
+                    match guard.as_mut() {
+                        Some((p, at)) if at.elapsed() >= Duration::from_millis(400) => {
+                            let mut m = p.clone();
+                            m.elapsed_ms = start.elapsed().as_millis() as u64;
+                            *at = Instant::now();
+                            Some(m)
+                        }
+                        _ => None,
+                    }
+                };
+                if let Some(m) = msg {
+                    progress(m);
+                }
             }
-        },
-        Engine::Walker => (walker::scan(&path, cancel, &tracked, start, &ex)?, Engine::Walker),
-    };
+        });
 
-    if is_cancelled(cancel) {
-        return Err(cancelled());
-    }
+        let result = (|| -> Result<(ScanArena, Engine, Vec<SkippedPath>, u32), String> {
+            let (mut raw, used) = match engine {
+                Engine::Mft => match ntfs::scan(&path, cancel, &tracked, start) {
+                    Ok(r) => (r, Engine::Mft),
+                    Err(e) if is_cancelled(cancel) => return Err(e),
+                    Err(e) => {
+                        eprintln!("MFT scan failed ({e}); falling back to walker");
+                        (walker::scan(&path, cancel, &tracked, start, &ex, partial)?, Engine::Walker)
+                    }
+                },
+                Engine::Walker => (walker::scan(&path, cancel, &tracked, start, &ex, partial)?, Engine::Walker),
+            };
 
-    progress(Progress {
-        phase: "Building index",
-        engine: used.label(),
-        files: last_files.load(Ordering::Relaxed),
-        bytes: last_bytes.load(Ordering::Relaxed),
-        percent: 100.0,
-        elapsed_ms: start.elapsed().as_millis() as u64,
+            if is_cancelled(cancel) {
+                return Err(cancelled());
+            }
+
+            let (files, bytes) = last
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .as_ref()
+                .map(|(p, _)| (p.files, p.bytes))
+                .unwrap_or((0, 0));
+            tracked(Progress {
+                phase: "Building index",
+                engine: used.label(),
+                files,
+                bytes,
+                percent: 100.0,
+                elapsed_ms: start.elapsed().as_millis() as u64,
+            });
+            let skipped = std::mem::take(&mut raw.skipped);
+            let skipped_total = raw.skipped_total;
+            let mut arena = ScanArena::build(raw, cancel, &ex)?;
+            arena.set_engine(used);
+            Ok((arena, used, skipped, skipped_total))
+        })();
+        done.store(true, Ordering::Relaxed);
+        result
     });
-    let mut arena = ScanArena::build(raw, cancel, &ex)?;
-    arena.set_engine(used);
+    let (arena, engine, skipped, skipped_total) = built?;
     Ok(ScanOutcome {
         arena,
-        engine: used,
+        engine,
         elapsed_ms: start.elapsed().as_millis() as u64,
+        skipped,
+        skipped_total,
     })
 }

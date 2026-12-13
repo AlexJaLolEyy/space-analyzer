@@ -88,6 +88,8 @@ impl ScanArena {
             root,
             root_path,
             mft_meta,
+            skipped: _,
+            skipped_total: _,
         } = raw;
         let n = parent.len();
         let root_i = root as usize;
@@ -370,6 +372,8 @@ impl ScanArena {
                 root: self.root,
                 root_path: self.root_path,
                 mft_meta: self.mft_meta,
+                skipped: Vec::new(),
+                skipped_total: 0,
             },
             meta,
         )
@@ -947,6 +951,8 @@ impl ScanArena {
             root: 0,
             root_path,
             mft_meta: None,
+            skipped: Vec::new(),
+            skipped_total: 0,
         };
         for _ in 0..n {
             raw.parent.push(u32::from_le_bytes(rd::<4, _>(r)?));
@@ -1028,6 +1034,8 @@ mod tests {
             root: 0,
             root_path: root_path.to_string(),
             mft_meta: None,
+            skipped: Vec::new(),
+            skipped_total: 0,
         };
         for (name, parent, dir, size) in entries {
             r.parent.push(*parent);

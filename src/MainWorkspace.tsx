@@ -13,6 +13,7 @@ import { Sidebar } from "./components/layout/Sidebar";
 import { NAV_ITEMS } from "./lib/nav";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ScanProgress } from "./components/scan/ScanProgress";
+import { SkippedNotice } from "./components/scan/SkippedNotice";
 import { Button } from "@/components/ui/button";
 import { CommandPalette } from "./components/ui/CommandPalette";
 import { ConfirmModal } from "./components/ui/ConfirmModal";
@@ -52,7 +53,7 @@ function PageSuspenseFallback() {
 }
 
 export function MainWorkspace() {
-    const { startScan, quickOpen, cancelScan, clearError, isScanning, progress, error } = useScan();
+    const { startScan, quickOpen, cancelScan, clearError, isScanning, progress, partial, error } = useScan();
     const scanTree = useScanStore((s) => s.scanTree);
     const reset = useScanStore((s) => s.reset);
     const currentPath = useScanStore((s) => s.currentPath);
@@ -382,6 +383,7 @@ export function MainWorkspace() {
                     <ScanProgress
                         key="scan"
                         progress={progress}
+                        partial={partial}
                         path={targetPath || "Unknown Path"}
                         onCancel={() => {
                             cancelScan();
@@ -401,6 +403,7 @@ export function MainWorkspace() {
                             <Sidebar onBrowse={handleBrowse} onCustomPath={scanCustomPath} onNewScan={handleReset} />
                         </Profiler>
                         <div className="flex-1 min-w-0 flex flex-col min-h-0">
+                            <SkippedNotice />
                             <AnimatePresence mode="wait">
                                 <motion.div
                                     key={page}
