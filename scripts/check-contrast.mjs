@@ -1,6 +1,7 @@
 // Contrast check for every tone x accent x theme, read straight from src/index.css.
 // Hard checks (exit 1): text >= 4.5:1, accents / status colours >= 3:1 on --background, --card and --default.
-// Advisory (printed, never fails): control borders and file-category colours.
+// Data colours (--data-*): >= 3:1 on --background and pairwise OKLab distance >= 0.08 under normal vision,
+// protanopia and deuteranopia (Machado 2009, severity 1). Advisory only: control borders.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -57,9 +58,46 @@ const hsl = (v) => {
     return "#" + [f(0), f(8), f(4)].map((x) => x.toString(16).padStart(2, "0")).join("");
 };
 
+// ── OKLCH / OKLab helpers for the data colours ──
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const fromLinear = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+function oklchToLinear(L, C, h) {
+    const a = C * Math.cos((h * Math.PI) / 180), b = C * Math.sin((h * Math.PI) / 180);
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [
+        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ];
+}
+function linearToOklab([r, g, b]) {
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+        0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+}
+const toHexLin = (rgb) => "#" + rgb.map((x) => Math.round(255 * fromLinear(Math.min(1, Math.max(0, x)))).toString(16).padStart(2, "0")).join("");
+const MACHADO = {
+    protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+    deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+};
+const sim = (rgb, mx) => mx.map((row) => row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2]);
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+function parseOklch(v) {
+    const m = v?.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/);
+    return m ? [+m[1], +m[2], +m[3]] : undefined;
+}
+
 const failures = [];
 const advisories = [];
 let checks = 0;
+const SLOTS = ["video", "image", "audio", "archive", "document", "code", "system", "other"];
 const SURFACES = ["--background", "--card", "--default"];
 
 for (const dark of [false, true]) {
@@ -86,12 +124,38 @@ for (const dark of [false, true]) {
             }
             check(failures, "--brand-fg", "--brand", 4.5);
             check(failures, "--on-danger", "--danger", 4.5);
-            for (const cat of ["video", "image", "audio", "document", "archive", "code", "system", "executable", "database", "font", "game", "diskimage", "other"]) {
-                const c = hsl(get(`--cat-${cat}`));
-                const b = get("--background");
-                if (c && isHex(b) && ratio(c, b) < 3 && accent === ACCENTS[0]) advisories.push(`${label}: --cat-${cat} on --background = ${ratio(c, b).toFixed(2)} (needs 3)`);
+            for (const slot of SLOTS) {
+                const lch = parseOklch(get(`--data-${slot}`));
+                const bg = get("--background");
+                if (!lch || !isHex(bg)) { failures.push(`${label}: --data-${slot} is not an oklch() token`); continue; }
+                checks++;
+                const r = ratio(toHexLin(oklchToLinear(...lch)), bg);
+                if (r < 3) failures.push(`${label}: --data-${slot} on --background = ${r.toFixed(2)} (needs 3)`);
             }
         }
+    }
+}
+
+// Separation of the 7 coloured slots; slots do not vary by tone or accent, so one pass per theme.
+const MIN_DE = 0.08;
+for (const dark of [false, true]) {
+    const get = resolve("warm", ACCENTS[0], dark);
+    const cols = SLOTS.slice(0, 7).map((n) => {
+        const lch = parseOklch(get(`--data-${n}`));
+        const lin = lch && oklchToLinear(...lch);
+        if (!lin || lin.some((x) => x < -0.002 || x > 1.002)) failures.push(`${dark ? "dark" : "light"}: --data-${n} is missing or outside sRGB`);
+        return { n, lin: (lin ?? [0, 0, 0]).map((x) => Math.min(1, Math.max(0, x))) };
+    });
+    for (const [mode, mx] of [["normal", null], ...Object.entries(MACHADO)]) {
+        let worst = Infinity, pair = "";
+        for (let i = 0; i < cols.length; i++) for (let j = i + 1; j < cols.length; j++) {
+            const f = (c) => linearToOklab(mx ? sim(c.lin, mx) : c.lin);
+            const d = dist(f(cols[i]), f(cols[j]));
+            checks++;
+            if (d < worst) { worst = d; pair = `${cols[i].n}/${cols[j].n}`; }
+            if (d < MIN_DE) failures.push(`${dark ? "dark" : "light"}/${mode}: --data-${cols[i].n} vs --data-${cols[j].n} dE ${d.toFixed(3)} (needs ${MIN_DE})`);
+        }
+        console.log(`Data colours ${dark ? "dark" : "light"}/${mode}: min dE ${worst.toFixed(3)} (${pair})`);
     }
 }
 
