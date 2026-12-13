@@ -21,6 +21,8 @@ interface ListItemProps {
     onDeleteRequest: (node: ScanNode, mode: "recycle" | "permanent", e: React.MouseEvent) => void;
     isSelected?: boolean;
     isFocused?: boolean;
+    rowIndex?: number;
+    domId?: string;
     rowRef?: React.RefCallback<HTMLDivElement | null>;
 }
 
@@ -40,6 +42,8 @@ export const ListItem = memo(function ListItem({
     onDeleteRequest,
     isSelected,
     isFocused,
+    rowIndex,
+    domId,
     rowRef,
 }: ListItemProps) {
     const isDir = node.is_dir;
@@ -59,6 +63,10 @@ export const ListItem = memo(function ListItem({
     return (
         <div
             ref={rowRef}
+            id={domId}
+            role="row"
+            aria-rowindex={rowIndex}
+            aria-selected={!!isSelected}
             onClick={(e) => onActivate(node, e)}
             onContextMenu={(e) => onContextMenu(node, e)}
             data-list-row="1"
@@ -69,7 +77,7 @@ export const ListItem = memo(function ListItem({
                 isFocused && "ring-1 ring-inset ring-brand"
             )}
         >
-            <div className="flex items-center gap-2 min-w-0">
+            <div role="gridcell" className="flex items-center gap-2 min-w-0">
                 <span className="shrink-0 size-4 flex items-center justify-center" style={{ color }}>
                     {getCategoryIcon(node.category, isDir)}
                 </span>
@@ -84,9 +92,10 @@ export const ListItem = memo(function ListItem({
                 </p>
             </div>
 
-            <span className="text-meta text-text-muted tabular-nums text-right">{percentage < 0.1 ? "<0.1" : percentage.toFixed(1)}%</span>
-            <span className="text-body text-text tabular-nums text-right whitespace-nowrap">{fmt(shownSize)}</span>
+            <span role="gridcell" className="text-meta text-text-muted tabular-nums text-right">{percentage < 0.1 ? "<0.1" : percentage.toFixed(1)}%</span>
+            <span role="gridcell" className="text-body text-text tabular-nums text-right whitespace-nowrap">{fmt(shownSize)}</span>
             <span
+                role="gridcell"
                 className={cn(
                     "text-meta tabular-nums text-right whitespace-nowrap",
                     hasDelta ? deltaClass(node.delta!) : "text-text-muted"
@@ -95,10 +104,10 @@ export const ListItem = memo(function ListItem({
             >
                 {hasDelta ? formatDelta(node.delta!, fmt) : ""}
             </span>
-            <span className="text-meta text-text-muted tabular-nums text-right">
+            <span role="gridcell" className="text-meta text-text-muted tabular-nums text-right">
                 {node.last_modified ? formatDate(node.last_modified * 1000) : "—"}
             </span>
-            <div className="flex justify-end">
+            <div role="gridcell" className="flex justify-end">
                 <button
                     type="button"
                     disabled={isBlockedDelete}
