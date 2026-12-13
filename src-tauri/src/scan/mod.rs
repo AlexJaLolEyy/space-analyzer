@@ -2,6 +2,7 @@
 //! which is turned into a [`ScanArena`] by `ScanArena::build`.
 
 pub mod ntfs;
+pub mod partial;
 pub mod walker;
 
 use crate::models::flat_scan::ScanArena;
