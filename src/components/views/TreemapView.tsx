@@ -160,7 +160,8 @@ export function TreemapView({ node }: TreemapViewProps) {
         });
         ro.observe(el);
         return () => ro.disconnect();
-    }, []);
+        // The container only exists once data has loaded, so observe again at that point.
+    }, [data !== null]);
 
     const layout = useMemo(() => {
         if (!data || size.w < 10 || size.h < 10) return [] as RNode[];
