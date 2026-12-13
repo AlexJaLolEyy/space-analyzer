@@ -53,6 +53,8 @@ export const ListItem = memo(function ListItem({
     domId,
     rowRef,
 }: ListItemProps) {
+    // Lit when the pointer is over this item's cell in the treemap.
+    const linkedHover = useScanStore((st) => st.hoveredPath === node.path);
     const isDir = node.is_dir;
     const fmt = useFormatBytes();
     const mode = useSizeMode();
@@ -81,7 +83,7 @@ export const ListItem = memo(function ListItem({
             style={{ height: LIST_ROW_HEIGHT, gridTemplateColumns: gridTemplate }}
             className={cn(
                 "grid items-center gap-3 px-3 cursor-pointer transition-colors duration-120 group relative outline-none rounded-sm",
-                isSelected ? "bg-brand-soft" : "hover:bg-surface-2",
+                isSelected ? "bg-brand-soft" : linkedHover ? "bg-surface-2" : "hover:bg-surface-2",
                 isFocused && "ring-1 ring-inset ring-brand"
             )}
         >
