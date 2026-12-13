@@ -23,6 +23,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Card } from "../ui/Card";
 import { PageHeader } from "../ui/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Reveal } from "../ui/Reveal";
 import { Stat } from "../ui/Stat";
 
 interface CategoryEntry {
@@ -155,7 +156,7 @@ export function OverviewPage() {
                                 <Skeleton className="h-4 w-2/3 max-w-md" />
                             </>
                         ) : (
-                        <>
+                        <Reveal className="flex flex-col gap-2">
                         <div className="flex h-3 w-full rounded-full overflow-hidden bg-surface-2 gap-px" role="img" aria-label="Space by category">
                             {categories.map((c) => (
                                 <div
@@ -195,7 +196,7 @@ export function OverviewPage() {
                                 </span>
                             )}
                         </div>
-                        </>
+                        </Reveal>
                         )}
                     </div>
                 </Card>

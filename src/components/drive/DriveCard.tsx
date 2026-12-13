@@ -76,7 +76,7 @@ export function DriveCard({ drive, lastScan, isElevated, onClick, onQuickRefresh
                     />
                 </div>
                 <div className="flex justify-between text-meta text-text-muted tabular-nums">
-                    <span>{fmt(drive.used_bytes)} used</span>
+                    <span>{Math.round(pct)}% · {fmt(drive.used_bytes)} used</span>
                     <span>{fmt(drive.free_bytes)} free</span>
                 </div>
             </div>

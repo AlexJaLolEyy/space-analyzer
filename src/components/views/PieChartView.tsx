@@ -4,7 +4,6 @@ import { getItemColor, getRestColor } from "../../lib/colors";
 import { useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { useScanStore } from "../../stores/scanStore";
-import { useSettingsStore } from "../../stores/settingsStore";
 import { isSyntheticNode } from "../../lib/typeFilter";
 import type { ScanNode } from "../../types/scan";
 import { EmptyState } from "../ui/EmptyState";
@@ -75,9 +74,8 @@ export function PieChartView({ node }: PieChartViewProps) {
     const pctLabel = (v: number) => {
         const p = total > 0 ? (v / total) * 100 : 0;
         return p > 0 && p < 1 ? "<1%" : `${p.toFixed(1)}%`;
-    };    const chartColors = useSettingsStore((s) => s.chartColors);
-    const getColor = (entry: ScanNode, index: number) =>
-        isGroupSlice(entry) ? getRestColor() : getItemColor(entry, index, chartColors);
+    };    const getColor = (entry: ScanNode, index: number) =>
+        isGroupSlice(entry) ? getRestColor() : getItemColor(entry, index);
 
     const handleClick = (entry: ScanNode | undefined) => {
         if (!entry) return;
@@ -118,10 +116,10 @@ export function PieChartView({ node }: PieChartViewProps) {
                             {data.map((entry, index) => (
                                 <Cell
                                     key={`cell-${index}`}
-                                    fill={getColor(entry, index)}
                                     stroke="transparent"
                                     className="transition-[filter] duration-150 outline-none"
                                     style={{
+                                        fill: getColor(entry, index),
                                         filter: activeIndex === index ? "brightness(1.08)" : "none",
                                     }}
                                 />

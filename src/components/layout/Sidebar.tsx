@@ -125,7 +125,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             </div>
                             <span className="text-meta text-text-muted tabular-nums">
                                 {fmt(used)}
-                                {total > 0 ? ` of ${fmt(total)} used` : " scanned"}
+                                {total > 0 ? ` of ${fmt(total)} used · ${Math.round(usedPct)}%` : " scanned"}
                             </span>
                         </div>
                         <div className="text-meta text-text-subtle leading-snug">

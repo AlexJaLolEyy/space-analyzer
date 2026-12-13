@@ -100,7 +100,9 @@ export function usageLevel(pct: number): UsageLevel {
     return pct >= 90 ? "danger" : pct >= 75 ? "warn" : "ok";
 }
 
-export const usageFill = (pct: number) => `var(--${usageLevel(pct)}-fill)`;
+/** Usage bar fill: neutral foreground at 40% below 90%, warning colour from 90%. Never red. */
+export const usageFill = (pct: number) =>
+    pct >= 90 ? "var(--warn-fill)" : "color-mix(in srgb, var(--foreground) 40%, transparent)";
 
 /** Growth is bad (red), shrinking is good (green), below 1 MB is neutral. */
 export function deltaClass(delta: number): string {
@@ -142,20 +144,26 @@ export function getGapColor(): string {
     return readVar("--card", "#1C1C1C");
 }
 
-/** Gray used for grouped small items. */
+/** Grouped small items ("N more items"): the faint text token, never the accent ramp. */
 export function getRestColor(): string {
-    return readVar("--chart-rest", "hsl(0, 0%, 62%)");
+    return "var(--faint)";
 }
 
 /**
- * Color for a chart item. "ranked" colors every item by its rank; "category" colors files by
- * their file category and keeps folders on the ranked ramp.
+ * Neutral folder step for pie and bar charts: a point between --default and --border-strong.
+ * Index spreads neighbouring folders apart without any accent hue.
  */
-export function getItemColor(
-    item: { is_dir: boolean; category: FileCategory },
-    index: number,
-    mode: "ranked" | "category"
-): string {
-    if (mode === "category" && !item.is_dir) return getCategoryColor(item.category);
-    return getRankedColor(index);
+export function getNeutralStep(index: number): string {
+    const steps = [30, 55, 15, 70, 40, 85, 25];
+    const t = steps[Math.abs(index) % steps.length];
+    return `color-mix(in srgb, var(--border-strong) ${t}%, var(--default))`;
+}
+
+/**
+ * Colour for a chart item. Files take their category colour; folders take a neutral step.
+ * The accent ramp (--chart-*) is not used here, apart from the first bar, which the bar view sets itself.
+ */
+export function getItemColor(item: { is_dir: boolean; category: FileCategory }, index: number): string {
+    if (item.is_dir) return getNeutralStep(index);
+    return getCategoryColor(item.category);
 }
