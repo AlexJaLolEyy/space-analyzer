@@ -55,36 +55,38 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
     const filesPerSec = progress && elapsedSec > 0 ? Math.round(progress.files_scanned / elapsedSec) : 0;
     const eta = known && pct < 100 && elapsedSec > 2 ? (elapsedSec * (100 - pct)) / pct : null;
 
+    const status = building ? "Finishing up…" : known ? "Reading…" : progress ? "Counting files…" : "Starting…";
+    const pctLabel = known ? `${Math.floor(pct)}%` : building ? "100%" : "—";
+
     return (
         <motion.div
             variants={pageVariants}
             initial="initial"
             animate="animate"
             exit="exit"
-            className="relative flex-1 flex items-center justify-center p-8"
+            className="relative flex-1 flex flex-col min-h-0"
         >
-            <div className="relative w-full max-w-2xl surface-card rounded-lg p-6 flex flex-col gap-4">
-                <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                        <h2 className="text-title font-semibold text-text truncate">Scanning {rootName}</h2>
-                        <p className="text-meta text-text-subtle mono truncate mt-1" title={path}>
+            <section aria-label="Scan progress" className="shrink-0 border-b border-border bg-card px-6 py-4 flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0 flex items-baseline gap-3">
+                        <h2 className="text-title font-semibold text-text shrink-0">Scanning {rootName}</h2>
+                        <p className="text-meta text-text-subtle mono truncate" title={path}>
                             {path}
                         </p>
                     </div>
-                    {engine && <Badge variant={engine === "Turbo" ? "brand" : "default"}>{engine}</Badge>}
+                    <div className="flex items-center gap-3 shrink-0">
+                        {engine && <Badge variant={engine === "Turbo" ? "brand" : "default"}>{engine}</Badge>}
+                        <span className="text-meta text-text-subtle">Esc to stop</span>
+                        <Button variant="ghost" size="sm" onClick={() => setConfirmOpen(true)}>
+                            Stop
+                        </Button>
+                    </div>
                 </div>
 
-                <div className="flex flex-col gap-3">
-                    <div className="flex items-end justify-between">
-                        <span className="text-5xl font-semibold text-text tabular-nums leading-none">
-                            {known ? `${Math.floor(pct)}%` : building ? "100%" : "—"}
-                        </span>
-                        <span className="text-meta text-text-muted" aria-live="polite">
-                            {building ? "Finishing up…" : known ? "Reading…" : progress ? "Counting files…" : "Starting…"}
-                        </span>
-                    </div>
+                <div className="flex items-center gap-4">
+                    <span className="text-h1 mono font-semibold text-text tabular-nums w-14 shrink-0">{pctLabel}</span>
                     <div
-                        className="relative h-1.5 rounded-full bg-surface-3 overflow-hidden"
+                        className="relative h-1.5 flex-1 rounded-full bg-surface-3 overflow-hidden"
                         role="progressbar"
                         aria-label="Scan progress"
                         aria-valuemin={0}
@@ -98,46 +100,43 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                             />
                         )}
                     </div>
+                    <span className="text-meta text-text-muted shrink-0 w-24 text-right" aria-live="polite">
+                        {status}
+                    </span>
                 </div>
 
-                <ol className="flex items-center gap-2 text-meta">
-                    {steps.map((label, i) => {
-                        const done = i < activeStep;
-                        const active = i === activeStep;
-                        return (
-                            <li key={label} className="flex items-center gap-2">
-                                <span
-                                    className={cn(
-                                        "w-4 h-4 rounded-full flex items-center justify-center text-caption font-medium",
-                                        done && "bg-brand text-brand-foreground",
-                                        active && "bg-brand-soft text-brand-text",
-                                        !done && !active && "bg-surface-2 text-text-subtle"
-                                    )}
-                                >
-                                    {done ? <Check size={16} /> : i + 1}
-                                </span>
-                                <span className={cn(active ? "text-text font-medium" : "text-text-muted")}>{label}</span>
-                                {i < steps.length - 1 && <span className="w-6 h-px bg-border mx-1" />}
-                            </li>
-                        );
-                    })}
-                </ol>
-
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 pt-4 border-t border-border">
-                    <Stat label="Files" value={(progress?.files_scanned ?? 0).toLocaleString()} />
-                    <Stat label="Size found" value={fmt(progress?.bytes_scanned ?? 0)} />
-                    <Stat label="Elapsed" value={formatClock(elapsedSec)} />
-                    <Stat label="Files per second" value={filesPerSec.toLocaleString()} />
-                    <Stat label="Time left" value={eta !== null ? formatClock(eta) : "—"} />
+                <div className="flex items-end justify-between gap-6 flex-wrap">
+                    <ol className="flex items-center gap-2 text-meta">
+                        {steps.map((label, i) => {
+                            const done = i < activeStep;
+                            const active = i === activeStep;
+                            return (
+                                <li key={label} className="flex items-center gap-2">
+                                    <span
+                                        className={cn(
+                                            "w-5 h-5 rounded-full flex items-center justify-center text-caption font-medium",
+                                            done && "bg-brand text-brand-foreground",
+                                            active && "bg-brand-soft text-brand-text",
+                                            !done && !active && "bg-surface-2 text-text-subtle"
+                                        )}
+                                    >
+                                        {done ? <Check size={12} /> : i + 1}
+                                    </span>
+                                    <span className={cn(active ? "text-text font-medium" : "text-text-muted")}>{label}</span>
+                                    {i < steps.length - 1 && <span className="w-6 h-px bg-border mx-1" />}
+                                </li>
+                            );
+                        })}
+                    </ol>
+                    <div className="flex items-end gap-8">
+                        <Stat label="Files" value={(progress?.files_scanned ?? 0).toLocaleString()} />
+                        <Stat label="Size" value={fmt(progress?.bytes_scanned ?? 0)} />
+                        <Stat label="Files per second" value={filesPerSec.toLocaleString()} />
+                        <Stat label="Elapsed" value={formatClock(elapsedSec)} />
+                        <Stat label="Time left" value={eta !== null ? formatClock(eta) : "—"} />
+                    </div>
                 </div>
-
-                <div className="flex items-center justify-end gap-3">
-                    <span className="text-meta text-text-subtle">Press Esc to stop</span>
-                    <Button variant="ghost" onClick={() => setConfirmOpen(true)}>
-                        Stop
-                    </Button>
-                </div>
-            </div>
+            </section>
 
             <ConfirmModal
                 isOpen={confirmOpen}
