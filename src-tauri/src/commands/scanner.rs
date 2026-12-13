@@ -1,7 +1,7 @@
 use crate::errors::AppError;
 use crate::models::scan::ScanNode;
 use crate::scan::partial::{Partial, SkippedPath};
-use crate::scan::{scan_path, Progress};
+use crate::scan::{scan_path, Progress, DENIED_PREFIX};
 use crate::scan_session::ScanSession;
 use crate::scan_stream::ScanStreamMsg;
 use std::path::{Path, PathBuf};
@@ -33,9 +33,15 @@ pub struct PrivilegeStatus {
 
 pub fn validate_scan_path(path: &str) -> Result<PathBuf, AppError> {
     let p = Path::new(path);
-    let canonical = std::fs::canonicalize(p).map_err(|e| AppError::validation(format!("Invalid scan path: {e}")))?;
+    let canonical = std::fs::canonicalize(p).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::PermissionDenied {
+            AppError::PermissionDenied { path: path.to_string() }
+        } else {
+            AppError::validation(format!("Can't open {path}: {e}"))
+        }
+    })?;
     if !canonical.is_dir() {
-        return Err(AppError::validation("Scan path must be a directory"));
+        return Err(AppError::validation(format!("{path} is not a folder")));
     }
     Ok(canonical)
 }
@@ -99,6 +105,8 @@ pub async fn start_scan(
     .map_err(|e| {
         if e == "Scan cancelled" {
             AppError::Cancelled
+        } else if let Some(denied_path) = e.strip_prefix(DENIED_PREFIX) {
+            AppError::PermissionDenied { path: denied_path.to_string() }
         } else {
             AppError::Internal { message: e }
         }
