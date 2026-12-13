@@ -119,6 +119,8 @@ export function TreemapView({ node }: TreemapViewProps) {
     const [size, setSize] = useState({ w: 0, h: 0 });
     const [hover, setHover] = useState<RNode | null>(null);
     const [pointerNav, setPointerNav] = useState(false);
+    const [focusPath, setFocusPath] = useState<string | null>(null);
+    const [hasFocus, setHasFocus] = useState(false);
     const mouseRef = useRef({ x: 0, y: 0 });
 
     const filtering = filterActive(categoryFilter, extFilter);
@@ -184,6 +186,23 @@ export function TreemapView({ node }: TreemapViewProps) {
         });
         return m;
     }, [layout]);
+
+    const topCells = useMemo(() => layout[0]?.children ?? [], [layout]);
+    const focusCell = useMemo(
+        () => (focusPath ? (topCells.find((c) => c.data.path === focusPath) ?? null) : null),
+        [topCells, focusPath]
+    );
+
+    useEffect(() => {
+        // After drilling in or out, move the keyboard focus onto the first cell of the new level.
+        if (hasFocus && !focusCell && topCells[0]) setFocusPath(topCells[0].data.path);
+    }, [hasFocus, focusCell, topCells]);
+
+    const describe = (n: RNode) => {
+        const parentValue = n.parent?.value ?? 0;
+        const pct = parentValue > 0 ? (((n.value ?? 0) / parentValue) * 100).toFixed(1) : "0";
+        return `${n.data.name}, ${fmt(nodeSize(n.data, sizeMode))}, ${pct}% of parent`;
+    };
 
     const targetAtDepth1 = (n: RNode): RNode | null => {
         let t: RNode | null = n;
@@ -289,11 +308,24 @@ export function TreemapView({ node }: TreemapViewProps) {
         if (!ctx) return;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, size.w, size.h);
-        if (!hover) return;
-        ctx.strokeStyle = "rgba(255,255,255,0.95)";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(hover.x0 + 1, hover.y0 + 1, hover.x1 - hover.x0 - 2, hover.y1 - hover.y0 - 2);
-    }, [hover, size]);
+        if (hover) {
+            ctx.strokeStyle = "rgba(255,255,255,0.95)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(hover.x0 + 1, hover.y0 + 1, hover.x1 - hover.x0 - 2, hover.y1 - hover.y0 - 2);
+        }
+        if (focusCell && hasFocus) {
+            const css = getComputedStyle(document.documentElement);
+            const w = focusCell.x1 - focusCell.x0;
+            const h = focusCell.y1 - focusCell.y0;
+            // Background-coloured halo under the 2px accent ring keeps it visible on any data fill.
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = css.getPropertyValue("--background").trim() || "#fff";
+            ctx.strokeRect(focusCell.x0 + 2, focusCell.y0 + 2, w - 4, h - 4);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = css.getPropertyValue("--brand").trim() || "#000";
+            ctx.strokeRect(focusCell.x0 + 2, focusCell.y0 + 2, w - 4, h - 4);
+        }
+    }, [hover, size, focusCell, hasFocus]);
 
     const hit = (e: React.MouseEvent): RNode | null => {
         const r = canvasRef.current?.getBoundingClientRect();
@@ -334,6 +366,51 @@ export function TreemapView({ node }: TreemapViewProps) {
 
     const goUp = () => setCurrentPath(currentPath.slice(0, -1));
 
+    const moveFocus = (dir: "left" | "right" | "up" | "down") => {
+        if (topCells.length === 0) return;
+        if (!focusCell) {
+            setFocusPath(topCells[0].data.path);
+            return;
+        }
+        const cx = (focusCell.x0 + focusCell.x1) / 2;
+        const cy = (focusCell.y0 + focusCell.y1) / 2;
+        let best: RNode | null = null;
+        let bestScore = Infinity;
+        for (const c of topCells) {
+            if (c === focusCell) continue;
+            const dx = (c.x0 + c.x1) / 2 - cx;
+            const dy = (c.y0 + c.y1) / 2 - cy;
+            const along = dir === "left" ? -dx : dir === "right" ? dx : dir === "up" ? -dy : dy;
+            if (along <= 0) continue;
+            const across = dir === "left" || dir === "right" ? Math.abs(dy) : Math.abs(dx);
+            const score = along + across * 2;
+            if (score < bestScore) {
+                bestScore = score;
+                best = c;
+            }
+        }
+        if (best) setFocusPath(best.data.path);
+    };
+
+    const onKeyDown = (e: React.KeyboardEvent) => {
+        const dirs: Record<string, "left" | "right" | "up" | "down"> = {
+            ArrowLeft: "left",
+            ArrowRight: "right",
+            ArrowUp: "up",
+            ArrowDown: "down",
+        };
+        if (dirs[e.key]) {
+            e.preventDefault();
+            moveFocus(dirs[e.key]);
+        } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (focusCell) activate(focusCell);
+        } else if (e.key === "Backspace") {
+            e.preventDefault();
+            goUp();
+        }
+    };
+
     const rootTotal = layout[0]?.value ?? 0;
 
     if (loadError) {
@@ -356,6 +433,15 @@ export function TreemapView({ node }: TreemapViewProps) {
             <div className="flex-1 relative min-h-0" ref={containerRef}>
                 <canvas
                     ref={canvasRef}
+                    tabIndex={0}
+                    role="application"
+                    aria-label={`Treemap of ${node.name}`}
+                    onKeyDown={onKeyDown}
+                    onFocus={() => {
+                        setHasFocus(true);
+                        if (!focusPath && topCells[0]) setFocusPath(topCells[0].data.path);
+                    }}
+                    onBlur={() => setHasFocus(false)}
                     onMouseMove={onMove}
                     onMouseLeave={() => {
                         setHover(null);
@@ -372,9 +458,12 @@ export function TreemapView({ node }: TreemapViewProps) {
                             goUp();
                         }
                     }}
-                    className={`absolute top-0 left-0 ${pointerNav ? "cursor-pointer" : "cursor-default"}`}
+                    className={`absolute top-0 left-0 outline-none ${pointerNav ? "cursor-pointer" : "cursor-default"}`}
                 />
-                <canvas ref={overlayRef} className="absolute top-0 left-0 pointer-events-none" />
+                <canvas ref={overlayRef} className="absolute top-0 left-0 pointer-events-none" aria-hidden />
+                <div role="status" aria-live="polite" className="sr-only">
+                    {hasFocus && focusCell ? describe(focusCell) : ""}
+                </div>
                 {hover && (
                     <TreemapTooltip hover={hover} rootTotal={rootTotal} sizeMode={sizeMode} fmt={fmt} mouseRef={mouseRef} />
                 )}

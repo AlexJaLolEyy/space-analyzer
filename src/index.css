@@ -384,7 +384,7 @@
 
   :focus-visible {
     outline: 2px solid var(--brand);
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
 }
 
@@ -540,6 +540,8 @@
 }
 
 /* ─── Reduced Motion ──────────────────────────────────────────────── */
+/* Spinners are progress feedback, not decoration: keep them turning. */
+@utility spin-always { animation: spin 1s linear infinite !important; }
 @media (prefers-reduced-motion: reduce) {
   .row-enter { animation: none !important; }
   *,

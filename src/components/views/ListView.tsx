@@ -24,6 +24,9 @@ interface ListViewProps {
     searchMode?: boolean;
 }
 
+/** DOM id for a row by index, used by aria-activedescendant. */
+const rowDomId = (index: number) => `list-row-${index}`;
+
 export function ListView({ node, searchMode = false }: ListViewProps) {
     const fmt = useFormatBytes();
     const mode = useSizeMode();
@@ -45,6 +48,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
     const menuTargetRef = useRef<ScanNode | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<{ node: ScanNode; mode: "recycle" | "permanent" } | null>(null);
     const listRef = useRef<HTMLDivElement>(null);
+    const gridRef = useRef<HTMLDivElement>(null);
 
     const toast = useCallback((type: Parameters<ReturnType<typeof useToastStore.getState>["addToast"]>[0], msg: string) => {
         useToastStore.getState().addToast(type, msg);
@@ -99,7 +103,7 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
     }, [focusedIndex]);
 
     useEffect(() => {
-        listRef.current?.focus({ preventScroll: true });
+        gridRef.current?.focus({ preventScroll: true });
     }, [node.path]);
 
     const handleRowActivate = useCallback(
@@ -152,19 +156,57 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
         }
     };
 
+    const ariaSort = (by: "size" | "name" | "count" | "modified") =>
+        sortBy === by ? (sortOrder === "desc" ? "descending" : "ascending") : "none";
+
     const getSortIcon = (by: string) => {
         if (sortBy !== by) return <span className="opacity-0 group-hover:opacity-40 ml-1">↓</span>;
         return <span className="ml-1 text-brand-text">{sortOrder === "desc" ? "↓" : "↑"}</span>;
     };
 
+    const moveFocus = (next: number, extend: boolean) => {
+        const last = sortedChildren.length - 1;
+        const target = Math.min(Math.max(next, 0), last);
+        if (extend) {
+            const cur = sortedChildren[focusedIndex];
+            const dest = sortedChildren[target];
+            if (cur && dest) {
+                if (!useScanStore.getState().selectionAnchorPath) {
+                    selectRowClick(cur.path, orderedPaths, { ctrlOrMeta: false, shift: false, isDir: false });
+                }
+                selectRowClick(dest.path, orderedPaths, { ctrlOrMeta: false, shift: true, isDir: dest.is_dir });
+            }
+        }
+        setFocusedIndex(target);
+    };
+
     const onListKeyDown = (e: React.KeyboardEvent) => {
+        // Header sort buttons handle their own keys; only act when the grid itself has focus.
+        if (e.target !== e.currentTarget) return;
         if (sortedChildren.length === 0) return;
+        const page = Math.max(1, Math.floor((listRef.current?.clientHeight ?? LIST_ROW_HEIGHT) / LIST_ROW_HEIGHT) - 1);
         if (e.key === "ArrowDown") {
             e.preventDefault();
-            setFocusedIndex((i) => Math.min(i + 1, sortedChildren.length - 1));
+            moveFocus(focusedIndex + 1, e.shiftKey);
         } else if (e.key === "ArrowUp") {
             e.preventDefault();
-            setFocusedIndex((i) => Math.max(i - 1, 0));
+            moveFocus(focusedIndex - 1, e.shiftKey);
+        } else if (e.key === "PageDown") {
+            e.preventDefault();
+            moveFocus(focusedIndex + page, e.shiftKey);
+        } else if (e.key === "PageUp") {
+            e.preventDefault();
+            moveFocus(focusedIndex - page, e.shiftKey);
+        } else if (e.key === "Home") {
+            e.preventDefault();
+            moveFocus(0, e.shiftKey);
+        } else if (e.key === "End") {
+            e.preventDefault();
+            moveFocus(sortedChildren.length - 1, e.shiftKey);
+        } else if (e.key === " ") {
+            e.preventDefault();
+            const ch = sortedChildren[focusedIndex];
+            if (ch) selectRowClick(ch.path, orderedPaths, { ctrlOrMeta: true, shift: false, isDir: ch.is_dir });
         } else if (e.key === "Enter") {
             e.preventDefault();
             const ch = sortedChildren[focusedIndex];
@@ -199,30 +241,48 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
     const menuBlocked = menuSynthetic || menuProtected;
 
     return (
-        <div className="flex-1 flex flex-col w-full overflow-hidden">
+        <div
+            ref={gridRef}
+            role="grid"
+            aria-label={`Contents of ${node.name}`}
+            aria-rowcount={sortedChildren.length + 1}
+            aria-colcount={6}
+            aria-multiselectable
+            aria-activedescendant={sortedChildren[focusedIndex] ? rowDomId(focusedIndex) : undefined}
+            tabIndex={0}
+            onKeyDown={onListKeyDown}
+            className="flex-1 flex flex-col w-full overflow-hidden outline-none"
+        >
             <div
+                role="row"
+                aria-rowindex={1}
                 className="grid items-center gap-3 px-6 h-9 border-b border-border text-meta font-medium text-text-subtle select-none shrink-0"
                 style={{ gridTemplateColumns: LIST_COLUMNS }}
             >
-                <button onClick={() => handleSortToggle("name")} className="hover:text-text transition-colors flex items-center group text-left">
-                    Name {getSortIcon("name")}
-                </button>
-                <span className="text-right">Share</span>
-                <button onClick={() => handleSortToggle("size")} className="hover:text-text transition-colors flex items-center justify-end group">
-                    Size {getSortIcon("size")}
-                </button>
-                <span className="text-right">Change</span>
-                <button onClick={() => handleSortToggle("modified")} className="hover:text-text transition-colors flex items-center justify-end group">
-                    Modified {getSortIcon("modified")}
-                </button>
-                <span />
+                <div role="columnheader" aria-sort={ariaSort("name")}>
+                    <button onClick={() => handleSortToggle("name")} className="hover:text-text transition-colors flex items-center group text-left">
+                        Name {getSortIcon("name")}
+                    </button>
+                </div>
+                <span role="columnheader" className="text-right">Share</span>
+                <div role="columnheader" aria-sort={ariaSort("size")}>
+                    <button onClick={() => handleSortToggle("size")} className="hover:text-text transition-colors flex items-center justify-end group w-full">
+                        Size {getSortIcon("size")}
+                    </button>
+                </div>
+                <span role="columnheader" className="text-right">Change</span>
+                <div role="columnheader" aria-sort={ariaSort("modified")}>
+                    <button onClick={() => handleSortToggle("modified")} className="hover:text-text transition-colors flex items-center justify-end group w-full">
+                        Modified {getSortIcon("modified")}
+                    </button>
+                </div>
+                <span role="columnheader" className="sr-only">Actions</span>
             </div>
             <ContextMenu>
                 <ContextMenuTrigger asChild onContextMenu={onListContextMenu}>
                 <div
                         ref={listRef}
-                    tabIndex={0}
-                    onKeyDown={onListKeyDown}
+                    role="rowgroup"
                     className="flex-1 overflow-y-auto w-full no-scrollbar px-3 py-1 outline-none"
                 >
                     {sortedChildren.length > 0 ? (
@@ -252,6 +312,8 @@ export function ListView({ node, searchMode = false }: ListViewProps) {
                                             onDeleteRequest={handleDeleteRequest}
                                             isSelected={selectedSet.has(child.path)}
                                             isFocused={focusedIndex === vr.index}
+                                            rowIndex={vr.index + 2}
+                                            domId={rowDomId(vr.index)}
                                         />
                                         </div>
                                     </div>
