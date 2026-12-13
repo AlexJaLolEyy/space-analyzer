@@ -25,7 +25,7 @@ export function ToastProvider() {
                         <div className="flex items-center gap-3 w-full">
                             {toast.type === "success" && <CheckCircle size={18} className="text-ok shrink-0" />}
                             {toast.type === "error" && <AlertCircle size={18} className="text-destructive shrink-0" />}
-                            {toast.type === "info" && <Info size={18} className="text-accent-text shrink-0" />}
+                            {toast.type === "info" && <Info size={18} className="text-brand-text shrink-0" />}
                             {toast.type === "warning" && <AlertTriangle size={18} className="text-warn shrink-0" />}
                             <p className="text-sm text-popover-foreground">{toast.message}</p>
                         </div>

@@ -217,7 +217,7 @@ export function OverviewPage() {
                                     </span>
                                     <span className="h-1 rounded-full bg-surface-3 overflow-hidden">
                                         <span
-                                            className="block h-full rounded-full bg-accent/70"
+                                            className="block h-full rounded-full bg-brand/70"
                                             style={{ width: `${scanned > 0 ? (size / scanned) * 100 : 0}%` }}
                                         />
                                     </span>

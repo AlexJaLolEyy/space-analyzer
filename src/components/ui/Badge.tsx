@@ -9,7 +9,7 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const TONES: Record<Tone, string> = {
     neutral: "bg-surface-2 text-text-muted",
-    accent: "bg-accent-soft text-accent-text",
+    accent: "bg-brand-soft text-brand-text",
     warn: "bg-warn/15 text-warn",
     ok: "bg-ok/15 text-ok",
 };

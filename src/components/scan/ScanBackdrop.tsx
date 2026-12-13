@@ -55,7 +55,7 @@ export const ScanBackdrop = memo(function ScanBackdrop({ pct }: ScanBackdropProp
                     return (
                         <div
                             key={key}
-                            className="rounded-md bg-accent"
+                            className="rounded-md bg-brand"
                             style={{
                                 opacity: lit ? 0.14 : 0.04,
                                 transition: "opacity 600ms var(--ease)",

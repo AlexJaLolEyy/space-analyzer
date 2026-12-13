@@ -105,7 +105,7 @@ export function TonePicker() {
                         aria-pressed={baseTone === t.id}
                         className={cn(
                             "w-32 rounded-lg border p-2 text-left transition-colors duration-120",
-                            baseTone === t.id ? "border-accent" : "border-border hover:border-text-subtle"
+                            baseTone === t.id ? "border-brand" : "border-border hover:border-text-subtle"
                         )}
                     >
                         <div className="flex h-8 rounded-md overflow-hidden mb-2 border border-border">
@@ -201,7 +201,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                 className={cn(
                                     "flex items-center gap-2.5 h-8 px-3 rounded-md text-sm text-left transition-colors duration-120",
                                     tab === t.id
-                                        ? "bg-accent-soft text-accent-text font-medium"
+                                        ? "bg-brand-soft text-brand-text font-medium"
                                         : "text-text-muted hover:bg-surface-2 hover:text-text"
                                 )}
                             >
@@ -258,7 +258,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                                 aria-pressed={s.sizeUnit === u.id}
                                                 className={cn(
                                                     "rounded-lg border p-3 text-left transition-colors duration-120",
-                                                    s.sizeUnit === u.id ? "border-accent bg-accent-soft" : "border-border hover:border-text-subtle"
+                                                    s.sizeUnit === u.id ? "border-brand bg-brand-soft" : "border-border hover:border-text-subtle"
                                                 )}
                                             >
                                                 <p className="text-sm font-medium">{u.label}</p>
@@ -326,7 +326,7 @@ export function SettingsPanel({ onClose }: SettingsPanelProps) {
                                         onChange={(e) => setNewPath(e.target.value)}
                                         onKeyDown={(e) => e.key === "Enter" && addPath()}
                                         placeholder="e.g. node_modules"
-                                        className="mono flex-1 h-8 px-3 rounded-md bg-surface-2 border border-border text-sm outline-none focus:border-accent placeholder:text-text-subtle"
+                                        className="mono flex-1 h-8 px-3 rounded-md bg-surface-2 border border-border text-sm outline-none focus:border-brand placeholder:text-text-subtle"
                                     />
                                     <Button variant="primary" onClick={addPath} aria-label="Add exclusion">
                                         <Plus size={14} /> Add

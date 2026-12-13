@@ -18,8 +18,8 @@ export function Checkbox({ checked, onCheckedChange, "aria-label": ariaLabel, cl
             onClick={() => onCheckedChange(!checked)}
             className={cn(
                 "size-4 shrink-0 rounded-[4px] border border-border bg-surface-1 flex items-center justify-center",
-                "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
-                checked && "bg-accent border-accent text-accent-foreground",
+                "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand",
+                checked && "bg-brand border-brand text-brand-foreground",
                 className
             )}
         >

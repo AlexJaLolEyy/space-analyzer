@@ -95,12 +95,12 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                     >
                         {known || building ? (
                             <div
-                                className="absolute inset-y-0 left-0 rounded-full bg-accent transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
+                                className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)]"
                                 style={{ width: `${building ? 100 : pct}%` }}
                             />
                         ) : (
                             <motion.div
-                                className="absolute inset-y-0 w-1/3 rounded-full bg-accent"
+                                className="absolute inset-y-0 w-1/3 rounded-full bg-brand"
                                 animate={{ left: ["-33%", "100%"] }}
                                 transition={{ repeat: Infinity, duration: 1.4, ease: "linear" }}
                             />
@@ -117,8 +117,8 @@ export function ScanProgress({ progress, path, onCancel }: ScanProgressProps) {
                                 <span
                                     className={cn(
                                         "w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-medium",
-                                        done && "bg-accent text-accent-foreground",
-                                        active && "bg-accent-soft text-accent-text",
+                                        done && "bg-brand text-brand-foreground",
+                                        active && "bg-brand-soft text-brand-text",
                                         !done && !active && "bg-surface-2 text-text-subtle"
                                     )}
                                 >

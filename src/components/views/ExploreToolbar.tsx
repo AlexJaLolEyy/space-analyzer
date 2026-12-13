@@ -113,7 +113,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
 
             <div className="flex items-center gap-3 min-w-0">
                 <SegmentedControl value={viewMode} onChange={setViewMode} options={VIEW_OPTIONS} />
-                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border focus-within:border-accent w-72 shrink-0">
+                <div className="flex items-center gap-2 h-8 px-3 rounded-md bg-surface-2 border border-border focus-within:border-brand w-72 shrink-0">
                     <Search size={13} className="text-text-subtle shrink-0" />
                     <input
                         type="text"
@@ -190,7 +190,7 @@ export function ExploreToolbar({ folderPath }: ExploreToolbarProps) {
                         onClick={() => setExtFilter(null)}
                         className={cn(
                             "inline-flex items-center gap-1 h-6 px-2 rounded-[6px] text-xs font-medium mono",
-                            "bg-accent-soft text-accent-text"
+                            "bg-brand-soft text-brand-text"
                         )}
                         title="Remove extension filter"
                     >

@@ -75,7 +75,7 @@ export function ConfirmModal({
                             "mt-0.5 shrink-0 w-10 h-10 rounded-full flex items-center justify-center",
                             variant === "danger" && "bg-danger/10 text-danger",
                             variant === "warning" && "bg-warn/10 text-warn",
-                            variant === "info" && "bg-accent-soft text-accent-text"
+                            variant === "info" && "bg-brand-soft text-brand-text"
                         )}
                     >
                         <Icon size={20} />

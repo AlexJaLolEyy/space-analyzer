@@ -62,7 +62,7 @@ export function FirstRun() {
                                 {Array.from({ length: STEPS }).map((_, i) => (
                                     <span
                                         key={i}
-                                        className={cn("h-1 w-8 rounded-full transition-colors duration-180", i <= step ? "bg-accent" : "bg-surface-3")}
+                                        className={cn("h-1 w-8 rounded-full transition-colors duration-180", i <= step ? "bg-brand" : "bg-surface-3")}
                                     />
                                 ))}
                             </div>
@@ -99,7 +99,7 @@ export function FirstRun() {
                                             aria-pressed={sizeUnit === u.id}
                                             className={cn(
                                                 "rounded-lg border p-3 text-left transition-colors duration-120",
-                                                sizeUnit === u.id ? "border-accent bg-accent-soft" : "border-border hover:border-text-subtle"
+                                                sizeUnit === u.id ? "border-brand bg-brand-soft" : "border-border hover:border-text-subtle"
                                             )}
                                         >
                                             <p className="text-sm font-medium">{u.label}</p>

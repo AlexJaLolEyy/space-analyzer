@@ -125,7 +125,7 @@ export function TypesPage() {
                                 }}
                                 className={cn(
                                     "flex items-center justify-between gap-3 h-9 px-3 rounded-md text-sm text-left transition-colors duration-120",
-                                    selected === null ? "bg-accent-soft text-accent-text" : "hover:bg-surface-2"
+                                    selected === null ? "bg-brand-soft text-brand-text" : "hover:bg-surface-2"
                                 )}
                             >
                                 All types
@@ -140,7 +140,7 @@ export function TypesPage() {
                                     }}
                                     className={cn(
                                         "flex flex-col gap-1 px-3 py-2 rounded-md text-left transition-colors duration-120",
-                                        selected === c.category ? "bg-accent-soft" : "hover:bg-surface-2"
+                                        selected === c.category ? "bg-brand-soft" : "hover:bg-surface-2"
                                     )}
                                 >
                                     <span className="flex items-center justify-between gap-3 text-sm">
@@ -241,7 +241,7 @@ export function TypesPage() {
                                                         </span>
                                                         <span className="text-right tabular-nums">{fmt(size)}</span>
                                                         <span
-                                                            className="absolute left-0 bottom-0 h-0.5 bg-accent/40"
+                                                            className="absolute left-0 bottom-0 h-0.5 bg-brand/40"
                                                             style={{ width: `${(size / fMax) * 100}%` }}
                                                         />
                                                     </button>
@@ -325,7 +325,7 @@ export function TypesPage() {
                                         <span className="text-right tabular-nums text-text-muted">{e.count.toLocaleString()}</span>
                                         <span className="text-right tabular-nums">{fmt(size)}</span>
                                         <span
-                                            className="absolute left-0 bottom-0 h-0.5 bg-accent/40"
+                                            className="absolute left-0 bottom-0 h-0.5 bg-brand/40"
                                             style={{ width: `${(size / rowMax) * 100}%` }}
                                         />
                                     </button>

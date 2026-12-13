@@ -101,7 +101,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                     aria-hidden
                                 />
                             )}
-                            {changedOnDisk && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-accent" />}
+                            {changedOnDisk && <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-brand" />}
                         </button>
                     </Tooltip>
                 ) : (
@@ -139,7 +139,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                         {changedOnDisk && (
                             <div className="flex items-center justify-between gap-2 text-xs text-text">
                                 <span className="flex items-center gap-1.5">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-accent" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-brand" />
                                     {fmt(changedOnDisk.bytes)} changed
                                 </span>
                             </div>
@@ -173,7 +173,7 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                                                 value={customPath}
                                                 onChange={(e) => setCustomPath(e.target.value)}
                                                 placeholder="C:\Custom\Path"
-                                                className="w-full h-8 px-2 rounded-md bg-surface-2 border border-border text-xs mono outline-none focus:border-accent"
+                                                className="w-full h-8 px-2 rounded-md bg-surface-2 border border-border text-xs mono outline-none focus:border-brand"
                                             />
                                         </form>
                                     )}
@@ -202,10 +202,10 @@ export function Sidebar({ onBrowse, onCustomPath, onNewScan }: SidebarProps) {
                             aria-current={active ? "page" : undefined}
                             className={cn(
                                 "relative flex items-center gap-2.5 w-full rounded-md text-sm font-medium transition-colors duration-120",
-                                "before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-accent",
+                                "before:absolute before:left-0 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-brand",
                                 collapsed ? "h-9 justify-center" : "h-8 px-2.5",
                                 active
-                                    ? "bg-accent-soft text-accent-text before:opacity-100"
+                                    ? "bg-brand-soft text-brand-text before:opacity-100"
                                     : "text-text-muted hover:bg-surface-2 hover:text-text before:opacity-0"
                             )}
                         >
@@ -271,7 +271,7 @@ function FooterButton({
                 active && "text-text"
             )}
         >
-            <Icon size={16} className={cn("shrink-0", active && "text-accent-text")} />
+            <Icon size={16} className={cn("shrink-0", active && "text-brand-text")} />
             {!collapsed && <span className="flex-1 text-left truncate">{label}</span>}
         </button>
     );

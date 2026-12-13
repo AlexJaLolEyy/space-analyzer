@@ -65,8 +65,8 @@ export const ListItem = memo(function ListItem({
             style={{ height: LIST_ROW_HEIGHT, gridTemplateColumns: LIST_COLUMNS }}
             className={cn(
                 "grid items-center gap-3 px-3 cursor-pointer transition-colors duration-120 group relative outline-none rounded-sm",
-                isSelected ? "bg-accent-soft" : "hover:bg-surface-2",
-                isFocused && "ring-1 ring-inset ring-accent"
+                isSelected ? "bg-brand-soft" : "hover:bg-surface-2",
+                isFocused && "ring-1 ring-inset ring-brand"
             )}
         >
             <div className="flex items-center gap-2.5 min-w-0">
@@ -119,7 +119,7 @@ export const ListItem = memo(function ListItem({
             </div>
 
             <div className="absolute left-3 right-3 bottom-0 h-0.5 bg-surface-3/70 rounded-full overflow-hidden">
-                <div className="h-full bg-accent/60" style={{ width: `${Math.min(100, percentage)}%` }} />
+                <div className="h-full bg-brand/60" style={{ width: `${Math.min(100, percentage)}%` }} />
             </div>
         </div>
     );
