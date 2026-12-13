@@ -2,7 +2,7 @@ import { ShieldAlert, Trash2 } from "lucide-react";
 import { memo } from "react";
 import { getCategoryIcon } from "../../lib/categoryIcons";
 import { deltaClass, getCategoryColor } from "../../lib/colors";
-import { formatDelta, useFormatBytes } from "../../lib/format";
+import { formatDate, formatDelta, useFormatBytes } from "../../lib/format";
 import { nodeSize, useSizeMode } from "../../lib/nodeSize";
 import { isSyntheticNode } from "../../lib/typeFilter";
 import { cn } from "../../lib/utils";
@@ -96,7 +96,7 @@ export const ListItem = memo(function ListItem({
                 {hasDelta ? formatDelta(node.delta!, fmt) : ""}
             </span>
             <span className="text-meta text-text-muted tabular-nums text-right">
-                {node.last_modified ? new Date(node.last_modified * 1000).toLocaleDateString() : "—"}
+                {node.last_modified ? formatDate(node.last_modified * 1000) : "—"}
             </span>
             <div className="flex justify-end">
                 <button
