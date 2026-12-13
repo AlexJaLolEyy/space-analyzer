@@ -229,7 +229,7 @@ export function LargestPage() {
                                         selected.has(n.path) && "bg-brand-soft hover:bg-brand-soft"
                                     )}
                                 >
-                                    <span onClick={(e) => e.stopPropagation()} className="z-[1]">
+                                    <span onClick={(e) => e.stopPropagation()} className="z-sticky">
                                         <Checkbox
                                             checked={selected.has(n.path)}
                                             onCheckedChange={() => toggle(n.path)}
